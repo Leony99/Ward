@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="814" viewBox="0 0 1300 814">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="seta-erro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1300" height="814" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: estrutura de pastas do frontend</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Em produção, o build (dist/) vai para dentro do jar do Spring; no desenvolvimento, o Vite serve na porta 5173.</text>
+<text x="40" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">PASTA / ARQUIVO</text>
+<text x="560" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">O QUE TEM</text>
+<rect x="30" y="117" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<text x="44" y="134" font-size="13" font-weight="700" fill="#62f0ff" text-anchor="start">▸ frontend/</text>
+<text x="560" y="134" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">as telas: login e painel (React 19 + Vite + TypeScript)</text>
+<path d="M54 138 V155 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="160" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">index.html</text>
+<text x="560" y="160" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">a página única; o React monta tudo dentro do #root</text>
+<rect x="30" y="169" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 164 V181 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="186" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">package.json</text>
+<text x="560" y="186" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">dependências e comandos (dev, test, typecheck, build)</text>
+<path d="M54 190 V207 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="212" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">vite.config.ts</text>
+<text x="560" y="212" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">plugins, proxy para o Spring (8080) e configuração dos testes</text>
+<rect x="30" y="221" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 216 V233 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="238" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">README.md</text>
+<text x="560" y="238" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">como rodar, como a tela fala com a API, o painel e o visual</text>
+<path d="M54 242 V259 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="264" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">public/favicon.svg</text>
+<text x="560" y="264" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">o logo do Ward na aba do navegador</text>
+<rect x="30" y="273" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 268 V285 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="290" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">scripts/testar.mjs</text>
+<text x="560" y="290" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">roda o Vitest com a letra do disco certa (Windows)</text>
+<path d="M54 294 V311 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="316" font-size="13" font-weight="700" fill="#8f76ff" text-anchor="start">▸ docs/</text>
+<text x="560" y="316" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">diagramas .svg e os geradores Python que os criam</text>
+<rect x="30" y="325" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 320 V337 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="342" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ src/</text>
+<text x="560" y="342" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">o código</text>
+<path d="M80 346 V363 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="368" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">main.tsx</text>
+<text x="560" y="368" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">liga o React Query, o Motion e o roteador</text>
+<rect x="30" y="377" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 372 V389 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="394" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">roteador.tsx</text>
+<text x="560" y="394" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">as rotas: /entrar e /</text>
+<path d="M80 398 V415 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="420" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">estilos.css</text>
+<text x="560" y="420" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Tailwind, cores do Ward (@theme), vidro, botões e fundo</text>
+<rect x="30" y="429" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 424 V441 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="446" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ api/</text>
+<text x="560" y="446" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">a conversa com o backend</text>
+<path d="M106 450 V467 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="472" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">cliente.ts</text>
+<text x="560" y="472" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">todas as chamadas: CSRF, 401 → /entrar, ErroApi</text>
+<rect x="30" y="481" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 476 V493 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="498" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">tipos.ts</text>
+<text x="560" y="498" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">os formatos da API (espelham os DTOs do backend)</text>
+<path d="M106 502 V519 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="524" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">projetos.ts</text>
+<text x="560" y="524" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">consultas e ações do TanStack Query (painel, projetos, canais)</text>
+<rect x="30" y="533" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 528 V545 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="550" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ paginas/</text>
+<text x="560" y="550" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Entrar (login) e Painel</text>
+<path d="M80 554 V571 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="576" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ componentes/</text>
+<text x="560" y="576" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">as peças das telas</text>
+<rect x="30" y="585" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 580 V597 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="602" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">CardProjeto, ParteNo, Seta</text>
+<text x="560" y="602" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">o card de um projeto, cada caixa e as ligações</text>
+<path d="M106 606 V623 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="628" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">MarcaStatus, Totais, BarraTopo</text>
+<text x="560" y="628" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">o losango de status, os totais e a barra do topo</text>
+<rect x="30" y="637" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 632 V649 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="654" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Modal, ModalProjeto, …</text>
+<text x="560" y="654" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">modais: criar/editar, notificações, confirmar exclusão</text>
+<path d="M106 658 V675 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="680" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">status.ts, useAgora.ts</text>
+<text x="560" y="680" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">regras puras (setas, resumo, 'há 12 s') e o relógio</text>
+<rect x="30" y="689" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 684 V701 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="706" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Marca, Fundo</text>
+<text x="560" y="706" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">o logo e a grade de fundo</text>
+<path d="M80 710 V727 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="732" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ teste/</text>
+<text x="560" y="732" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">setup.ts (jest-dom) e dados.ts (projetos de exemplo)</text>
+<rect x="30" y="741" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 736 V753 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="758" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">*.test.ts(x)</text>
+<text x="560" y="758" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">os testes ficam ao lado do arquivo que testam</text>
+</svg>

@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1090" viewBox="0 0 1500 1090">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="seta-erro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1500" height="1090" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: tabelas do banco (ERD)</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">PostgreSQL 18, criado pelo Flyway (V1__inicial.sql). Exclusões em cascata: excluir um projeto apaga as partes,</text>
+<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">o histórico (evento_status) e os canais; excluir um usuário apaga os logins e os projetos dele.</text>
+<rect x="40" y="118" width="28" height="18" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341"/>
+<text x="54" y="131" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="76" y="131" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">chave primária</text>
+<rect x="194" y="118" width="28" height="18" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff"/>
+<text x="208" y="131" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="230" y="131" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">chave estrangeira (ON DELETE CASCADE)</text>
+<rect x="509" y="118" width="28" height="18" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff"/>
+<text x="523" y="131" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="545" y="131" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">única (sozinha ou em par)</text>
+<path d="M40 203 H26 V545 H38" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#seta)"/>
+<path d="M440 203 H490.0 V225 H538" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#seta)"/>
+<path d="M940 203 H990.0 V225 H1038" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#seta)"/>
+<path d="M540 203 H526 V545 H538" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#seta)"/>
+<path d="M1040 203 H1026 V545 H1038" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#seta)"/>
+<path d="M440 873 H490.0 V873 H538" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#seta)"/>
+<rect x="40" y="150" width="400" height="164" rx="8" fill="#161b22" stroke="#62f0ff" stroke-opacity="0.7"/>
+<path d="M40 158 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#62f0ff" fill-opacity="0.14"/>
+<text x="54" y="168" font-size="14" font-weight="700" fill="#62f0ff" text-anchor="start">usuario</text>
+<text x="54" y="183" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">quem usa o Ward</text>
+<rect x="52" y="195" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="65" y="208" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="86" y="208" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="426" y="208" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="52" y="217" width="26" height="17" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff" stroke-opacity="0.8"/>
+<text x="65" y="230" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="86" y="230" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">email</text>
+<text x="426" y="230" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(320)</text>
+<text x="86" y="252" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">nome</text>
+<text x="426" y="252" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(200)</text>
+<text x="86" y="274" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">avatar_url</text>
+<text x="426" y="274" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(500)</text>
+<text x="86" y="296" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">criado_em</text>
+<text x="426" y="296" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
+<rect x="40" y="470" width="400" height="142" rx="8" fill="#161b22" stroke="#62f0ff" stroke-opacity="0.7"/>
+<path d="M40 478 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#62f0ff" fill-opacity="0.14"/>
+<text x="54" y="488" font-size="14" font-weight="700" fill="#62f0ff" text-anchor="start">login_externo</text>
+<text x="54" y="503" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">cada forma de entrar (GitHub, Google)</text>
+<rect x="52" y="515" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="65" y="528" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="86" y="528" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="426" y="528" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="52" y="537" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
+<text x="65" y="550" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="86" y="550" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">usuario_id</text>
+<text x="426" y="550" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="52" y="559" width="26" height="17" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff" stroke-opacity="0.8"/>
+<text x="65" y="572" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="86" y="572" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">provedor</text>
+<text x="426" y="572" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(20)</text>
+<rect x="52" y="581" width="26" height="17" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff" stroke-opacity="0.8"/>
+<text x="65" y="594" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="86" y="594" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">id_externo</text>
+<text x="426" y="594" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(100)</text>
+<rect x="540" y="150" width="400" height="186" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
+<path d="M540 158 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#9cffc8" fill-opacity="0.14"/>
+<text x="554" y="168" font-size="14" font-weight="700" fill="#9cffc8" text-anchor="start">projeto</text>
+<text x="554" y="183" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">um projeto vigiado (ex.: Pack)</text>
+<rect x="552" y="195" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="565" y="208" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="586" y="208" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="926" y="208" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="552" y="217" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
+<text x="565" y="230" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="586" y="230" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">usuario_id</text>
+<text x="926" y="230" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<text x="586" y="252" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">nome</text>
+<text x="926" y="252" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(60)</text>
+<text x="586" y="274" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">descricao</text>
+<text x="926" y="274" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(160)</text>
+<text x="586" y="296" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">criado_em</text>
+<text x="926" y="296" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
+<text x="586" y="318" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">atualizado_em</text>
+<text x="926" y="318" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
+<rect x="540" y="470" width="400" height="164" rx="8" fill="#161b22" stroke="#e3b341" stroke-opacity="0.7"/>
+<path d="M540 478 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#e3b341" fill-opacity="0.14"/>
+<text x="554" y="488" font-size="14" font-weight="700" fill="#e3b341" text-anchor="start">canal_alerta</text>
+<text x="554" y="503" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">por onde o projeto avisa</text>
+<rect x="552" y="515" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="565" y="528" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="586" y="528" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="926" y="528" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="552" y="537" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
+<text x="565" y="550" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="586" y="550" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projeto_id</text>
+<text x="926" y="550" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="552" y="559" width="26" height="17" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff" stroke-opacity="0.8"/>
+<text x="565" y="572" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="586" y="572" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">tipo</text>
+<text x="926" y="572" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(20)</text>
+<text x="586" y="594" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">ativo</text>
+<text x="926" y="594" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BOOLEAN</text>
+<text x="586" y="616" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">destino_cifrado</text>
+<text x="926" y="616" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BYTEA</text>
+<rect x="1040" y="150" width="400" height="186" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
+<path d="M1040 158 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#9cffc8" fill-opacity="0.14"/>
+<text x="1054" y="168" font-size="14" font-weight="700" fill="#9cffc8" text-anchor="start">parte</text>
+<text x="1054" y="183" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">uma caixa do mapa</text>
+<rect x="1052" y="195" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="1065" y="208" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="1086" y="208" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="1426" y="208" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="1052" y="217" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
+<text x="1065" y="230" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="1086" y="230" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projeto_id</text>
+<text x="1426" y="230" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<text x="1086" y="252" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">nome</text>
+<text x="1426" y="252" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(60)</text>
+<text x="1086" y="274" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">provedor_rotulo</text>
+<text x="1426" y="274" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(60)</text>
+<text x="1086" y="296" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">url</text>
+<text x="1426" y="296" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(500)</text>
+<text x="1086" y="318" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">posicao</text>
+<text x="1426" y="318" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">INT</text>
+<rect x="1040" y="470" width="400" height="230" rx="8" fill="#161b22" stroke="#8f76ff" stroke-opacity="0.7"/>
+<path d="M1040 478 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#8f76ff" fill-opacity="0.14"/>
+<text x="1054" y="488" font-size="14" font-weight="700" fill="#8f76ff" text-anchor="start">evento_status</text>
+<text x="1054" y="503" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">só as mudanças (caiu, voltou)</text>
+<rect x="1052" y="515" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="1065" y="528" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="1086" y="528" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="1426" y="528" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="1052" y="537" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
+<text x="1065" y="550" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="1086" y="550" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">parte_id</text>
+<text x="1426" y="550" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<text x="1086" y="572" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">url</text>
+<text x="1426" y="572" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(500)</text>
+<text x="1086" y="594" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">status</text>
+<text x="1426" y="594" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(20)</text>
+<text x="1086" y="616" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">ocorrido_em</text>
+<text x="1426" y="616" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
+<text x="1086" y="638" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">codigo_http</text>
+<text x="1426" y="638" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">INT</text>
+<text x="1086" y="660" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">erro</text>
+<text x="1426" y="660" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(300)</text>
+<text x="1086" y="682" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">latencia_ms</text>
+<text x="1426" y="682" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BIGINT</text>
+<rect x="40" y="820" width="400" height="164" rx="8" fill="#161b22" stroke="#8b949e" stroke-opacity="0.7"/>
+<path d="M40 828 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#8b949e" fill-opacity="0.14"/>
+<text x="54" y="838" font-size="14" font-weight="700" fill="#8b949e" text-anchor="start">spring_session</text>
+<text x="54" y="853" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">sessões de login (Spring Session JDBC)</text>
+<rect x="52" y="865" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="65" y="878" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="86" y="878" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">primary_id</text>
+<text x="426" y="878" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">CHAR(36)</text>
+<rect x="52" y="887" width="26" height="17" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff" stroke-opacity="0.8"/>
+<text x="65" y="900" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="86" y="900" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">session_id</text>
+<text x="426" y="900" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">CHAR(36)</text>
+<text x="86" y="922" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">principal_name</text>
+<text x="426" y="922" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(100)</text>
+<text x="86" y="944" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">creation_time · last_access_time</text>
+<text x="426" y="944" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BIGINT</text>
+<text x="86" y="966" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">max_inactive_interval · expiry_time</text>
+<text x="426" y="966" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">INT · BIGINT</text>
+<rect x="540" y="820" width="400" height="120" rx="8" fill="#161b22" stroke="#8b949e" stroke-opacity="0.7"/>
+<path d="M540 828 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#8b949e" fill-opacity="0.14"/>
+<text x="554" y="838" font-size="14" font-weight="700" fill="#8b949e" text-anchor="start">spring_session_attributes</text>
+<text x="554" y="853" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">o conteúdo de cada sessão</text>
+<rect x="552" y="865" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="565" y="878" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="586" y="878" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">session_primary_id</text>
+<text x="926" y="878" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">CHAR(36)</text>
+<rect x="552" y="887" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="565" y="900" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="586" y="900" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">attribute_name</text>
+<text x="926" y="900" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(200)</text>
+<text x="586" y="922" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">attribute_bytes</text>
+<text x="926" y="922" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BYTEA</text>
+<text x="40" y="800" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">SESSÕES DE LOGIN (criadas no V1, usadas pelo Spring Session; o código do Ward não mexe nelas)</text>
+<text x="1040" y="740" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">Relações (setas: da chave primária para a estrangeira):</text>
+<text x="1040" y="762" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 usuário : N logins   (login_externo.usuario_id)</text>
+<text x="1040" y="782" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 usuário : N projetos   (projeto.usuario_id)</text>
+<text x="1040" y="802" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 projeto : N partes   (parte.projeto_id)</text>
+<text x="1040" y="822" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 projeto : até 3 canais   (canal_alerta.projeto_id)</text>
+<text x="1040" y="842" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 parte : N eventos   (evento_status.parte_id)</text>
+<text x="1040" y="862" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 sessão : N atributos   (…attributes.session_primary_id)</text>
+<text x="1040" y="900" font-size="12" font-weight="700" fill="#8f76ff" text-anchor="start">Únicas em par:</text>
+<text x="1040" y="922" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">login_externo (provedor, id_externo)</text>
+<text x="1040" y="944" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">canal_alerta (projeto_id, tipo)</text>
+<text x="1040" y="980" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">Índices:</text>
+<text x="1040" y="1002" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projeto (usuario_id, criado_em)</text>
+<text x="1040" y="1024" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">parte (projeto_id, posicao)</text>
+<text x="1040" y="1046" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">evento_status (parte_id, ocorrido_em DESC)</text>
+</svg>

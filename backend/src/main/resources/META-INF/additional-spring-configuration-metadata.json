@@ -1,0 +1,53 @@
+{
+  "properties": [
+    {
+      "name": "ward.emails-permitidos",
+      "type": "java.lang.String",
+      "description": "Quem pode entrar no Ward, separados por vírgula: e-mails completos ou domínios inteiros (\"@empresa.com\"). Vazio, ninguém entra."
+    },
+    {
+      "name": "ward.chave-mestra",
+      "type": "java.lang.String",
+      "description": "Chave AES de 32 bytes em Base64 que cifra os destinos dos alertas no banco (gerar com: openssl rand -base64 32)."
+    },
+    {
+      "name": "ward.resend.url",
+      "type": "java.lang.String",
+      "description": "Endereço da API do Resend.",
+      "defaultValue": "https://api.resend.com"
+    },
+    {
+      "name": "ward.resend.chave",
+      "type": "java.lang.String",
+      "description": "Chave da API do Resend para enviar os e-mails. Vazia, o e-mail fica desligado."
+    },
+    {
+      "name": "ward.resend.remetente",
+      "type": "java.lang.String",
+      "description": "Remetente dos e-mails de alerta.",
+      "defaultValue": "Ward <onboarding@resend.dev>"
+    },
+    {
+      "name": "ward.url-painel",
+      "type": "java.lang.String",
+      "description": "Link do painel que vai no fim de cada alerta."
+    },
+    {
+      "name": "ward.partes.maximo",
+      "type": "java.lang.Integer",
+      "description": "Máximo de partes por projeto (protege o ciclo de verificação; projetos não têm limite).",
+      "defaultValue": 10
+    },
+    {
+      "name": "ward.verificacao.agendada",
+      "type": "java.lang.Boolean",
+      "description": "Liga a verificação automática a cada minuto dentro do próprio Ward (perfil local). Em produção quem dispara é o Cloud Scheduler.",
+      "defaultValue": false
+    },
+    {
+      "name": "ward.chave-interna",
+      "type": "java.lang.String",
+      "description": "Chave do cabeçalho X-Ward-Chave que o Cloud Scheduler envia para POST /interno/verificar."
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="832" viewBox="0 0 1700 832">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="seta-erro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1700" height="832" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: rotas do backend</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Login: "sim" = sessão (sem ela, 401 em JSON) e escritas com o cabeçalho X-XSRF-TOKEN; "chave" = cabeçalho X-Ward-Chave.</text>
+<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Erros sempre em ProblemDetail ({status, title, detail}). Projeto de outra pessoa responde 404, igual a um que não existe.</text>
+<text x="40" y="136" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Login e conta</text>
+<text x="50" y="158" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">MÉTODO</text>
+<text x="140" y="158" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">CAMINHO</text>
+<text x="520" y="158" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">ARQUIVO</text>
+<text x="920" y="158" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">O QUE FAZ</text>
+<text x="1340" y="158" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1410" y="158" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DADOS</text>
+<line x1="40" y1="168" x2="1660" y2="168" stroke="#30363d"/>
+<rect x="40" y="175" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="192" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="192" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/oauth2/authorization/{github|google}</text>
+<text x="520" y="192" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">(Spring Security)</text>
+<text x="920" y="192" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Começa o login: manda para o GitHub ou Google</text>
+<text x="1340" y="192" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">não</text>
+<text x="1410" y="192" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">—</text>
+<text x="50" y="216" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="216" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/login/oauth2/code/{github|google}</text>
+<text x="520" y="216" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">auth/UsuarioOAuth2Service, UsuarioOidcService</text>
+<text x="920" y="216" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Volta do provedor: cria ou liga o usuário</text>
+<text x="1340" y="216" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">não</text>
+<text x="1410" y="216" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">usuario, login_externo</text>
+<rect x="40" y="223" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="240" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="240" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/eu</text>
+<text x="520" y="240" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">usuario/EuController</text>
+<text x="920" y="240" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Quem está logado: {id, email, nome, avatarUrl}</text>
+<text x="1340" y="240" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="240" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">usuario</text>
+<text x="50" y="264" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="264" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/sair</text>
+<text x="520" y="264" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">auth/SecurityConfig (logout)</text>
+<text x="920" y="264" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Encerra a sessão (204)</text>
+<text x="1340" y="264" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="264" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">spring_session</text>
+<text x="40" y="302" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Projetos e partes</text>
+<text x="50" y="324" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">MÉTODO</text>
+<text x="140" y="324" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">CAMINHO</text>
+<text x="520" y="324" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">ARQUIVO</text>
+<text x="920" y="324" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">O QUE FAZ</text>
+<text x="1340" y="324" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1410" y="324" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DADOS</text>
+<line x1="40" y1="334" x2="1660" y2="334" stroke="#30363d"/>
+<rect x="40" y="341" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="358" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="358" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projetos</text>
+<text x="520" y="358" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto/ProjetoController</text>
+<text x="920" y="358" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">O painel: projetos, partes e status atual</text>
+<text x="1340" y="358" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="358" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto, parte + memória</text>
+<text x="50" y="382" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="382" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projetos</text>
+<text x="520" y="382" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto/ProjetoController</text>
+<text x="920" y="382" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Cria um projeto com as partes (201)</text>
+<text x="1340" y="382" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="382" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto, parte</text>
+<rect x="40" y="389" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="406" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">PUT</text>
+<text x="140" y="406" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projetos/{id}</text>
+<text x="520" y="406" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto/ProjetoController</text>
+<text x="920" y="406" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Substitui nome, descrição e partes</text>
+<text x="1340" y="406" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="406" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto, parte</text>
+<text x="50" y="430" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">DELETE</text>
+<text x="140" y="430" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projetos/{id}</text>
+<text x="520" y="430" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto/ProjetoController</text>
+<text x="920" y="430" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Exclui tudo do projeto (204)</text>
+<text x="1340" y="430" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="430" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">projeto (cascata)</text>
+<text x="40" y="468" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Canais de alerta</text>
+<text x="50" y="490" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">MÉTODO</text>
+<text x="140" y="490" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">CAMINHO</text>
+<text x="520" y="490" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">ARQUIVO</text>
+<text x="920" y="490" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">O QUE FAZ</text>
+<text x="1340" y="490" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1410" y="490" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DADOS</text>
+<line x1="40" y1="500" x2="1660" y2="500" stroke="#30363d"/>
+<rect x="40" y="507" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="524" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="524" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projetos/{id}/alertas</text>
+<text x="520" y="524" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alerta/CanaisController</text>
+<text x="920" y="524" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Os 3 canais, com o destino mascarado</text>
+<text x="1340" y="524" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="524" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">canal_alerta</text>
+<text x="50" y="548" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">PUT</text>
+<text x="140" y="548" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projetos/{id}/alertas</text>
+<text x="520" y="548" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alerta/CanaisController</text>
+<text x="920" y="548" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Liga, desliga e troca destinos (cifrados)</text>
+<text x="1340" y="548" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="548" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">canal_alerta</text>
+<rect x="40" y="555" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="572" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="572" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projetos/{id}/alertas/{tipo}/teste</text>
+<text x="520" y="572" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alerta/CanaisController</text>
+<text x="920" y="572" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Manda uma mensagem de teste (204, 400, 502)</text>
+<text x="1340" y="572" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">sim</text>
+<text x="1410" y="572" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">canal_alerta → Resend/Discord</text>
+<text x="40" y="610" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Verificação e saúde</text>
+<text x="50" y="632" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">MÉTODO</text>
+<text x="140" y="632" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">CAMINHO</text>
+<text x="520" y="632" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">ARQUIVO</text>
+<text x="920" y="632" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">O QUE FAZ</text>
+<text x="1340" y="632" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1410" y="632" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DADOS</text>
+<line x1="40" y1="642" x2="1660" y2="642" stroke="#30363d"/>
+<rect x="40" y="649" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="666" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="666" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/interno/verificar</text>
+<text x="520" y="666" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">verificacao/VerificacaoController</text>
+<text x="920" y="666" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Um ciclo de verificação (Cloud Scheduler)</text>
+<text x="1340" y="666" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">chave</text>
+<text x="1410" y="666" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">memória; evento_status</text>
+<text x="50" y="690" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="690" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/actuator/health/liveness</text>
+<text x="520" y="690" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">(Spring Actuator)</text>
+<text x="920" y="690" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">O Ward está de pé (não consulta o banco)</text>
+<text x="1340" y="690" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">não</text>
+<text x="1410" y="690" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">—</text>
+<text x="40" y="728" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Telas</text>
+<text x="50" y="750" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">MÉTODO</text>
+<text x="140" y="750" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">CAMINHO</text>
+<text x="520" y="750" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">ARQUIVO</text>
+<text x="920" y="750" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">O QUE FAZ</text>
+<text x="1340" y="750" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1410" y="750" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DADOS</text>
+<line x1="40" y1="760" x2="1660" y2="760" stroke="#30363d"/>
+<rect x="40" y="767" width="1620" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="784" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="784" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/  e  /entrar  (e /{rota})</text>
+<text x="520" y="784" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">config/SpaController + static/</text>
+<text x="920" y="784" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Devolve o index.html; o React mostra a tela</text>
+<text x="1340" y="784" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">não</text>
+<text x="1410" y="784" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">static/ (build do frontend)</text>
+</svg>

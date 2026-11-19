@@ -1,0 +1,31 @@
+# Banco do Ward para o desenvolvimento, daqui de backend/:
+#   Liga:     docker compose up -d db
+#   Desliga:  docker compose stop        (mantém o container e os dados)
+#
+# Os valores ${...} vêm do .env aqui de backend/ (copie o .env.example).
+
+# Nome fixo do projeto: sem ele, o Compose usaria o nome da pasta ("backend") e misturaria com o Pack.
+name: ward
+
+services:
+
+  # PostgreSQL na mesma versão do banco de produção (Neon).
+  # Porta 5433 no seu PC: a 5432 já é do banco do Pack.
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ward
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ward-db-data:/var/lib/postgresql   # a partir do 18 a imagem usa esta pasta (antes era .../data)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  ward-db-data:

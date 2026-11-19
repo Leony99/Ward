@@ -1,0 +1,16 @@
+# O que NÃO vai para dentro da construção da imagem: dependências e builds locais (são refeitos lá dentro),
+# segredos e arquivos que não têm nada a ver com rodar o Ward.
+**/node_modules
+**/dist
+**/target
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.vscode
+.idea
+.superpowers
+docs
+CLAUDE.local.md
+backend/src/main/resources/static
