@@ -193,7 +193,7 @@ A cada minuto, o Cloud Scheduler chama `POST /interno/verificar` (no perfil `loc
 
 ## Verificação HTTP
 
-`VerificadorHttp.verificar(url)` faz um `GET` no endereço da parte:
+`VerificadorHttp.verificar(url)` faz um `GET` no endereço da parte, com o OkHttp:
 
 - **No ar:** a resposta final é 2xx ou 3xx.
 - **Fora:** 4xx, 5xx, tempo esgotado (10 s), host não encontrado, conexão recusada etc. O motivo vai em `erro`.
@@ -206,7 +206,7 @@ A cada minuto, o Cloud Scheduler chama `POST /interno/verificar` (no perfil `loc
 1. só `http` e `https`, com host e sem usuário e senha na URL;
 2. o nome é resolvido, e o endereço é bloqueado se **qualquer** IP for interno: loopback, privado (10/8, 172.16/12, 192.168/16, fc00::/7), link-local (169.254/16, fe80::/10), CGNAT (100.64/10), multicast, reservado, `0.0.0.0`, `::` e o IPv4 dentro de IPv6 (`::ffff:…`, `64:ff9b::…`).
 
-Limite conhecido: entre a conferência e o pedido, o DNS é consultado de novo. Um domínio que troca de IP nesse intervalo (*DNS rebinding*) passaria. Fechar isso exige fixar o IP conferido na conexão, o que fica para depois do MVP.
+**DNS rebinding fechado:** o GET é feito com o OkHttp, que deixa o Ward escolher quem resolve os nomes. O `Dns` do verificador chama `ProtecaoSsrf.enderecosPermitidos(host)`, que resolve e confere numa operação só, e o OkHttp conecta exatamente nesses IPs. Não há uma segunda consulta ao DNS, então um domínio não consegue responder um IP público na conferência e um interno na conexão (teste `dnsQueTrocaDeIpEntreAConferenciaEAConexaoEBloqueado`). O `HttpClient` do Java não permite isso, por isso o OkHttp.
 
 ## Banco
 

@@ -28,17 +28,25 @@ public class EstadoAtual {
         return Optional.ofNullable(estados.get(parteId));
     }
 
-    public void guardar(UUID parteId, EstadoParte estado) {
-        estados.put(parteId, estado);
-    }
-
-    // A parte saiu do projeto ou trocou de endereço: o estado dela recomeça do zero
-    public void esquecer(Collection<UUID> partes) {
+    // A parte saiu do projeto ou trocou de endereço: o estado dela recomeça do zero.
+    // synchronized junto com guardarSeNaoEsquecida: nunca acontecem ao mesmo tempo, então o ciclo não consegue
+    // guardar o estado de uma parte no exato momento em que ela está sendo esquecida.
+    public synchronized void esquecer(Collection<UUID> partes) {
         long g = geracao.incrementAndGet();
         for (UUID id : partes) {
             estados.remove(id);
             esquecidas.put(id, g);
         }
+    }
+
+    // Guarda o estado de uma parte verificada por um ciclo que começou em "geracao", só se ela não foi esquecida
+    // desde então (removida ou com endereço novo). Devolve se guardou.
+    public synchronized boolean guardarSeNaoEsquecida(UUID parteId, EstadoParte estado, long geracao) {
+        if (esquecidaDesde(parteId, geracao)) {
+            return false;
+        }
+        estados.put(parteId, estado);
+        return true;
     }
 
     public long geracao() {

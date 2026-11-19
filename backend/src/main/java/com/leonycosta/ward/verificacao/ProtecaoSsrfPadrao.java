@@ -17,7 +17,10 @@ import java.util.Locale;
 //   2. o nome é resolvido para IPs, e se QUALQUER um deles for interno o endereço é bloqueado
 //      (um nome pode apontar para um IP público e um privado ao mesmo tempo).
 //
-// Um nome que não resolve passa: sem IP não há como chegar a lugar nenhum, e a verificação dá "fora" sozinha.
+// Um nome que não resolve passa no validar: sem IP não há como chegar a lugar nenhum, e a verificação dá "fora".
+//
+// Na conexão, o VerificadorHttp usa enderecosPermitidos (resolve + confere) e conecta só nesses IPs: assim um
+// domínio não consegue responder um IP público na conferência e um interno na conexão (DNS rebinding).
 @Component
 public class ProtecaoSsrfPadrao implements ProtecaoSsrf {
 
@@ -48,16 +51,22 @@ public class ProtecaoSsrfPadrao implements ProtecaoSsrf {
         }
         // IPv6 na URL vem entre colchetes: https://[::1]/
         String host = uri.getHost().replace("[", "").replace("]", "");
-
-        InetAddress[] ips;
         try {
-            ips = resolvedor.resolver(host);
+            enderecosPermitidos(host);
         } catch (UnknownHostException e) {
-            return;
+            // sem IP não há como chegar a lugar nenhum: a verificação dá "host não encontrado" sozinha
         }
-        if (Arrays.stream(ips).anyMatch(ProtecaoSsrfPadrao::interno)) {
+    }
+
+    // Resolve e confere numa operação só. O VerificadorHttp conecta exatamente nestes IPs (sem uma segunda
+    // consulta ao DNS), então um domínio não consegue trocar para um IP interno entre a conferência e a conexão.
+    @Override
+    public InetAddress[] enderecosPermitidos(String host) throws UnknownHostException {
+        InetAddress[] ips = resolvedor.resolver(host);
+        if (ips.length == 0 || Arrays.stream(ips).anyMatch(ProtecaoSsrfPadrao::interno)) {
             throw new EnderecoBloqueadoException();
         }
+        return ips;
     }
 
     // IPv4 escrito dentro de IPv6 (ex.: ::ffff:10.0.0.1) o Java já entrega como IPv4.

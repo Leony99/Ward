@@ -84,6 +84,26 @@ class CanaisTest extends IntegrationTest {
     }
 
     @Test
+    void aceitaWebhooksDasVersoesDeTesteDoDiscordEDeTopicos() {
+        UUID usuario = novoUsuario();
+        String projeto = novoProjeto(usuario);
+
+        // Discord PTB e Canary (versões de teste do app) e webhook que posta num tópico (thread) do canal
+        salvar(usuario, projeto, List.of(canal("DISCORD", true, "https://ptb.discord.com/api/webhooks/1/abc"))).esperar(200);
+        salvar(usuario, projeto, List.of(canal("DISCORD", true, "https://canary.discord.com/api/webhooks/1/abc"))).esperar(200);
+        salvar(usuario, projeto, List.of(canal("DISCORD", true, "https://discord.com/api/webhooks/1/abc?thread_id=123"))).esperar(200);
+    }
+
+    @Test
+    void recusaSubdominioOuParametroQueNaoSaoDoDiscord() {
+        UUID usuario = novoUsuario();
+        String projeto = novoProjeto(usuario);
+
+        salvar(usuario, projeto, List.of(canal("DISCORD", true, "https://evil.discord.com/api/webhooks/1/abc"))).esperar(400);
+        salvar(usuario, projeto, List.of(canal("DISCORD", true, "https://discord.com/api/webhooks/1/abc?redirect=x"))).esperar(400);
+    }
+
+    @Test
     void discordAtivoSemWebhookDa400() {
         UUID usuario = novoUsuario();
         String projeto = novoProjeto(usuario);

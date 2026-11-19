@@ -4,6 +4,7 @@ import com.leonycosta.ward.alerta.ServicoAlerta;
 import com.leonycosta.ward.alerta.TipoAlerta;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -33,8 +34,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ServicoVerificacao {
 
     private static final Logger log = LoggerFactory.getLogger(ServicoVerificacao.class);
-    // teto de cada verificação: o VerificadorHttp já para em 10 s; isto protege contra um verificador travado
-    private static final Duration TETO_POR_PARTE = Duration.ofSeconds(20);
 
     private final CachePartes cache;
     private final EstadoAtual estado;
@@ -44,9 +43,13 @@ public class ServicoVerificacao {
     private final ServicoAlerta alertas;
     private final Clock relogio;
     private final AtomicBoolean rodando = new AtomicBoolean(false);
+    // teto de cada verificação: o VerificadorHttp já para em 10 s; isto protege contra um verificador travado
+    private final Duration tetoPorParte;
 
     public ServicoVerificacao(CachePartes cache, EstadoAtual estado, Verificador verificador, RegraDeAlerta regra,
-                              EventoStatusRepository eventos, ServicoAlerta alertas, Clock relogio) {
+                              EventoStatusRepository eventos, ServicoAlerta alertas, Clock relogio,
+                              @Value("${ward.verificacao.teto-por-parte:20s}") Duration tetoPorParte) {
+        this.tetoPorParte = tetoPorParte;
         this.cache = cache;
         this.estado = estado;
         this.verificador = verificador;
@@ -86,7 +89,10 @@ public class ServicoVerificacao {
                     }
                 }
                 Decisao d = regra.decidir(atual, r);
-                estado.guardar(parte.parteId(), d.novo());
+                // checagem e gravação juntas: se a parte foi esquecida agora há pouco, a decisão é descartada
+                if (!estado.guardarSeNaoEsquecida(parte.parteId(), d.novo(), geracao)) {
+                    continue;
+                }
 
                 d.gravar().ifPresent(status -> novosEventos.add(new EventoStatus(parte.parteId(), parte.url(), status,
                         status == StatusParte.FORA ? d.novo().caiuEm() : r.em(), r.codigoHttp(), r.erro(),
@@ -136,12 +142,12 @@ public class ServicoVerificacao {
 
     private List<ResultadoVerificacao> verificarEmParalelo(List<ParteVigiada> partes) {
         List<Callable<ResultadoVerificacao>> tarefas = partes.stream()
-                .<Callable<ResultadoVerificacao>>map(p -> () -> verificador.verificar(p.url()))
+                .<Callable<ResultadoVerificacao>>map(p -> () -> verificarUma(p))
                 .toList();
         List<ResultadoVerificacao> resultados = new ArrayList<>(partes.size());
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<ResultadoVerificacao>> futuros =
-                    executor.invokeAll(tarefas, TETO_POR_PARTE.toSeconds(), TimeUnit.SECONDS);
+                    executor.invokeAll(tarefas, tetoPorParte.toMillis(), TimeUnit.MILLISECONDS);
             for (Future<ResultadoVerificacao> futuro : futuros) {
                 resultados.add(resultado(futuro));
             }
@@ -152,12 +158,27 @@ public class ServicoVerificacao {
         return resultados;
     }
 
+    // Uma verificação, com o próprio tempo medido: se o verificador quebrar (um bug, não a parte fora do ar),
+    // o resultado é "fora" com o tempo que de fato levou
+    private ResultadoVerificacao verificarUma(ParteVigiada parte) {
+        Instant em = relogio.instant();
+        long inicio = System.nanoTime();
+        try {
+            return verificador.verificar(parte.url());
+        } catch (RuntimeException e) {
+            log.warn("Verificação de {} falhou de forma inesperada: {}", parte.parteId(), e.toString());
+            return new ResultadoVerificacao(false, null, "erro na verificação",
+                    Duration.ofNanos(System.nanoTime() - inicio).toMillis(), em);
+        }
+    }
+
+    // Cancelada = ficou esperando até o teto (o invokeAll cancela quem passa dele)
     private ResultadoVerificacao resultado(Future<ResultadoVerificacao> futuro) {
         Instant agora = relogio.instant();
         try {
             return futuro.get();
         } catch (CancellationException e) {
-            return new ResultadoVerificacao(false, null, "tempo esgotado", TETO_POR_PARTE.toMillis(), agora);
+            return new ResultadoVerificacao(false, null, "tempo esgotado", tetoPorParte.toMillis(), agora);
         } catch (ExecutionException e) {
             log.warn("Verificação falhou de forma inesperada: {}", e.getCause().toString());
             return new ResultadoVerificacao(false, null, "erro na verificação", 0, agora);

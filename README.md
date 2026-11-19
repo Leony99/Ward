@@ -20,7 +20,7 @@ O diferencial frente a ferramentas como UptimeRobot é mostrar a **arquitetura**
 
 | Parte | Tecnologia |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, OAuth2 Client, Data JPA, Validation, Session JDBC, Actuator) |
+| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, OAuth2 Client, Data JPA, Validation, Session JDBC, Actuator), OkHttp (o GET da verificação) |
 | Banco | PostgreSQL 18 (Neon em produção), migrações com Flyway |
 | Testes do backend | JUnit, Mockito, MockMvc, Testcontainers, MockWebServer |
 | Frontend | React 19, Vite, TypeScript, TanStack Router e Query, Tailwind 4, Motion |

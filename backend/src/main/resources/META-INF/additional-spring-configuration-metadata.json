@@ -45,6 +45,12 @@
       "defaultValue": false
     },
     {
+      "name": "ward.verificacao.teto-por-parte",
+      "type": "java.time.Duration",
+      "description": "Teto de cada verificação dentro do ciclo (o VerificadorHttp já para em 10 s; isto protege contra um verificador travado).",
+      "defaultValue": "20s"
+    },
+    {
       "name": "ward.chave-interna",
       "type": "java.lang.String",
       "description": "Chave do cabeçalho X-Ward-Chave que o Cloud Scheduler envia para POST /interno/verificar."

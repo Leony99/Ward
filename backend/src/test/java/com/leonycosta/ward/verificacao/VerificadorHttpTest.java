@@ -6,10 +6,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.net.http.HttpClient;
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.UnknownHostException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,11 +37,7 @@ class VerificadorHttpTest {
     }
 
     private static VerificadorHttp verificador(ProtecaoSsrf protecao, Duration tempoLimite) {
-        HttpClient cliente = HttpClient.newBuilder()
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .connectTimeout(tempoLimite)
-                .build();
-        return new VerificadorHttp(cliente, protecao, tempoLimite, Clock.systemUTC());
+        return new VerificadorHttp(protecao, tempoLimite, Clock.systemUTC());
     }
 
     private static VerificadorHttp verificador() {
@@ -115,6 +114,44 @@ class VerificadorHttpTest {
 
         assertThat(r.noAr()).isFalse();
         assertThat(r.erro()).isEqualTo("endereço bloqueado");
+        assertThat(servidor.getRequestCount()).isEqualTo(1);
+    }
+
+    @Test
+    void dnsQueTrocaDeIpEntreAConferenciaEAConexaoEBloqueado() {
+        // DNS rebinding: o nome responde um IP público na primeira consulta e 127.0.0.1 nas seguintes.
+        // A conexão precisa usar o IP que foi conferido, e não consultar o DNS de novo.
+        AtomicInteger consultas = new AtomicInteger();
+        ProtecaoSsrfPadrao protecao = new ProtecaoSsrfPadrao(host -> new InetAddress[]{
+                InetAddress.getByName(consultas.getAndIncrement() == 0 ? "8.8.8.8" : "127.0.0.1")});
+
+        ResultadoVerificacao r = verificador(protecao, Duration.ofSeconds(2))
+                .verificar("http://rebind.test:" + servidor.getPort() + "/");
+
+        assertThat(r.noAr()).isFalse();
+        assertThat(r.erro()).isEqualTo("endereço bloqueado");
+        assertThat(servidor.getRequestCount()).isZero();
+    }
+
+    @Test
+    void conectaNoIpQueAProtecaoResolveu() {
+        // "site.test" não existe no DNS de verdade: só chega no servidor se a conexão usar o IP que a proteção deu
+        servidor.enqueue(resposta(200));
+        ProtecaoSsrf resolveParaOServidor = new ProtecaoSsrf() {
+            @Override
+            public void validar(URI uri) {
+            }
+
+            @Override
+            public InetAddress[] enderecosPermitidos(String host) throws UnknownHostException {
+                return new InetAddress[]{InetAddress.getByName("127.0.0.1")};
+            }
+        };
+
+        ResultadoVerificacao r = verificador(resolveParaOServidor, Duration.ofSeconds(2))
+                .verificar("http://site.test:" + servidor.getPort() + "/saude");
+
+        assertThat(r.noAr()).isTrue();
         assertThat(servidor.getRequestCount()).isEqualTo(1);
     }
 

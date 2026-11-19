@@ -24,7 +24,8 @@ import java.util.stream.Collectors;
 // Os canais de alerta de cada projeto: quais estão ligados e para onde mandam.
 //
 //   - O WhatsApp aparece na lista, mas não pode ser ligado (400).
-//   - O webhook do Discord precisa ser do Discord (https://discord.com/api/webhooks/...). Além de evitar erro
+//   - O webhook do Discord precisa ser do Discord (https://discord.com/api/webhooks/..., também ptb. e canary.,
+//     com ?thread_id= opcional para postar num tópico). Além de evitar erro
 //     de digitação, impede que o campo vire um jeito de fazer o Ward chamar outro endereço qualquer.
 //   - Os destinos ficam cifrados (Cifra) e só voltam mascarados para a tela.
 //   - O e-mail sem destino usa o e-mail da conta do dono do projeto.
@@ -32,7 +33,7 @@ import java.util.stream.Collectors;
 public class ServicoCanais {
 
     private static final Pattern WEBHOOK_DISCORD =
-            Pattern.compile("^https://(discord\\.com|discordapp\\.com)/api/webhooks/\\d+/[\\w-]+$");
+            Pattern.compile("^https://((ptb|canary)\\.)?(discord\\.com|discordapp\\.com)/api/webhooks/\\d+/[\\w-]+(\\?thread_id=\\d+)?$");
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final CanalAlertaRepository canais;

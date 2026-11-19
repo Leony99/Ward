@@ -36,6 +36,48 @@ class EstadoAtualTest {
     }
 
     @Test
+    void naoGuardaEstadoDeParteEsquecidaDepoisQueOCicloComecou() {
+        EstadoAtual estado = new EstadoAtual();
+        UUID parte = UUID.randomUUID();
+        long inicioDoCiclo = estado.geracao();
+        // a pessoa troca o endereço da parte enquanto o ciclo ainda verificava o antigo
+        estado.esquecer(List.of(parte));
+
+        boolean guardou = estado.guardarSeNaoEsquecida(parte, EstadoParte.inicial(true, null, true), inicioDoCiclo);
+
+        assertThat(guardou).isFalse();
+        assertThat(estado.de(parte)).isEmpty();
+    }
+
+    @Test
+    void guardaEstadoDeParteQueNaoFoiEsquecida() {
+        EstadoAtual estado = new EstadoAtual();
+        UUID parte = UUID.randomUUID();
+        long inicioDoCiclo = estado.geracao();
+
+        boolean guardou = estado.guardarSeNaoEsquecida(parte, EstadoParte.inicial(false, null, false), inicioDoCiclo);
+
+        assertThat(guardou).isTrue();
+        assertThat(estado.de(parte)).isPresent();
+    }
+
+    @Test
+    void esquecerEGuardarAoMesmoTempoNuncaDeixaEstadoVelho() throws Exception {
+        // muitas vezes: uma thread guarda (o ciclo) enquanto outra esquece (a edição do projeto)
+        for (int i = 0; i < 2000; i++) {
+            EstadoAtual estado = new EstadoAtual();
+            UUID parte = UUID.randomUUID();
+            long inicioDoCiclo = estado.geracao();
+            Thread edicao = Thread.ofVirtual().start(() -> estado.esquecer(List.of(parte)));
+            estado.guardarSeNaoEsquecida(parte, EstadoParte.inicial(true, null, true), inicioDoCiclo);
+            edicao.join();
+
+            // depois das duas, a parte foi esquecida: não pode sobrar estado dela
+            assertThat(estado.de(parte)).as("rodada %d", i).isEmpty();
+        }
+    }
+
+    @Test
     void muitosCiclosNaoAcumulam() {
         EstadoAtual estado = new EstadoAtual();
         for (int i = 0; i < 1000; i++) {
