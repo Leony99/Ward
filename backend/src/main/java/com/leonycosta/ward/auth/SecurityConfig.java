@@ -10,40 +10,40 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 
 import java.nio.charset.StandardCharsets;
 
-// Quem pode acessar o quê.
+// Who can access what.
 //
-//   /api/**       só com login (sessão). Sem login: 401 em JSON, para a tela redirecionar para /entrar.
-//   /oauth2/**    início do login com GitHub ou Google (o Spring cuida de tudo)
-//   /interno/**   chamado pelo Cloud Scheduler, protegido por chave própria (VerificacaoController)
-//   o resto       público: a SPA (index.html, assets) e /actuator/health
+//   /api/**        signed in only (session). Without a session: 401 as JSON, so the screen redirects to /sign-in.
+//   /oauth2/**     start of the GitHub or Google sign-in (Spring handles everything)
+//   /internal/**   called by Cloud Scheduler, protected by its own key (CheckController)
+//   the rest       public: the SPA (index.html, assets) and /actuator/health
 //
-// CSRF: a SPA lê o token do cookie XSRF-TOKEN e devolve no cabeçalho X-XSRF-TOKEN (csrf.spa()).
-// O spa() já entrega o cookie no primeiro GET (CookieXsrfTest confere).
-// Sem isso, outro site poderia fazer o navegador logado mandar um POST para o Ward.
+// CSRF: the SPA reads the token from the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header (csrf.spa()).
+// spa() already hands out the cookie on the first GET (CsrfCookieTest checks it).
+// Without CSRF, another site could make a signed-in browser send a POST to Ward.
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http, UsuarioOAuth2Service github, UsuarioOidcService google) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, GithubUserService github, GoogleUserService google) throws Exception {
         http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .oauth2Login(o -> o
-                        .loginPage("/entrar")
+                        .loginPage("/sign-in")
                         .defaultSuccessUrl("/", true)
-                        .failureHandler(new FalhaNoLogin())
+                        .failureHandler(new LoginFailureHandler())
                         .userInfoEndpoint(u -> u.userService(github).oidcUserService(google)))
-                .csrf(c -> c.spa().ignoringRequestMatchers("/interno/**"))
+                .csrf(c -> c.spa().ignoringRequestMatchers("/internal/**"))
                 .exceptionHandling(e -> e.authenticationEntryPoint((req, resp, ex) -> {
                     resp.setStatus(HttpStatus.UNAUTHORIZED.value());
-                    // UTF-8 declarado: sem isso, o "ã" de "Não autenticado" sai em ISO-8859-1 (o padrão do Tomcat)
+                    // UTF-8 declared explicitly: Tomcat's default is ISO-8859-1, which breaks accented characters
                     resp.setCharacterEncoding(StandardCharsets.UTF_8.name());
                     resp.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-                    resp.getWriter().write("{\"status\":401,\"title\":\"Não autenticado\"}");
+                    resp.getWriter().write("{\"status\":401,\"title\":\"Unauthorized\"}");
                 }))
                 .logout(l -> l
-                        .logoutUrl("/api/sair")
+                        .logoutUrl("/api/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)));
         return http.build();
     }

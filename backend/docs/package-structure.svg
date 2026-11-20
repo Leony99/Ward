@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="920" viewBox="0 0 1540 920">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1540" height="920" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: backend packages and classes</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Base package com.leonycosta.ward, one package per feature. In each box, the classes and what each one does;</text>
+<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">below, the other packages it uses. Always controller → service → repository → @Entity, as in Pack.</text>
+<text x="40" y="130" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Exceptions in red; @Entity = a database table; enum and record = value types.</text>
+<rect x="40" y="170" width="460" height="200" rx="8" fill="#161b22" stroke="#8f76ff" stroke-opacity="0.7"/>
+<path d="M40 178 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#8f76ff" fill-opacity="0.14"/>
+<text x="54" y="190" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">auth/</text>
+<text x="54" y="206" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">sign-in and access rules</text>
+<text x="54" y="232" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">SecurityConfig</text>
+<text x="486" y="232" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">who accesses what; CSRF; 401 in JSON</text>
+<text x="54" y="252" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ExternalLoginService</text>
+<text x="486" y="252" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">who may sign in; links GitHub and Google</text>
+<text x="54" y="272" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">GithubUserService</text>
+<text x="486" y="272" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">sign-in with GitHub (/user/emails)</text>
+<text x="54" y="292" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">GoogleUserService</text>
+<text x="486" y="292" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">sign-in with Google (email_verified)</text>
+<text x="54" y="312" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CurrentUser</text>
+<text x="486" y="312" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">reads the signed-in user's id</text>
+<text x="54" y="332" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">LoginFailureHandler</text>
+<text x="486" y="332" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">where to go back if sign-in fails</text>
+<text x="54" y="358" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: config, user</text>
+<rect x="40" y="380" width="460" height="180" rx="8" fill="#161b22" stroke="#62f0ff" stroke-opacity="0.7"/>
+<path d="M40 388 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#62f0ff" fill-opacity="0.14"/>
+<text x="54" y="400" font-size="15" font-weight="700" fill="#62f0ff" text-anchor="start">user/</text>
+<text x="54" y="416" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">who uses Ward</text>
+<text x="54" y="442" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">User  @Entity</text>
+<text x="486" y="442" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">e-mail, name, picture, language</text>
+<text x="54" y="462" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ExternalLogin  @Entity</text>
+<text x="486" y="462" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">(GITHUB|GOOGLE, id at the provider)</text>
+<text x="54" y="482" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Provider  enum</text>
+<text x="486" y="482" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">GITHUB, GOOGLE</text>
+<text x="54" y="502" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">UserRepository, ExternalLogin…</text>
+<text x="486" y="502" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">queries</text>
+<text x="54" y="522" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">MeController</text>
+<text x="486" y="522" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">GET /api/me, PUT /api/me/locale</text>
+<text x="54" y="548" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config</text>
+<rect x="540" y="170" width="460" height="200" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
+<path d="M540 178 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#9cffc8" fill-opacity="0.14"/>
+<text x="554" y="190" font-size="15" font-weight="700" fill="#9cffc8" text-anchor="start">project/</text>
+<text x="554" y="206" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">projects and their components (boxes)</text>
+<text x="554" y="232" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Project, Component  @Entity</text>
+<text x="986" y="232" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the project and its boxes</text>
+<text x="554" y="252" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectService</text>
+<text x="986" y="252" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">owner (404), 10 components, SSRF on save</text>
+<text x="554" y="272" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectController</text>
+<text x="986" y="272" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">GET/POST/PUT/DELETE /api/projects</text>
+<text x="554" y="292" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Project/ComponentRepository</text>
+<text x="986" y="292" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">queries; monitored list</text>
+<text x="554" y="312" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectChanged  record</text>
+<text x="986" y="312" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">event: tells the check cycle</text>
+<text x="554" y="332" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">dto/</text>
+<text x="986" y="332" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">ProjectRequest, ComponentRequest, …Response</text>
+<text x="554" y="358" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config, check</text>
+<rect x="1040" y="170" width="460" height="320" rx="8" fill="#161b22" stroke="#e3b341" stroke-opacity="0.7"/>
+<path d="M1040 178 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#e3b341" fill-opacity="0.14"/>
+<text x="1054" y="190" font-size="15" font-weight="700" fill="#e3b341" text-anchor="start">check/</text>
+<text x="1054" y="206" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">the cycle every minute</text>
+<text x="1054" y="232" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckService</text>
+<text x="1486" y="232" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the cycle: in parallel, records only changes</text>
+<text x="1054" y="252" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertRule, Decision</text>
+<text x="1486" y="252" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">2 failures = down; back = recovered</text>
+<text x="1054" y="272" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CurrentState, ComponentState</text>
+<text x="1486" y="272" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">status of each, in memory</text>
+<text x="1054" y="292" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">MonitoredComponentCache</text>
+<text x="1486" y="292" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">what to check, in memory</text>
+<text x="1054" y="312" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Checker, HttpChecker</text>
+<text x="1486" y="312" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the GET (10 s, up to 3 redirects)</text>
+<text x="1054" y="332" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">SsrfGuard, DefaultSsrfGuard</text>
+<text x="1486" y="332" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">blocks internal addresses</text>
+<text x="1054" y="352" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckResult, ComponentStatus</text>
+<text x="1486" y="352" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">what a check says</text>
+<text x="1054" y="372" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">StatusEvent, …Repository</text>
+<text x="1486" y="372" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">history: only the changes</text>
+<text x="1054" y="392" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">StatusLookup</text>
+<text x="1486" y="392" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the status the dashboard shows</text>
+<text x="1054" y="412" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckController</text>
+<text x="1486" y="412" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">POST /internal/check (key)</text>
+<text x="1054" y="432" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ScheduledCheck, CheckConfig</text>
+<text x="1486" y="432" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">every minute (local); beans</text>
+<text x="1054" y="452" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">BlockedAddressException</text>
+<text x="1486" y="452" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">internal address</text>
+<text x="1054" y="478" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: alert, project</text>
+<rect x="540" y="400" width="460" height="260" rx="8" fill="#161b22" stroke="#ff7b72" stroke-opacity="0.7"/>
+<path d="M540 408 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#ff7b72" fill-opacity="0.14"/>
+<text x="554" y="420" font-size="15" font-weight="700" fill="#ff7b72" text-anchor="start">alert/</text>
+<text x="554" y="436" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">channels and sending the alerts</text>
+<text x="554" y="462" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertChannel  @Entity, …Repository</text>
+<text x="986" y="462" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">encrypted target</text>
+<text x="554" y="482" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ChannelService, ChannelController</text>
+<text x="986" y="482" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">…/{id}/channels</text>
+<text x="554" y="502" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertService</text>
+<text x="986" y="502" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">sends through every active channel</text>
+<text x="554" y="522" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Notifier</text>
+<text x="986" y="522" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">interface: one per channel type</text>
+<text x="554" y="542" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">EmailNotifier, DiscordNotifier</text>
+<text x="986" y="542" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">Resend; webhook with embed</text>
+<text x="554" y="562" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertText, AlertMessage</text>
+<text x="986" y="562" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the text, in the owner's language</text>
+<text x="554" y="582" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ChannelType, AlertType  enum</text>
+<text x="986" y="582" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">channel; DOWN/RECOVERED/TEST</text>
+<text x="554" y="602" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">DeliveryFailedException</text>
+<text x="986" y="602" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the channel refused (502)</text>
+<text x="554" y="622" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">dto/</text>
+<text x="986" y="622" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">ChannelRequest, ChannelResponse</text>
+<text x="554" y="648" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config, crypto, project, user, check</text>
+<rect x="40" y="570" width="460" height="100" rx="8" fill="#161b22" stroke="#79c0ff" stroke-opacity="0.7"/>
+<path d="M40 578 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#79c0ff" fill-opacity="0.14"/>
+<text x="54" y="590" font-size="15" font-weight="700" fill="#79c0ff" text-anchor="start">crypto/</text>
+<text x="54" y="606" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">encryption of secrets</text>
+<text x="54" y="632" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Encryptor</text>
+<text x="486" y="632" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">AES-GCM, a new IV on every encryption</text>
+<text x="54" y="652" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CryptoConfig</text>
+<text x="486" y="652" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">reads WARD_MASTER_KEY</text>
+<rect x="40" y="690" width="460" height="200" rx="8" fill="#161b22" stroke="#8b949e" stroke-opacity="0.7"/>
+<path d="M40 698 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#8b949e" fill-opacity="0.14"/>
+<text x="54" y="710" font-size="15" font-weight="700" fill="#8b949e" text-anchor="start">config/</text>
+<text x="54" y="726" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">shared pieces</text>
+<text x="54" y="752" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ErrorHandler</text>
+<text x="486" y="752" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">errors → ProblemDetail, in the request language</text>
+<text x="54" y="772" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">LocalizedException</text>
+<text x="486" y="772" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">base: HTTP status + message key</text>
+<text x="54" y="792" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">NotFoundException</text>
+<text x="486" y="792" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">404</text>
+<text x="54" y="812" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">RuleViolationException</text>
+<text x="486" y="812" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">400</text>
+<text x="54" y="832" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Languages</text>
+<text x="486" y="832" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">en and pt-BR; Accept-Language → locale</text>
+<text x="54" y="852" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">SpaController</text>
+<text x="486" y="852" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">returns index.html (screens)</text>
+<text x="54" y="872" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">HttpClients</text>
+<text x="486" y="872" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">timeout of outgoing calls</text>
+</svg>

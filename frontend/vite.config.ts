@@ -3,10 +3,10 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// O Spring roda na 8080. No desenvolvimento a tela fica na 5173 e o Vite repassa as chamadas para o Spring,
-// então o navegador vê uma origem só (cookies de sessão e CSRF funcionam sem CORS).
-// changeOrigin: false mantém o Host "localhost:5173": é com ele que o Spring monta o endereço de retorno
-// do login (http://localhost:5173/login/oauth2/code/github), o mesmo cadastrado no GitHub e no Google.
+// Spring runs on 8080. In development the screen is on 5173 and Vite forwards the calls to Spring,
+// so the browser sees a single origin (session cookies and CSRF work without CORS).
+// changeOrigin: false keeps the Host "localhost:5173": Spring builds the sign-in callback address with it
+// (http://localhost:5173/login/oauth2/code/github), the same one registered on GitHub and Google.
 const spring = { target: 'http://localhost:8080', changeOrigin: false }
 
 export default defineConfig({
@@ -22,9 +22,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    // afterEach global: o Testing Library usa para limpar a tela entre os testes
+    // global afterEach: Testing Library uses it to clean the screen between tests
     globals: true,
-    setupFiles: ['./src/teste/setup.ts'],
+    setupFiles: ['./src/test/setup.ts'],
     css: false,
   },
 })

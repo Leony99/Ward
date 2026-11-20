@@ -1,7 +1,7 @@
 package com.leonycosta.ward.config;
 
+import com.leonycosta.ward.support.ApiResponse;
 import com.leonycosta.ward.support.IntegrationTest;
-import com.leonycosta.ward.support.Resposta;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -10,58 +10,58 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// As telas (o build do frontend) ficam em static/ dentro do jar. As rotas do React (/, /entrar) não são
-// arquivos, então o Spring precisa devolver o index.html para elas; o React decide o que mostrar.
-// Nos testes, o index.html de mentira está em src/test/resources/static.
+// The screens (the frontend build) live in static/ inside the jar. React routes (/, /sign-in) are not files, so
+// Spring must return index.html for them; React decides what to show.
+// In the tests, the fake index.html is in src/test/resources/static.
 class SpaControllerTest extends IntegrationTest {
 
-    private String paginaServida(String caminho) throws Exception {
-        MvcResult r = mvc.perform(MockMvcRequestBuilders.get(caminho)).andReturn();
-        // forward: o MockMvc não executa o encaminhamento, só diz para onde iria
+    private String servedPage(String path) throws Exception {
+        MvcResult r = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
+        // forward: MockMvc does not run the forward, it only says where it would go
         return r.getResponse().getForwardedUrl() != null
                 ? r.getResponse().getForwardedUrl()
                 : r.getResponse().getContentAsString();
     }
 
     @Test
-    void raizDevolveOIndex() throws Exception {
-        assertThat(paginaServida("/")).contains("index.html");
+    void rootReturnsTheIndex() throws Exception {
+        assertThat(servedPage("/")).contains("index.html");
     }
 
     @Test
-    void entrarDevolveOIndex() throws Exception {
-        assertThat(paginaServida("/entrar")).isEqualTo("/index.html");
+    void signInReturnsTheIndex() throws Exception {
+        assertThat(servedPage("/sign-in")).isEqualTo("/index.html");
     }
 
     @Test
-    void outraRotaDoFrontDevolveOIndex() throws Exception {
-        assertThat(paginaServida("/qualquer-tela")).isEqualTo("/index.html");
+    void anotherFrontRouteReturnsTheIndex() throws Exception {
+        assertThat(servedPage("/any-screen")).isEqualTo("/index.html");
     }
 
     @Test
-    void arquivoQueNaoExisteDa404() throws Exception {
-        int status = mvc.perform(MockMvcRequestBuilders.get("/assets/nao-existe.js")).andReturn().getResponse().getStatus();
+    void missingFileGives404() throws Exception {
+        int status = mvc.perform(MockMvcRequestBuilders.get("/assets/does-not-exist.js")).andReturn().getResponse().getStatus();
 
         assertThat(status).isEqualTo(404);
     }
 
     @Test
-    void apiInexistenteNuncaDevolveOIndex() {
-        // sem login: 401 em JSON
-        Resposta semLogin = get("/api/nao-existe", null);
-        assertThat(semLogin.status()).isEqualTo(401);
-        assertThat(semLogin.corpo()).doesNotContain("tela-de-teste");
+    void unknownApiNeverReturnsTheIndex() {
+        // without login: 401 in JSON
+        ApiResponse noLogin = get("/api/does-not-exist", null);
+        assertThat(noLogin.status()).isEqualTo(401);
+        assertThat(noLogin.body()).doesNotContain("test-screen");
 
-        // com login: 404, e não a tela
-        UUID usuario = novoUsuario();
-        Resposta comLogin = get("/api/nao-existe", comoUsuario(usuario));
-        assertThat(comLogin.status()).isEqualTo(404);
-        assertThat(comLogin.corpo()).doesNotContain("tela-de-teste");
+        // with login: 404, not the screen
+        UUID user = newUser();
+        ApiResponse withLogin = get("/api/does-not-exist", asUser(user));
+        assertThat(withLogin.status()).isEqualTo(404);
+        assertThat(withLogin.body()).doesNotContain("test-screen");
     }
 
     @Test
-    void rotasDoSpringNaoViramTela() throws Exception {
-        MvcResult r = mvc.perform(MockMvcRequestBuilders.get("/interno/verificar")).andReturn();
+    void springRoutesDoNotBecomeScreens() throws Exception {
+        MvcResult r = mvc.perform(MockMvcRequestBuilders.get("/internal/check")).andReturn();
 
         assertThat(r.getResponse().getForwardedUrl()).isNull();
     }

@@ -1,0 +1,106 @@
+# Generates backend/docs/package-structure.svg: the Java packages, the classes of each one and who uses whom.
+# Usage (from the project root): python backend/docs/generators/gen_package_structure.py
+# The list below is written by hand from src/main/java/com/leonycosta/ward: if a class comes in or goes out,
+# update it and run again.
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
+from svg import (C_EXCEPTION, C_TYPE, CARD, CYAN, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg)  # noqa: E402
+
+# package: (color, explanation, [(class, what it is)], uses)
+PACKAGES = {
+    "auth": (VIOLET, "sign-in and access rules", [
+        ("SecurityConfig", "who accesses what; CSRF; 401 in JSON"),
+        ("ExternalLoginService", "who may sign in; links GitHub and Google"),
+        ("GithubUserService", "sign-in with GitHub (/user/emails)"),
+        ("GoogleUserService", "sign-in with Google (email_verified)"),
+        ("CurrentUser", "reads the signed-in user's id"),
+        ("LoginFailureHandler", "where to go back if sign-in fails"),
+    ], ["config", "user"]),
+    "user": (CYAN, "who uses Ward", [
+        ("User  @Entity", "e-mail, name, picture, language"),
+        ("ExternalLogin  @Entity", "(GITHUB|GOOGLE, id at the provider)"),
+        ("Provider  enum", "GITHUB, GOOGLE"),
+        ("UserRepository, ExternalLogin…", "queries"),
+        ("MeController", "GET /api/me, PUT /api/me/locale"),
+    ], ["auth", "config"]),
+    "project": (MINT, "projects and their components (boxes)", [
+        ("Project, Component  @Entity", "the project and its boxes"),
+        ("ProjectService", "owner (404), 10 components, SSRF on save"),
+        ("ProjectController", "GET/POST/PUT/DELETE /api/projects"),
+        ("Project/ComponentRepository", "queries; monitored list"),
+        ("ProjectChanged  record", "event: tells the check cycle"),
+        ("dto/", "ProjectRequest, ComponentRequest, …Response"),
+    ], ["auth", "config", "check"]),
+    "check": (YELLOW, "the cycle every minute", [
+        ("CheckService", "the cycle: in parallel, records only changes"),
+        ("AlertRule, Decision", "2 failures = down; back = recovered"),
+        ("CurrentState, ComponentState", "status of each, in memory"),
+        ("MonitoredComponentCache", "what to check, in memory"),
+        ("Checker, HttpChecker", "the GET (10 s, up to 3 redirects)"),
+        ("SsrfGuard, DefaultSsrfGuard", "blocks internal addresses"),
+        ("CheckResult, ComponentStatus", "what a check says"),
+        ("StatusEvent, …Repository", "history: only the changes"),
+        ("StatusLookup", "the status the dashboard shows"),
+        ("CheckController", "POST /internal/check (key)"),
+        ("ScheduledCheck, CheckConfig", "every minute (local); beans"),
+        ("BlockedAddressException", "internal address"),
+    ], ["alert", "project"]),
+    "alert": ("#ff7b72", "channels and sending the alerts", [
+        ("AlertChannel  @Entity, …Repository", "encrypted target"),
+        ("ChannelService, ChannelController", "…/{id}/channels"),
+        ("AlertService", "sends through every active channel"),
+        ("Notifier", "interface: one per channel type"),
+        ("EmailNotifier, DiscordNotifier", "Resend; webhook with embed"),
+        ("AlertText, AlertMessage", "the text, in the owner's language"),
+        ("ChannelType, AlertType  enum", "channel; DOWN/RECOVERED/TEST"),
+        ("DeliveryFailedException", "the channel refused (502)"),
+        ("dto/", "ChannelRequest, ChannelResponse"),
+    ], ["auth", "config", "crypto", "project", "user", "check"]),
+    "crypto": (C_TYPE, "encryption of secrets", [
+        ("Encryptor", "AES-GCM, a new IV on every encryption"),
+        ("CryptoConfig", "reads WARD_MASTER_KEY"),
+    ], []),
+    "config": (MUTED, "shared pieces", [
+        ("ErrorHandler", "errors → ProblemDetail, in the request language"),
+        ("LocalizedException", "base: HTTP status + message key"),
+        ("NotFoundException", "404"),
+        ("RuleViolationException", "400"),
+        ("Languages", "en and pt-BR; Accept-Language → locale"),
+        ("SpaController", "returns index.html (screens)"),
+        ("HttpClients", "timeout of outgoing calls"),
+    ], []),
+}
+
+# positions: 3 columns
+POS = {"auth": (40, 170), "user": (40, 380), "crypto": (40, 570), "config": (40, 690),
+       "project": (540, 170), "alert": (540, 400),
+       "check": (1040, 170)}
+WIDTH, LH, HEAD = 460, 20, 46
+
+s = Svg(1540)
+s.text(40, 52, "Ward: backend packages and classes", 24, TITLE, "700")
+s.text(40, 80, "Base package com.leonycosta.ward, one package per feature. In each box, the classes and what each one does;", 13, MUTED)
+s.text(40, 100, "below, the other packages it uses. Always controller → service → repository → @Entity, as in Pack.", 13, MUTED)
+s.text(40, 130, "Exceptions in red; @Entity = a database table; enum and record = value types.", 12, MUTED)
+
+heights = {}
+for name, (color, desc, classes, uses) in PACKAGES.items():
+    x, y = POS[name]
+    h = HEAD + len(classes) * LH + (34 if uses else 14)
+    heights[name] = h
+    s.box(x, y, WIDTH, h, color, CARD, "0.7")
+    s.add(f'<path d="M{x} {y + 8} a8 8 0 0 1 8 -8 h{WIDTH - 16} a8 8 0 0 1 8 8 v{HEAD - 12} h-{WIDTH} z" fill="{color}" fill-opacity="0.14"/>')
+    s.text(x + 14, y + 20, name + "/", 15, color, "700")
+    s.text(x + 14, y + 36, desc, 11, MUTED)
+    for i, (cls, what) in enumerate(classes):
+        yy = y + HEAD + 16 + i * LH
+        class_color = C_EXCEPTION if "Exception" in cls else TEXT
+        s.text(x + 14, yy, cls, 12, class_color, "700")
+        s.text(x + WIDTH - 14, yy, what, 11, MUTED, anchor="end")
+    if uses:
+        s.text(x + 14, y + h - 12, "uses: " + ", ".join(uses), 11, CYAN)
+
+s.save(Path(__file__).resolve().parent.parent / "package-structure.svg",
+       max(POS[n][1] + heights[n] for n in PACKAGES) + 30)

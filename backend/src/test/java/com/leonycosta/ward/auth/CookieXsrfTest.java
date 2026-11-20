@@ -1,7 +1,7 @@
 package com.leonycosta.ward.auth;
 
+import com.leonycosta.ward.support.ApiResponse;
 import com.leonycosta.ward.support.IntegrationTest;
-import com.leonycosta.ward.support.Resposta;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
@@ -13,48 +13,48 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 
-// A tela precisa receber o cookie XSRF-TOKEN num GET para conseguir fazer POST (o csrf.spa() da SecurityConfig).
+// The screen must receive the XSRF-TOKEN cookie on a GET to be able to POST (SecurityConfig's csrf.spa()).
 //
-// Contexto separado de propósito: o csrf() do Spring Security Test troca para sempre o repositório de tokens
-// do contexto em que é usado, e aí o cookie de verdade deixa de ser gravado. Aqui nenhum teste usa csrf(),
-// então o caminho testado é o mesmo do navegador.
-@TestPropertySource(properties = "ward.teste.contexto=cookie-xsrf")
+// A separate context on purpose: Spring Security Test's csrf() permanently replaces the token repository of the
+// context it is used in, and then the real cookie is no longer written. No test here uses csrf(), so the path
+// under test is the same as the browser's.
+@TestPropertySource(properties = "ward.test.context=cookie-xsrf")
 class CookieXsrfTest extends IntegrationTest {
 
-    private static RequestPostProcessor logado(UUID id) {
-        return oauth2Login().attributes(a -> a.put(UsuarioLogado.ATRIBUTO, id.toString()));
+    private static RequestPostProcessor signedIn(UUID id) {
+        return oauth2Login().attributes(a -> a.put(CurrentUser.ATTRIBUTE, id.toString()));
     }
 
-    private Cookie cookieXsrf(UUID id) throws Exception {
-        return mvc.perform(MockMvcRequestBuilders.get("/api/eu").with(logado(id)))
+    private Cookie xsrfCookie(UUID id) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.get("/api/me").with(signedIn(id)))
                 .andReturn().getResponse().getCookie("XSRF-TOKEN");
     }
 
     @Test
-    void getDaApiEntregaOCookieXsrfLegivelPelaTela() throws Exception {
-        Cookie xsrf = cookieXsrf(novoUsuario());
+    void apiGetHandsOutXsrfCookieReadableByTheScreen() throws Exception {
+        Cookie xsrf = xsrfCookie(newUser());
 
         assertThat(xsrf).isNotNull();
         assertThat(xsrf.isHttpOnly()).isFalse();
     }
 
     @Test
-    void postComCookieECabecalhoXsrfPassa() throws Exception {
-        UUID id = novoUsuario();
-        Cookie xsrf = cookieXsrf(id);
+    void postWithXsrfCookieAndHeaderPasses() throws Exception {
+        UUID id = newUser();
+        Cookie xsrf = xsrfCookie(id);
 
-        Resposta r = executar(MockMvcRequestBuilders.post("/api/sair").cookie(xsrf)
-                .header("X-XSRF-TOKEN", xsrf.getValue()).with(logado(id)));
+        ApiResponse r = perform(MockMvcRequestBuilders.post("/api/logout").cookie(xsrf)
+                .header("X-XSRF-TOKEN", xsrf.getValue()).with(signedIn(id)));
 
         assertThat(r.status()).isEqualTo(204);
     }
 
     @Test
-    void postComCookieMasSemCabecalhoDa403() throws Exception {
-        UUID id = novoUsuario();
-        Cookie xsrf = cookieXsrf(id);
+    void postWithCookieButWithoutHeaderGives403() throws Exception {
+        UUID id = newUser();
+        Cookie xsrf = xsrfCookie(id);
 
-        Resposta r = executar(MockMvcRequestBuilders.post("/api/sair").cookie(xsrf).with(logado(id)));
+        ApiResponse r = perform(MockMvcRequestBuilders.post("/api/logout").cookie(xsrf).with(signedIn(id)));
 
         assertThat(r.status()).isEqualTo(403);
     }

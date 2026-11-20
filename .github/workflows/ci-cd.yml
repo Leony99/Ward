@@ -1,12 +1,12 @@
-# CI do Ward: roda em todo push e pull request para a main.
+# Ward's CI: runs on every push and pull request to main.
 #
-#   backend   testes da API (JUnit, MockMvc, Testcontainers com PostgreSQL no Docker do GitHub)
-#   frontend  tipos (tsc), testes (Vitest) e build das telas
-#   codeql    procura falhas de segurança no código Java e TypeScript
-#   docker    monta a imagem única (telas + API) e procura vulnerabilidades nela (Trivy)
+#   backend   API tests (JUnit, MockMvc, Testcontainers with PostgreSQL on GitHub's Docker)
+#   frontend  types (tsc), tests (Vitest) and the screens' build
+#   codeql    looks for security flaws in the Java and TypeScript code
+#   docker    builds the single image (screens + API) and looks for vulnerabilities in it (Trivy)
 #
-# O deploy no Cloud Run entra depois, junto com a produção (Tarefa 13 do plano).
-# Ações de terceiros fixadas pelo SHA do commit (e não pela tag, que pode ser movida para outro código).
+# The Cloud Run deploy comes later, with production (Task 13 of the MVP plan).
+# Third-party actions pinned to the commit SHA (and not to the tag, which can be moved to other code).
 
 name: CI/CD
 
@@ -21,119 +21,119 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (testes)
+    name: Backend (tests)
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar o código
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Instalar o Java 21
+      - name: Install Java 21
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: 21
-          cache: maven                # guarda as dependências entre execuções (fica mais rápido)
+          cache: maven                # keeps the dependencies between runs (faster)
 
-      # Os testes sobem o próprio PostgreSQL com Testcontainers; o Docker já vem na máquina do GitHub.
-      # Não precisam de .env nem de segredos: os valores de teste ficam no IntegrationTest.
-      - name: Rodar os testes
+      # The tests start their own PostgreSQL with Testcontainers; Docker already comes on GitHub's machine.
+      # They need no .env and no secrets: the test values live in IntegrationTest.
+      - name: Run the tests
         working-directory: backend
         run: ./mvnw -B test
 
-      - name: Guardar relatórios dos testes
+      - name: Keep the test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: relatorios-testes-backend
+          name: backend-test-reports
           path: backend/target/surefire-reports/
 
   frontend:
-    name: Frontend (tipos, testes e build)
+    name: Frontend (types, tests and build)
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar o código
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Instalar o Node 22
+      - name: Install Node 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Instalar as dependências
+      - name: Install the dependencies
         working-directory: frontend
         run: npm ci --no-audit --no-fund
 
-      - name: Conferir os tipos
+      - name: Check the types
         working-directory: frontend
         run: npm run typecheck
 
-      - name: Rodar os testes
+      - name: Run the tests
         working-directory: frontend
         run: npm test
 
-      - name: Montar o build
+      - name: Build
         working-directory: frontend
         run: npm run build
 
   codeql:
-    name: CodeQL (${{ matrix.linguagem }})
+    name: CodeQL (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write          # envia os alertas para a aba Security do repositório
+      security-events: write          # sends the alerts to the repository's Security tab
     strategy:
       fail-fast: false
       matrix:
         include:
-          - linguagem: java-kotlin
-            modo: manual              # o CodeQL observa a compilação do Maven para entender o código
-          - linguagem: javascript-typescript
-            modo: none                # TypeScript é lido direto, sem compilar
+          - language: java-kotlin
+            mode: manual              # CodeQL watches the Maven build to understand the code
+          - language: javascript-typescript
+            mode: none                # TypeScript is read directly, without compiling
     steps:
-      - name: Baixar o código
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Instalar o Java 21
-        if: matrix.linguagem == 'java-kotlin'
+      - name: Install Java 21
+        if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: 21
           cache: maven
 
-      - name: Preparar o CodeQL
+      - name: Set up CodeQL
         uses: github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
-          languages: ${{ matrix.linguagem }}
-          build-mode: ${{ matrix.modo }}
-          queries: security-extended  # o conjunto de consultas de segurança mais amplo
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.mode }}
+          queries: security-extended  # the broadest set of security queries
 
-      - name: Compilar a API
-        if: matrix.linguagem == 'java-kotlin'
+      - name: Compile the API
+        if: matrix.language == 'java-kotlin'
         working-directory: backend
         run: ./mvnw -B -q -DskipTests package
 
-      - name: Analisar e enviar os alertas
+      - name: Analyze and send the alerts
         uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
-          category: /language:${{ matrix.linguagem }}
+          category: /language:${{ matrix.language }}
 
   docker:
-    name: Imagem Docker (build e Trivy)
-    needs: [backend, frontend]        # só monta a imagem se os testes passaram
+    name: Docker image (build and Trivy)
+    needs: [backend, frontend]        # only builds the image if the tests passed
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar o código
+      - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Montar a imagem (telas + API)
+      - name: Build the image (screens + API)
         run: docker build -t ward .
 
-      # Trivy: compara cada pacote da imagem (o Alpine, o Java e as bibliotecas dentro do jar) com as bases de
-      # vulnerabilidades conhecidas. Reprova só as CRÍTICAS e ALTAS que já têm correção.
-      - name: Procurar vulnerabilidades na imagem (Trivy)
+      # Trivy: compares each package of the image (Alpine, Java and the libraries inside the jar) with the
+      # known-vulnerability databases. Fails only on CRITICAL and HIGH ones that already have a fix.
+      - name: Look for vulnerabilities in the image (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ward

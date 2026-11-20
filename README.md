@@ -1,124 +1,140 @@
 # Ward
 
-O Ward vigia aplicações. Você entra com GitHub ou Google, vê os seus projetos em cards e, dentro de cada card, as partes da arquitetura (ex.: Cloudflare → Cloud Run → Neon), ligadas por setas, cada uma com o seu status. Quando uma parte cai, o Ward avisa pelos canais escolhidos para aquele projeto (e-mail, Discord; WhatsApp em breve).
+Ward watches applications. You sign in with GitHub or Google, see your projects as cards and, inside each card, the components of the architecture (e.g. Cloudflare → Cloud Run → Neon), linked by arrows, each with its status. When a component goes down, Ward alerts through the channels chosen for that project (e-mail, Discord; WhatsApp soon).
 
-O diferencial frente a ferramentas como UptimeRobot é mostrar a **arquitetura**, e não só "está no ar?".
+What sets it apart from tools like UptimeRobot is showing the **architecture**, not just "is it up?".
 
-> Em construção: MVP. Design em [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) e plano em [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md).
+The screens and the alerts speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
 
-## Sumário
+> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md).
+
+## Contents
 
 - [Stack](#stack)
-- [Estrutura](#estrutura)
-- [Como rodar](#como-rodar)
-- [Testes](#testes)
-- [Imagem Docker](#imagem-docker)
+- [Structure](#structure)
+- [Languages](#languages)
+- [How to run](#how-to-run)
+- [Tests](#tests)
+- [Docker image](#docker-image)
 - [CI](#ci)
-- [Documentos](#documentos)
+- [Documents](#documents)
 
 ## Stack
 
-| Parte | Tecnologia |
+| Part | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, OAuth2 Client, Data JPA, Validation, Session JDBC, Actuator), OkHttp (o GET da verificação) |
-| Banco | PostgreSQL 18 (Neon em produção), migrações com Flyway |
-| Testes do backend | JUnit, Mockito, MockMvc, Testcontainers, MockWebServer |
-| Frontend | React 19, Vite, TypeScript, TanStack Router e Query, Tailwind 4, Motion |
-| Testes do frontend | Vitest, Testing Library |
-| Produção | Um único serviço no Google Cloud Run (`southamerica-east1`), com o Cloud Scheduler disparando a verificação a cada minuto |
+| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, OAuth2 Client, Data JPA, Validation, Session JDBC, Actuator), OkHttp (the check's GET) |
+| Database | PostgreSQL 18 (Neon in production), migrations with Flyway |
+| Backend tests | JUnit, Mockito, MockMvc, Testcontainers, MockWebServer |
+| Frontend | React 19, Vite, TypeScript, TanStack Router and Query, Tailwind 4, Motion, react-i18next |
+| Frontend tests | Vitest, Testing Library |
+| Production | A single service on Google Cloud Run (`southamerica-east1`), with Cloud Scheduler triggering the check every minute |
 
-## Estrutura
+## Structure
 
 ```
 Ward/
-├── README.md           este arquivo
-├── FERRAMENTAS.md      ferramentas externas (Docker Desktop, gcloud, Python dos diagramas)
-├── Dockerfile          a imagem única: telas + API num jar só
-├── .github/workflows/  CI (testes, CodeQL, imagem e Trivy)
-├── backend/            API, login, verificação e alertas (Spring Boot) → backend/README.md
-├── frontend/           as telas: login e painel (React + Vite) → frontend/README.md
-└── docs/               design, plano, rascunho visual e a base dos geradores de diagramas
+├── README.md           this file
+├── TOOLS.md            external tools (Docker Desktop, gcloud, Python for the diagrams)
+├── Dockerfile          the single image: screens + API in one jar
+├── .github/workflows/  CI (tests, CodeQL, image and Trivy)
+├── backend/            API, sign-in, checks and alerts (Spring Boot) → backend/README.md
+├── frontend/           the screens: sign-in and dashboard (React + Vite) → frontend/README.md
+└── docs/               design, plan, visual sketch and the shared base of the diagram generators
 ```
 
-## Como rodar
+## Languages
 
-Pré-requisitos: Java 21 ou mais novo, Node 22 ou mais novo e Docker Desktop.
+| What | Language | Where the texts live |
+|---|---|---|
+| Code, comments, database, API, configuration, docs | English | — |
+| Screens | the person's: `pt-BR` or `en` | `frontend/src/i18n/en.json` and `pt-BR.json` |
+| API error messages | the screen's (`Accept-Language` header) | `backend/src/main/resources/messages.properties` and `messages_pt_BR.properties` |
+| Alerts (e-mail, Discord) | the one the project owner saved (`users.locale`; none = English) | the same `messages*.properties` |
+
+Any Portuguese browser (`pt`, `pt-PT`, `pt-BR`) gets `pt-BR`; any other language gets English. Adding a language = one new JSON file on the screen and one new `messages_<language>.properties` in the backend.
+
+## How to run
+
+Requirements: Java 21 or newer, Node 22 or newer and Docker Desktop.
 
 ```bash
-# terminal 1: banco e backend
+# terminal 1: database and backend
 cd backend
-cp .env.example .env          # e troque os valores
-docker compose up -d db       # banco na porta 5433
+cp .env.example .env          # and change the values
+docker compose up -d db       # database on port 5433
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 
-# terminal 2: telas
+# terminal 2: screens
 cd frontend
 npm install
 npm run dev                   # http://localhost:5173
 ```
 
-Para desligar o banco sem perder os dados: `docker compose stop`.
+To turn the database off without losing the data: `docker compose stop`.
 
-## Testes
+## Tests
 
 ```bash
 cd backend
 ./mvnw test
 ```
 
-Os testes sobem um PostgreSQL descartável no Docker (Testcontainers), então o Docker Desktop precisa estar ligado. Eles não usam o `.env`.
+The tests start a disposable PostgreSQL in Docker (Testcontainers), so Docker Desktop must be running. They do not use `.env`.
 
 ```bash
 cd frontend
 npm test
 ```
 
-## Imagem Docker
+## Docker image
 
-Em produção, o Ward é **um único contêiner**: o build das telas vai para dentro do jar do Spring Boot, que serve as telas e a API no mesmo endereço (sem CORS e com o cookie de sessão no mesmo domínio).
+In production, Ward is **a single container**: the screens' build goes inside the Spring Boot jar, which serves the screens and the API on the same address (no CORS, and the session cookie on the same domain).
 
 ```bash
-docker build -t ward .        # da raiz do projeto
+docker build -t ward .        # from the project root
 ```
 
-O [Dockerfile](Dockerfile) tem três etapas:
+The [Dockerfile](Dockerfile) has three stages:
 
-1. **frontend** (Node): `npm ci` e `npm run build` → `dist/`;
-2. **backend** (Maven): copia o `dist/` para `src/main/resources/static` e gera o jar;
-3. **final** (Java 21, Alpine): só o jar, com usuário sem privilégios.
+1. **frontend** (Node): `npm ci` and `npm run build` → `dist/`;
+2. **backend** (Maven): copies `dist/` into `src/main/resources/static` and builds the jar;
+3. **final** (Java 21, Alpine): only the jar, with a user without privileges.
 
-A cópia para `static/` acontece só dentro da construção: no projeto, `frontend/` e `backend/` continuam separados, e `backend/src/main/resources/static/` fica vazio (está no `.gitignore`). No desenvolvimento nada muda: Vite na 5173, Spring na 8080.
+The copy into `static/` only happens inside the build: in the project, `frontend/` and `backend/` stay separate, and `backend/src/main/resources/static/` stays empty (it is in `.gitignore`). Development does not change: Vite on 5173, Spring on 8080.
 
 ## CI
 
-[.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml), em todo push e pull request para a `main`:
+[.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml), on every push and pull request to `main`:
 
-| Job | O que faz |
+| Job | What it does |
 |---|---|
-| `backend` | `./mvnw test` (Testcontainers usa o Docker da máquina do GitHub) |
-| `frontend` | `npm run typecheck`, `npm test` e `npm run build` |
-| `codeql` | Análise de segurança do Java e do TypeScript (`security-extended`) |
-| `docker` | Monta a imagem e roda o Trivy (reprova vulnerabilidades críticas e altas que já têm correção) |
+| `backend` | `./mvnw test` (Testcontainers uses the Docker of GitHub's machine) |
+| `frontend` | `npm run typecheck`, `npm test` and `npm run build` |
+| `codeql` | Security analysis of the Java and the TypeScript (`security-extended`) |
+| `docker` | Builds the image and runs Trivy (fails on critical and high vulnerabilities that already have a fix) |
 
-As ações de terceiros são fixadas pelo SHA do commit. O deploy no Cloud Run entra na etapa de produção.
+Third-party actions are pinned to the commit SHA. The Cloud Run deploy comes in the production stage.
 
-## Documentos
+## Documents
 
-| Documento | Conteúdo |
+| Document | Content |
 |---|---|
-| [Backend](backend/README.md) | API, login, verificação, alertas, rotas e banco |
-| [Frontend](frontend/README.md) | Telas, como falam com a API e o visual |
-| [Ferramentas externas](FERRAMENTAS.md) | Docker Desktop, gcloud e Python (diagramas): para que servem, instalar, usar e remover |
+| [Backend](backend/README.md) | API, sign-in, checks, alerts, languages, routes and database |
+| [Frontend](frontend/README.md) | Screens, how they talk to the API, languages and the look |
+| [External tools](TOOLS.md) | Docker Desktop, gcloud and Python (diagrams): what they are for, install, use and remove |
+| [MVP design](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) | What the MVP does and why (in Portuguese) |
+| [MVP plan](docs/superpowers/plans/2026-11-19-ward-mvp.md) | The implementation tasks (in Portuguese) |
+| [English and languages design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) | The move to English and the bilingual screens and alerts |
+| [English and languages plan](docs/superpowers/plans/2026-11-19-english-i18n.md) | Its tasks |
+| [Visual sketch](docs/sketch/ward-sketch.html) | The approved screens (open in the browser; drawn in Portuguese, before the languages) |
 
-**Diagramas** (gerados pelos scripts em `*/docs/geradores`, a partir do código; para atualizar, ver [FERRAMENTAS.md](FERRAMENTAS.md#python-só-para-os-diagramas)):
+**Diagrams** (generated by the scripts in `*/docs/generators`, from the code; to update them, see [TOOLS.md](TOOLS.md#python-only-for-the-diagrams)):
 
-| Diagrama | Backend | Frontend |
+| Diagram | Backend | Frontend |
 |---|---|---|
-| Estrutura de pastas | [estrutura-pastas.svg](backend/docs/estrutura-pastas.svg) | [estrutura-pastas.svg](frontend/docs/estrutura-pastas.svg) |
-| Fluxo do código | [fluxo.svg](backend/docs/fluxo.svg): um ciclo de verificação, da chamada do Scheduler ao alerta no Discord | [fluxo.svg](frontend/docs/fluxo.svg): criar um projeto, do clique ao card |
-| Rotas | [rotas.svg](backend/docs/rotas.svg) | [rotas.svg](frontend/docs/rotas.svg) |
-| Banco (ERD) | [erd.svg](backend/docs/erd.svg) | — |
-| Pacotes e classes | [estrutura-pacotes.svg](backend/docs/estrutura-pacotes.svg) | — |
-| [Design do MVP](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) | O que o MVP faz e por quê |
-| [Plano do MVP](docs/superpowers/plans/2026-11-19-ward-mvp.md) | As tarefas de implementação |
-| [Rascunho visual](docs/rascunho/ward-rascunho.html) | As telas aprovadas (abrir no navegador) |
+| Folder structure | [folder-structure.svg](backend/docs/folder-structure.svg) | [folder-structure.svg](frontend/docs/folder-structure.svg) |
+| Code flow | [flow.svg](backend/docs/flow.svg): one check cycle, from the Scheduler call to the Discord alert | [flow.svg](frontend/docs/flow.svg): creating a project, from the click to the card |
+| Routes | [routes.svg](backend/docs/routes.svg) | [routes.svg](frontend/docs/routes.svg) |
+| Database (ERD) | [erd.svg](backend/docs/erd.svg) | — |
+| Packages and classes | [package-structure.svg](backend/docs/package-structure.svg) | — |

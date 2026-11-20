@@ -1,0 +1,142 @@
+{
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "loading": "Carregando…"
+  },
+  "errors": {
+    "generic": "Algo deu errado. Tente de novo.",
+    "sessionEnded": "Sua sessão acabou. Entre de novo.",
+    "couldNotSave": "Não foi possível salvar.",
+    "couldNotDelete": "Não foi possível excluir.",
+    "couldNotSend": "Não foi possível enviar."
+  },
+  "language": {
+    "label": "Idioma",
+    "en": "English",
+    "pt-BR": "Português"
+  },
+  "signIn": {
+    "titleLine1": "Sua arquitetura,",
+    "titleLine2": "sempre à vista.",
+    "lead": "Entre para ver o status de cada parte dos seus projetos.",
+    "github": "Entrar com GitHub",
+    "google": "Entrar com Google",
+    "restricted": "Acesso só para contas autorizadas.",
+    "error": {
+      "unauthorized": "Esta conta não tem acesso ao Ward.",
+      "login-failed": "Não foi possível entrar. Tente de novo."
+    }
+  },
+  "topBar": {
+    "signOut": "Sair"
+  },
+  "dashboard": {
+    "eyebrow": "Painel",
+    "checked": "verificado {{time}}",
+    "waitingFirst": "aguardando a primeira verificação",
+    "title": "Seus projetos",
+    "newProject": "+ Novo projeto",
+    "summary": "Resumo do painel",
+    "loadError": "Não foi possível carregar os projetos: {{message}}",
+    "empty": "Nenhum projeto ainda. Adicione o primeiro para começar a vigiar.",
+    "addProject": "Adicionar projeto",
+    "legend": "Legenda",
+    "legendUp": "no ar",
+    "legendDown": "fora",
+    "legendUnmonitored": "sem verificação (sem endereço)",
+    "legendChecking": "verificando"
+  },
+  "totals": {
+    "label": "Totais",
+    "up": "{{count}} no ar",
+    "down": "{{count}} fora",
+    "unmonitored": "{{count}} sem verificação"
+  },
+  "time": {
+    "seconds": "há {{count}} s",
+    "minutes": "há {{count}} min",
+    "hours": "há {{count}} h",
+    "days": "há {{count}} d"
+  },
+  "summary": {
+    "down": "{{count}} fora",
+    "allUp": "tudo no ar",
+    "unmonitored": "sem verificação",
+    "checking": "verificando"
+  },
+  "card": {
+    "components_one": "{{count}} parte",
+    "components_other": "{{count}} partes",
+    "checked": "verificado {{time}}",
+    "waiting": "aguardando verificação",
+    "options": "Opções de {{name}}",
+    "edit": "Editar",
+    "notifications": "Notificações",
+    "delete": "Excluir"
+  },
+  "node": {
+    "unmonitored": "sem verificação",
+    "checking": "verificando…"
+  },
+  "checkError": {
+    "timed-out": "tempo esgotado",
+    "blocked-address": "endereço bloqueado",
+    "host-not-found": "host não encontrado",
+    "connection-refused": "conexão recusada",
+    "invalid-address": "endereço inválido",
+    "too-many-redirects": "redirecionamentos demais",
+    "check-error": "erro na verificação",
+    "check-interrupted": "verificação interrompida"
+  },
+  "projectModal": {
+    "newTitle": "Novo projeto",
+    "editTitle": "Editar projeto",
+    "description": "Dê um nome e liste as partes, na ordem em que a requisição passa por elas.",
+    "name": "Nome do projeto",
+    "descriptionLabel": "Descrição",
+    "optional": "opcional",
+    "components": "Partes da arquitetura",
+    "componentName": "Nome",
+    "componentNameN": "Nome da parte {{n}}",
+    "namePlaceholder": "ex.: API",
+    "provider": "Provedor",
+    "providerN": "Provedor da parte {{n}}",
+    "providerPlaceholder": "ex.: Google Cloud Run",
+    "address": "Endereço verificado",
+    "addressN": "Endereço da parte {{n}}",
+    "addressPlaceholder": "https://… (vazio = sem verificação)",
+    "moveUp": "Mover parte {{n}} para cima",
+    "moveDown": "Mover parte {{n}} para baixo",
+    "remove": "Remover parte {{n}}",
+    "add": "+ Parte",
+    "hint": "Cada parte com endereço é verificada a cada minuto. Sem endereço, ela aparece no mapa sem status. Até {{max}} partes.",
+    "create": "Criar projeto"
+  },
+  "confirmDelete": {
+    "title": "Excluir {{name}}?",
+    "description": "O projeto, as partes, o histórico e os canais de alerta serão apagados. Não dá para desfazer.",
+    "typeToConfirm": "Digite {{name}} para confirmar",
+    "submit": "Excluir projeto"
+  },
+  "notifications": {
+    "title": "Notificações de {{name}}",
+    "description": "Quando uma parte cair (2 falhas seguidas) e quando ela voltar, o Ward avisa por aqui.",
+    "email": "E-mail",
+    "emailHint": "Vazio = o e-mail da sua conta.",
+    "emailTarget": "E-mail de destino",
+    "emailPlaceholder": "voce@email.com",
+    "discord": "Discord",
+    "discordHint": "No canal do Discord: Editar canal → Integrações → Webhooks → Copiar URL.",
+    "discordWebhook": "Webhook do Discord",
+    "discordSaved": "salvo: {{masked}} (vazio = manter)",
+    "whatsapp": "WhatsApp",
+    "whatsappHint": "Chega numa próxima versão.",
+    "soon": "em breve",
+    "sendTest": "Enviar teste",
+    "sendTestVia": "Enviar teste por {{channel}}",
+    "sending": "Enviando…",
+    "sent": "enviado ✓",
+    "loadError": "Não foi possível carregar os canais: {{message}}"
+  }
+}

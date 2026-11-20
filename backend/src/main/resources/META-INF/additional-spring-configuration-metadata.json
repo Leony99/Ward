@@ -1,59 +1,59 @@
 {
   "properties": [
     {
-      "name": "ward.emails-permitidos",
+      "name": "ward.allowed-emails",
       "type": "java.lang.String",
-      "description": "Quem pode entrar no Ward, separados por vírgula: e-mails completos ou domínios inteiros (\"@empresa.com\"). Vazio, ninguém entra."
+      "description": "Who may sign in to Ward, comma-separated: full e-mails or whole domains (\"@company.com\"). Empty, nobody gets in."
     },
     {
-      "name": "ward.chave-mestra",
+      "name": "ward.master-key",
       "type": "java.lang.String",
-      "description": "Chave AES de 32 bytes em Base64 que cifra os destinos dos alertas no banco (gerar com: openssl rand -base64 32)."
+      "description": "32-byte AES key in Base64 that encrypts the alert targets in the database (generate with: openssl rand -base64 32)."
     },
     {
       "name": "ward.resend.url",
       "type": "java.lang.String",
-      "description": "Endereço da API do Resend.",
+      "description": "Resend API address.",
       "defaultValue": "https://api.resend.com"
     },
     {
-      "name": "ward.resend.chave",
+      "name": "ward.resend.api-key",
       "type": "java.lang.String",
-      "description": "Chave da API do Resend para enviar os e-mails. Vazia, o e-mail fica desligado."
+      "description": "Resend API key used to send the e-mails. Empty, e-mail is off."
     },
     {
-      "name": "ward.resend.remetente",
+      "name": "ward.resend.sender",
       "type": "java.lang.String",
-      "description": "Remetente dos e-mails de alerta.",
+      "description": "Sender of the alert e-mails.",
       "defaultValue": "Ward <onboarding@resend.dev>"
     },
     {
-      "name": "ward.url-painel",
+      "name": "ward.dashboard-url",
       "type": "java.lang.String",
-      "description": "Link do painel que vai no fim de cada alerta."
+      "description": "Dashboard link at the end of every alert."
     },
     {
-      "name": "ward.partes.maximo",
+      "name": "ward.components.max",
       "type": "java.lang.Integer",
-      "description": "Máximo de partes por projeto (protege o ciclo de verificação; projetos não têm limite).",
+      "description": "Maximum components per project (protects the check cycle; projects have no limit).",
       "defaultValue": 10
     },
     {
-      "name": "ward.verificacao.agendada",
+      "name": "ward.check.scheduled",
       "type": "java.lang.Boolean",
-      "description": "Liga a verificação automática a cada minuto dentro do próprio Ward (perfil local). Em produção quem dispara é o Cloud Scheduler.",
+      "description": "Turns on the automatic check every minute inside Ward itself (local profile). In production Cloud Scheduler triggers it.",
       "defaultValue": false
     },
     {
-      "name": "ward.verificacao.teto-por-parte",
+      "name": "ward.check.per-component-timeout",
       "type": "java.time.Duration",
-      "description": "Teto de cada verificação dentro do ciclo (o VerificadorHttp já para em 10 s; isto protege contra um verificador travado).",
+      "description": "Ceiling for each check inside the cycle (HttpChecker already stops at 10 s; this protects against a hung checker).",
       "defaultValue": "20s"
     },
     {
-      "name": "ward.chave-interna",
+      "name": "ward.internal-key",
       "type": "java.lang.String",
-      "description": "Chave do cabeçalho X-Ward-Chave que o Cloud Scheduler envia para POST /interno/verificar."
+      "description": "Key of the X-Ward-Key header that Cloud Scheduler sends to POST /internal/check."
     }
   ]
 }

@@ -1,5 +1,5 @@
-# O que NÃO vai para dentro da construção da imagem: dependências e builds locais (são refeitos lá dentro),
-# segredos e arquivos que não têm nada a ver com rodar o Ward.
+# What does NOT go into the image build: dependencies and local builds (they are redone inside),
+# secrets and files that have nothing to do with running Ward.
 **/node_modules
 **/dist
 **/target

@@ -1,246 +1,267 @@
 # Ward: backend
 
-API, login, verificação das partes e alertas do Ward, em Java 21 + Spring Boot 4.1. Em produção, este mesmo app também serve as telas (a SPA do `frontend/`, compilada para dentro do jar).
+Ward's API, sign-in, component checks and alerts, in Java 21 + Spring Boot 4.1. In production, this same app also serves the screens (the `frontend/` SPA, built into the jar).
 
-## Sumário
+## Contents
 
-- [Diagramas](#diagramas)
-- [Como rodar](#como-rodar)
-- [Configuração (.env)](#configuração-env)
-- [Login com GitHub e Google](#login-com-github-e-google)
-- [Rotas](#rotas)
-- [Pacotes](#pacotes)
-- [Banco](#banco)
-- [Testes](#testes)
+- [Diagrams](#diagrams)
+- [How to run](#how-to-run)
+- [Configuration (.env)](#configuration-env)
+- [Sign in with GitHub and Google](#sign-in-with-github-and-google)
+- [Languages](#languages)
+- [Routes](#routes)
+- [Packages](#packages)
+- [Alert channels](#alert-channels)
+- [The screens inside Spring](#the-screens-inside-spring)
+- [Check cycle](#check-cycle)
+- [HTTP check](#http-check)
+- [Database](#database)
+- [Tests](#tests)
 
-## Como rodar
+## How to run
 
 ```bash
-cp .env.example .env          # e troque os valores (ver abaixo)
-docker compose up -d db       # PostgreSQL na porta 5433
+cp .env.example .env          # and change the values (see below)
+docker compose up -d db       # PostgreSQL on port 5433
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-O perfil `local` desliga o `secure` do cookie de sessão (o localhost é http) e liga a verificação automática a cada minuto (em produção, quem dispara é o Cloud Scheduler).
+The `local` profile turns off the session cookie's `secure` flag (localhost is http) and turns on the automatic check every minute (in production, Cloud Scheduler triggers it).
 
-## Configuração (.env)
+## Configuration (.env)
 
-O `.env` fica só no seu computador (está no `.gitignore`). O modelo, com explicação de cada valor, é o [.env.example](.env.example).
+`.env` only lives on your computer (it is in `.gitignore`). The template, with an explanation of each value, is [.env.example](.env.example).
 
-| Variável | Para quê |
+| Variable | What for |
 |---|---|
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Banco PostgreSQL |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Login com GitHub |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Login com Google |
-| `WARD_EMAILS_PERMITIDOS` | Quem pode entrar (e-mails ou `@dominio.com`, separados por vírgula). Vazio, ninguém entra |
-| `WARD_CHAVE_MESTRA` | Chave AES de 32 bytes em Base64 que cifra os destinos dos alertas (`openssl rand -base64 32`). Obrigatória |
-| `WARD_CHAVE_INTERNA` | Chave do cabeçalho `X-Ward-Chave` que o Cloud Scheduler manda em `POST /interno/verificar`. Obrigatória |
-| `RESEND_API_KEY` | Envio de e-mail pelo Resend. Vazio, o e-mail fica desligado |
-| `WARD_EMAIL_REMETENTE` | Remetente dos e-mails (padrão `Ward <onboarding@resend.dev>`) |
-| `WARD_URL_PAINEL` | Link do painel no fim de cada alerta |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL database |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Sign in with GitHub |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google |
+| `WARD_ALLOWED_EMAILS` | Who may sign in (e-mails or `@domain.com`, comma-separated). Empty, nobody gets in |
+| `WARD_MASTER_KEY` | 32-byte AES key in Base64 that encrypts the alert targets (`openssl rand -base64 32`). Required |
+| `WARD_INTERNAL_KEY` | Key of the `X-Ward-Key` header that Cloud Scheduler sends on `POST /internal/check`. Required |
+| `RESEND_API_KEY` | E-mail delivery through Resend. Empty, e-mail is off |
+| `WARD_EMAIL_SENDER` | Sender of the e-mails (default `Ward <onboarding@resend.dev>`) |
+| `WARD_DASHBOARD_URL` | Dashboard link at the end of every alert |
 
-## Login com GitHub e Google
+## Sign in with GitHub and Google
 
-Não há e-mail e senha: a pessoa entra pelo GitHub ou pelo Google, e o Spring Security cuida do vai e volta (OAuth2).
+There is no e-mail and password: the person signs in with GitHub or Google, and Spring Security handles the round trip (OAuth2).
 
-1. A tela manda o navegador para `/oauth2/authorization/github` (ou `google`).
-2. O provedor pergunta à pessoa se ela autoriza e devolve o navegador para `/login/oauth2/code/{github|google}`.
-3. `UsuarioOAuth2Service` (GitHub) ou `UsuarioOidcService` (Google) pega o e-mail **verificado** da conta e chama `ServicoLoginExterno.entrar`, que:
-   - recusa e-mail não verificado ou fora de `WARD_EMAILS_PERMITIDOS` (a tela recebe `/entrar?erro=nao-autorizado`: "Esta conta não tem acesso ao Ward.");
-   - devolve o mesmo usuário se a pessoa já entrou antes por esse provedor;
-   - liga ao usuário existente se ela já entrou pelo outro provedor com o mesmo e-mail;
-   - senão, cria o usuário.
-4. A sessão fica no PostgreSQL (Spring Session JDBC), para sobreviver aos reinícios do Cloud Run.
+1. The screen sends the browser to `/oauth2/authorization/github` (or `google`).
+2. The provider asks the person to authorize and sends the browser back to `/login/oauth2/code/{github|google}`.
+3. `GithubUserService` or `GoogleUserService` takes the account's **verified** e-mail and calls `ExternalLoginService.signIn`, which:
+   - rejects an unverified e-mail or one outside `WARD_ALLOWED_EMAILS` (the screen gets `/sign-in?error=unauthorized`: "This account does not have access to Ward.");
+   - returns the same user if the person already signed in with that provider;
+   - links to the existing user if they already signed in with the other provider using the same e-mail;
+   - otherwise, creates the user.
+4. The session lives in PostgreSQL (Spring Session JDBC), so it survives Cloud Run restarts.
 
-Qualquer outra falha no login (a pessoa cancelou no GitHub ou no Google, ou o GitHub não respondeu em 10 s) volta para `/entrar?erro=falha-no-login`: "Não foi possível entrar. Tente de novo." Quem decide é a `FalhaNoLogin`.
+Any other sign-in failure (the person cancelled on GitHub or Google, or GitHub did not answer within 10 s) goes back to `/sign-in?error=login-failed`: "Could not sign in. Try again." `LoginFailureHandler` decides which.
 
-**Tirar o acesso de alguém que já entrou:** remover o e-mail de `WARD_EMAILS_PERMITIDOS` só impede **novos** logins; a sessão de quem já está logado continua valendo por até 30 dias. Para encerrar na hora:
+**Removing access from someone who already signed in:** removing the e-mail from `WARD_ALLOWED_EMAILS` only blocks **new** sign-ins; the session of whoever is already signed in stays valid for up to 30 days. To end it right away:
 
-1. tire o e-mail de `WARD_EMAILS_PERMITIDOS` (no `.env` ou nas variáveis do Cloud Run) e reinicie o Ward;
-2. apague as sessões no banco (no Neon: painel → SQL Editor):
+1. remove the e-mail from `WARD_ALLOWED_EMAILS` (in `.env` or in the Cloud Run variables) and restart Ward;
+2. delete the sessions in the database (on Neon: dashboard → SQL Editor):
 
    ```sql
-   DELETE FROM spring_session;   -- encerra TODAS as sessões (os atributos saem em cascata)
+   DELETE FROM spring_session;   -- ends ALL sessions (the attributes go in cascade)
    ```
 
-   Todos precisam entrar de novo; quem continua na lista entra normalmente, e quem saiu é recusado. (Apagar só a sessão de uma pessoa exige saber o id dela no provedor, que fica em `principal_name`; com um dono só, apagar todas é mais simples.)
+   Everyone has to sign in again; whoever is still on the list gets in normally, and whoever left is rejected. (Deleting only one person's session requires their id at the provider, which is in `principal_name`; with a single owner, deleting all of them is simpler.)
 
-Se o usuário for apagado do banco com a sessão ainda viva, `GET /api/eu` responde **401** e a tela volta para o login.
+If the user is deleted from the database while the session is still alive, `GET /api/me` answers **401** and the screen goes back to sign-in.
 
-**Criar as credenciais:**
+**Creating the credentials:**
 
-| Provedor | Onde | Endereço de retorno (desenvolvimento) |
+| Provider | Where | Callback address (development) |
 |---|---|---|
 | GitHub | github.com → Settings → Developer settings → OAuth Apps → New OAuth App | `http://localhost:5173/login/oauth2/code/github` |
-| Google | console.cloud.google.com → APIs e serviços → Tela de consentimento OAuth (modo de teste, com o seu e-mail como usuário de teste) → Credenciais → ID do cliente OAuth → Aplicativo da Web | `http://localhost:5173/login/oauth2/code/google` |
+| Google | console.cloud.google.com → APIs & Services → OAuth consent screen (test mode, with your e-mail as a test user) → Credentials → OAuth client ID → Web application | `http://localhost:5173/login/oauth2/code/google` |
 
-O endereço usa a porta 5173 (a da tela no desenvolvimento): o Vite repassa `/oauth2` e `/login/oauth2` para o Spring na 8080.
+The address uses port 5173 (the screen's in development): Vite forwards `/oauth2` and `/login/oauth2` to Spring on 8080.
 
-**CSRF:** toda escrita (`POST`, `PUT`, `DELETE`) precisa do cabeçalho `X-XSRF-TOKEN` com o valor do cookie `XSRF-TOKEN`. A tela faz isso sozinha.
+**CSRF:** every write (`POST`, `PUT`, `DELETE`) needs the `X-XSRF-TOKEN` header with the value of the `XSRF-TOKEN` cookie. The screen does it by itself.
 
-## Rotas
+## Languages
 
-| Método e caminho | Login | O que faz |
-|---|---|---|
-| `GET /oauth2/authorization/{github\|google}` | não | Começa o login |
-| `GET /api/eu` | sim | Quem está logado: `{id, email, nome, avatarUrl}` |
-| `POST /api/sair` | sim | Encerra a sessão (204) |
-| `GET /api/projetos` | sim | O painel: `{ultimaVerificacao, projetos: [{id, nome, descricao, partes: [...]}]}` |
-| `POST /api/projetos` | sim | Cria um projeto com as partes (201) |
-| `PUT /api/projetos/{id}` | sim | Substitui nome, descrição e partes (200) |
-| `DELETE /api/projetos/{id}` | sim | Exclui o projeto, as partes, o histórico e os canais (204) |
-| `GET /api/projetos/{id}/alertas` | sim | Os 3 canais do projeto: `[{tipo, ativo, destinoMascarado, disponivel}]` |
-| `PUT /api/projetos/{id}/alertas` | sim | Salva os canais: `[{tipo, ativo, destino}]` |
-| `POST /api/projetos/{id}/alertas/{EMAIL\|DISCORD}/teste` | sim | Envia uma mensagem de teste (204; 400 se o canal estiver desligado; 502 se o canal recusar) |
-| `POST /interno/verificar` | chave | Um ciclo de verificação. Exige o cabeçalho `X-Ward-Chave`; sem ele, 401. Responde `{"executado": true}` (ou `false` se outro ciclo já estava rodando) |
-| `GET /actuator/health/liveness` | não | O Ward está de pé (não consulta o banco) |
+Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts live in [messages.properties](src/main/resources/messages.properties) and [messages_pt_BR.properties](src/main/resources/messages_pt_BR.properties), read by Spring's `MessageSource`.
 
-Sem login, qualquer `/api/**` responde **401** em JSON (`{"status":401,"title":"Não autenticado"}`), e não um redirecionamento.
-
-**Erros:** sempre em `ProblemDetail` (`{status, title, detail}`); a tela mostra o `detail`.
-
-| Situação | Resposta |
+| What | Language used |
 |---|---|
-| Projeto inexistente **ou de outro usuário** | 404 (os dois iguais, para não revelar que o projeto existe) |
-| Campo vazio ou longo demais | 400, com o campo e o motivo |
-| Mais de 10 partes | 400 |
-| Endereço inválido ou bloqueado pela proteção SSRF | 400, citando o nome da parte |
-| `PUT` com o id de uma parte de outro projeto | 400 |
+| API error messages (the ProblemDetail `detail`, including Bean Validation) | The request's `Accept-Language` (the screen sends its own). `Languages.localeResolver` turns any Portuguese into `pt-BR` and anything else into English |
+| Alerts (e-mail and Discord) | The one the project owner saved in `users.locale`; none saved = English |
 
-**Projeto e partes (pedido):**
+- **Errors carry a key, not a text:** `NotFoundException`, `RuleViolationException`, `DeliveryFailedException` and the 401 for a deleted account extend `LocalizedException` (HTTP status + message key + arguments). `ErrorHandler` turns the key into the text in the request language, e.g. `error.component.blocked-url` with the component name.
+- **Alert texts:** `AlertText` builds the title and the lines from the `alert.*` keys, with the date format of the language (`Nov 19, 10:05` or `19/11 10:05`, São Paulo time). The checker's reasons (`timed out`, `host not found`…) are stored in English and translated in the alert by the `check.error.*` keys.
+- **Saving the language:** `PUT /api/me/locale` with `{"locale": "en"}` or `{"locale": "pt-BR"}`; anything else is 400. The screen saves it after sign-in (the browser's language, or the one chosen on the PT | EN switch).
+- `spring.messages.fallback-to-system-locale=false`: a language without a file falls back to English, not to the server's language.
+
+## Routes
+
+| Method and path | Login | What it does |
+|---|---|---|
+| `GET /oauth2/authorization/{github\|google}` | no | Starts sign-in |
+| `GET /api/me` | yes | Who is signed in: `{id, email, name, avatarUrl, locale}` |
+| `PUT /api/me/locale` | yes | Saves the language: `{"locale": "en" \| "pt-BR"}` (200 with the same body as `GET /api/me`; 400 otherwise) |
+| `POST /api/logout` | yes | Ends the session (204) |
+| `GET /api/projects` | yes | The dashboard: `{lastCheckAt, projects: [{id, name, description, components: [...]}]}` |
+| `POST /api/projects` | yes | Creates a project with its components (201) |
+| `PUT /api/projects/{id}` | yes | Replaces name, description and components (200) |
+| `DELETE /api/projects/{id}` | yes | Deletes the project, its components, history and channels (204) |
+| `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
+| `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
+| `POST /api/projects/{id}/channels/{EMAIL\|DISCORD}/test` | yes | Sends a test message (204; 400 if the channel is off; 502 if the channel refuses) |
+| `POST /internal/check` | key | One check cycle. Requires the `X-Ward-Key` header; without it, 401. Answers `{"ran": true}` (or `false` if another cycle was already running) |
+| `GET /actuator/health/liveness` | no | Ward is up (does not query the database) |
+
+Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Unauthorized"}`), not a redirect.
+
+**Errors:** always as `ProblemDetail` (`{status, title, detail}`), with the `detail` in the request language; the screen shows the `detail`.
+
+| Situation | Response |
+|---|---|
+| Missing project **or someone else's** | 404 (both the same, so nothing reveals that the project exists) |
+| Empty or too long field | 400, with the field and the reason |
+| More than 10 components | 400 |
+| Invalid address or blocked by the SSRF guard | 400, naming the component |
+| `PUT` with the id of another project's component | 400 |
+
+**Project and components (request):**
 
 ```json
 {
-  "nome": "Pack",
-  "descricao": "Loja de roupas",
-  "partes": [
-    { "id": null, "nome": "Site", "provedorRotulo": "Cloudflare Workers", "url": "https://pack-loja.pack-frontend.workers.dev" },
-    { "id": null, "nome": "PostgreSQL", "provedorRotulo": "Neon", "url": null }
+  "name": "Pack",
+  "description": "Clothing store",
+  "components": [
+    { "id": null, "name": "Site", "providerLabel": "Cloudflare Workers", "url": "https://pack-loja.pack-frontend.workers.dev" },
+    { "id": null, "name": "PostgreSQL", "providerLabel": "Neon", "url": null }
   ]
 }
 ```
 
-- A ordem da lista é a ordem das caixas (e das setas) no card.
-- No `PUT`, uma parte com `id` continua sendo a mesma; sem `id` é nova; a que não vier é apagada.
-- `url` vazia ou nula: a parte fica "sem verificação".
-- Cada parte na resposta traz `status` (`NO_AR`, `FORA`, `SEM_VERIFICACAO`, `VERIFICANDO`), `codigoHttp`, `latenciaMs`, `erro` e `verificadoEm`.
+- The list order is the order of the boxes (and arrows) on the card.
+- On `PUT`, a component with an `id` stays the same one; without `id` it is new; one that is not sent is deleted.
+- Empty or null `url`: the component is "unmonitored".
+- Each component in the response carries `status` (`UP`, `DOWN`, `UNMONITORED`, `CHECKING`), `httpStatus`, `latencyMs`, `error` and `checkedAt`.
 
-## Pacotes
+## Packages
 
-| Pacote | O que tem |
+| Package | What it holds |
 |---|---|
-| `auth` | `SecurityConfig` (regras de acesso), `ServicoLoginExterno` (quem pode entrar e ligação das contas), `UsuarioOAuth2Service` (GitHub), `UsuarioOidcService` (Google), `UsuarioLogado` (lê o id do usuário logado), `FalhaNoLogin` (para onde a tela volta se o login falhar) |
-| `usuario` | `Usuario`, `LoginExterno`, repositórios e `EuController` |
-| `projeto` | `Projeto`, `Parte`, `ServicoProjeto` (regras: dono, limite de partes, SSRF), `ProjetoController`, os DTOs e o evento `ProjetoAlterado` |
-| `config` | `TratadorDeErros` (respostas `ProblemDetail`), `NaoEncontradoException` (404), `RegraVioladaException` (400), `SpaController` (devolve as telas), `ClienteHttp` (tempo limite de 10 s nas chamadas para GitHub, Resend e Discord) |
-| `alerta` | `CanalAlerta` e `ServicoCanais` (canais de cada projeto), `Notificador` com `NotificadorEmail` (Resend) e `NotificadorDiscord` (webhook), `TextoAlerta` (o texto das mensagens) |
-| `cripto` | `Cifra` (AES-GCM) e `CriptoConfig` (lê a chave mestra) |
-| `verificacao` | `ServicoVerificacao` (o ciclo), `RegraDeAlerta` (quando cai, quando avisa), `EstadoAtual` (status em memória), `CachePartes` (partes vigiadas em memória), `Verificador` e `VerificadorHttp` (o GET), `ProtecaoSsrf`, `EventoStatus` (histórico das mudanças), `VerificacaoController` (`/interno/verificar`), `VerificacaoAgendada` (o minuto a minuto no perfil local) |
+| `auth` | `SecurityConfig` (access rules), `ExternalLoginService` (who may sign in and account linking), `GithubUserService` (GitHub), `GoogleUserService` (Google), `CurrentUser` (reads the signed-in user's id), `LoginFailureHandler` (where the screen goes back to if sign-in fails) |
+| `user` | `User`, `ExternalLogin`, repositories and `MeController` (`/api/me`, `/api/me/locale`) |
+| `project` | `Project`, `Component`, `ProjectService` (rules: owner, component limit, SSRF), `ProjectController`, the DTOs and the `ProjectChanged` event |
+| `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404) and `RuleViolationException` (400), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
+| `alert` | `AlertChannel` and `ChannelService` (each project's channels), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook), `AlertText` (the message text, in the owner's language) |
+| `crypto` | `Encryptor` (AES-GCM) and `CryptoConfig` (reads the master key) |
+| `check` | `CheckService` (the cycle), `AlertRule` (when it is down, when to alert), `CurrentState` (status in memory), `MonitoredComponentCache` (monitored components in memory), `Checker` and `HttpChecker` (the GET), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the minute-by-minute in the local profile) |
 
-## Canais de alerta
+## Alert channels
 
-Cada projeto escolhe por onde avisa:
+Each project chooses where it sends alerts:
 
-| Canal | Destino | Regras |
+| Channel | Target | Rules |
 |---|---|---|
-| E-mail | Um e-mail; vazio = o e-mail da conta | Enviado pela API do Resend |
-| Discord | A URL de um webhook do canal | Só aceita `https://discord.com/api/webhooks/...` (ou `discordapp.com`) |
-| WhatsApp | — | Aparece com `disponivel: false` e não pode ser ligado (em breve) |
+| E-mail | An e-mail; empty = the account e-mail | Sent through the Resend API |
+| Discord | The URL of the channel's webhook | Only accepts `https://discord.com/api/webhooks/...` (or `discordapp.com`, the `ptb.` and `canary.` test builds and an optional `?thread_id=`) |
+| WhatsApp | — | Shows with `available: false` and cannot be turned on (soon) |
 
-- **Destinos cifrados:** ficam no banco com AES-GCM (`Cifra`), com a chave mestra fora do código. O webhook do Discord funciona como uma senha (quem tem a URL posta no canal), então a API só devolve o final dele (`…/xyz_9`).
-- **Editar sem reenviar o webhook:** um `destino` nulo mantém o que já está salvo.
-- **Texto das mensagens** (igual nos dois canais): título `Pack API caiu — Pack`, endereço, motivo (`HTTP 503` ou o erro), hora em `America/Sao_Paulo` e o link do painel. No "voltou", também quanto tempo ficou fora.
-- **Falhas:** um canal que recusa ou não responde em 10 s vira `FalhaNoEnvio`, sem expor o destino.
+- **Encrypted targets:** stored in the database with AES-GCM (`Encryptor`), with the master key outside the code. The Discord webhook works like a password (whoever has the URL can post in the channel), so the API only returns its end (`…/xyz_9`).
+- **Editing without resending the webhook:** a null `target` keeps what is already saved.
+- **Message text** (the same on both channels, in the owner's language): title `Pack API is down — Pack` (or `Pack API caiu — Pack`), address, reason (`HTTP 503` or the error), time in `America/Sao_Paulo` and the dashboard link. On "back up", also how long it was down.
+- **Failures:** a channel that refuses or does not answer within 10 s becomes a `DeliveryFailedException`, without exposing the target.
 
-## As telas dentro do Spring
+## The screens inside Spring
 
-Em produção, o build do frontend fica em `src/main/resources/static/` (o [Dockerfile](../Dockerfile) copia para lá). O Spring serve esses arquivos sozinho: `/` devolve o `index.html` e `/assets/...` devolve os `.js` e `.css`.
+In production, the frontend build lives in `src/main/resources/static/` (the [Dockerfile](../Dockerfile) copies it there). Spring serves those files by itself: `/` returns `index.html` and `/assets/...` returns the `.js` and `.css`.
 
-As rotas do React, como `/entrar`, não são arquivos. Num F5 nelas, o `SpaController` devolve o `index.html` e o React mostra a tela certa. Só vale para caminhos de um nível e sem ponto. Os caminhos do Spring (`api`, `oauth2`, `login`, `interno`, `actuator`, `error`) nunca viram tela: uma `/api/...` inexistente dá 401 ou 404 em JSON.
+React routes, like `/sign-in`, are not files. On an F5 on them, `SpaController` returns `index.html` and React shows the right screen. It only applies to single-level paths without a dot. Spring's paths (`api`, `oauth2`, `login`, `internal`, `actuator`, `error`) never become a screen: a missing `/api/...` gives 401 or 404 in JSON.
 
-## Ciclo de verificação
+## Check cycle
 
-A cada minuto, o Cloud Scheduler chama `POST /interno/verificar` (no perfil `local`, quem chama é a `VerificacaoAgendada`). `ServicoVerificacao.verificarTudo()`:
+Every minute, Cloud Scheduler calls `POST /internal/check` (in the `local` profile, `ScheduledCheck` calls it). `CheckService.checkAll()`:
 
-1. Pega as partes com endereço do `CachePartes`: uma lista em memória, recarregada quando um projeto muda e, por segurança, a cada 6 h.
-2. Para uma parte que ainda não está na memória (o Ward acabou de ligar), lê o último evento dela **no endereço atual**, para saber se uma queda já tinha sido avisada.
-3. Verifica todas ao mesmo tempo, cada uma numa virtual thread: uma parte lenta não atrasa as outras.
-4. Aplica a `RegraDeAlerta`, guarda o estado novo no `EstadoAtual` e grava no banco **só as mudanças**.
-5. Manda os alertas pelos canais ligados do projeto.
+1. Takes the components with an address from `MonitoredComponentCache`: an in-memory list, reloaded when a project changes and, as a safety net, every 6 h.
+2. For a component not yet in memory (Ward just started), reads its last event **for the current address**, to know whether an outage had already been alerted.
+3. Checks all of them at the same time, each in a virtual thread: a slow component does not delay the others.
+4. Applies the `AlertRule`, keeps the new state in `CurrentState` and records **only the changes** in the database.
+5. Sends the alerts through the project's active channels, in the owner's language.
 
-**Regra de alerta:**
+**Alert rule:**
 
-| Situação | Status | Alerta | Grava no banco |
+| Situation | Status | Alert | Recorded in the database |
 |---|---|---|---|
-| 1ª falha | continua o que era (pode ser só uma oscilação) | — | — |
-| 2ª falha seguida | `FORA` | **caiu** | `FORA` (com a hora da 1ª falha) |
-| 3ª falha em diante | `FORA` | — | — |
-| Resposta boa depois de uma queda avisada | `NO_AR` | **voltou**, com o tempo fora | `NO_AR` |
-| Resposta boa sem queda | `NO_AR` | — | só se a parte nunca teve evento |
+| 1st failure | stays what it was (it may just be a blip) | — | — |
+| 2nd failure in a row | `DOWN` | **down** | `DOWN` (with the time of the 1st failure) |
+| 3rd failure onwards | `DOWN` | — | — |
+| Good response after an alerted outage | `UP` | **back up**, with the downtime | `UP` |
+| Good response without an outage | `UP` | — | only if the component never had an event |
 
-**Pool de conexões:** `minimum-idle=0` e `idle-timeout` de 1 min no Hikari. Uma conexão parada é fechada, então nada fica segurando o Neon acordado entre um uso e outro.
+**Connection pool:** `minimum-idle=0` and a 1 min `idle-timeout` in Hikari. An idle connection is closed, so nothing keeps Neon awake between uses.
 
-**Por que o status fica em memória:** gravar a cada minuto manteria o Neon do Ward sempre acordado (ele só dorme depois de 5 min sem uso) e gastaria a cota grátis. Com a memória, o banco só é tocado quando algo muda, quando alguém usa o painel e uma vez quando o Ward liga. Por isso o Cloud Run do Ward roda com **no máximo 1 instância**: duas teriam memórias diferentes.
+**Why the status lives in memory:** writing every minute would keep Ward's Neon always awake (it only sleeps after 5 min without use) and spend the free quota. With memory, the database is only touched when something changes, when someone uses the dashboard and once when Ward starts. That is why Ward's Cloud Run runs with **at most 1 instance**: two would have different memories.
 
-**Casos que o ciclo cuida:**
+**Cases the cycle handles:**
 
-- **Ward reiniciou durante uma queda:** o último evento é `FORA`, então não avisa "caiu" de novo; quando a parte voltar, avisa "voltou".
-- **Endereço trocado:** o estado daquela parte recomeça, e o endereço novo não herda a queda do antigo (os eventos guardam a URL).
-- **Parte removida, mesmo no meio de um ciclo:** o resultado é descartado e não sai alerta.
-- **Dois ciclos ao mesmo tempo:** o segundo é ignorado.
-- **Canal que falha ou banco fora ao gravar:** vai para o log e o resto do ciclo segue. Os alertas saem mesmo se a gravação do histórico falhar.
-- **Banco fora ao carregar o histórico de uma parte** (depois de religar): aquela parte fica de fora do ciclo e é tentada no próximo; as outras seguem. Um alerta que falha (inclusive ao buscar os canais) não impede os outros.
+- **Ward restarted during an outage:** the last event is `DOWN`, so it does not alert "down" again; when the component comes back, it alerts "back up".
+- **Address changed:** that component's state starts over, and the new address does not inherit the old one's outage (events keep the URL).
+- **Component removed, even in the middle of a cycle:** the result is discarded and no alert goes out.
+- **Two cycles at the same time:** the second is ignored.
+- **A failing channel or the database down when recording:** goes to the log and the rest of the cycle carries on. Alerts go out even if recording the history fails.
+- **Database down when loading a component's history** (after a restart): that component sits out the cycle and is tried in the next one; the others carry on. An alert that fails (including when fetching the channels or the owner's language) does not stop the others; without the language, it goes out in English.
 
-## Verificação HTTP
+## HTTP check
 
-`VerificadorHttp.verificar(url)` faz um `GET` no endereço da parte, com o OkHttp:
+`HttpChecker.check(url)` makes a `GET` on the component's address, with OkHttp:
 
-- **No ar:** a resposta final é 2xx ou 3xx.
-- **Fora:** 4xx, 5xx, tempo esgotado (10 s), host não encontrado, conexão recusada etc. O motivo vai em `erro`.
-- **O corpo não é baixado:** é fechado assim que os cabeçalhos chegam (o tempo limite do Java só vale até eles; um corpo grande ou travado seguraria a verificação).
-- **Redirecionamentos:** seguidos à mão, até 3. Mais que isso é "redirecionamentos demais".
-- **Nunca lança exceção:** qualquer problema vira um resultado "fora".
+- **Up:** the final response is 2xx or 3xx.
+- **Down:** 4xx, 5xx, timed out (10 s), host not found, connection refused etc. The reason goes in `error`.
+- **The body is not downloaded:** the response is closed as soon as the headers arrive (a large or stalled body would hold the check).
+- **Redirects:** followed by hand, up to 3. More than that is "too many redirects".
+- **It never throws:** any problem becomes a "down" result.
 
-**Proteção contra SSRF** (`ProtecaoSsrfPadrao`): o Ward chama endereços que as pessoas cadastram, então precisa garantir que nenhum deles aponte para a rede interna. No Cloud Run, `http://169.254.169.254` entrega as credenciais do próprio servidor. Antes de cada pedido, inclusive em cada redirecionamento:
+**SSRF guard** (`DefaultSsrfGuard`): Ward calls addresses people register, so it must make sure none of them points to the internal network. On Cloud Run, `http://169.254.169.254` hands out the server's own credentials. Before every request, including each redirect:
 
-1. só `http` e `https`, com host e sem usuário e senha na URL;
-2. o nome é resolvido, e o endereço é bloqueado se **qualquer** IP for interno: loopback, privado (10/8, 172.16/12, 192.168/16, fc00::/7), link-local (169.254/16, fe80::/10), CGNAT (100.64/10), multicast, reservado, `0.0.0.0`, `::` e o IPv4 dentro de IPv6 (`::ffff:…`, `64:ff9b::…`).
+1. only `http` and `https`, with a host and no user and password in the URL;
+2. the name is resolved, and the address is blocked if **any** IP is internal: loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7), link-local (169.254/16, fe80::/10), CGNAT (100.64/10), multicast, reserved, `0.0.0.0`, `::` and IPv4 inside IPv6 (`::ffff:…`, `64:ff9b::…`).
 
-**DNS rebinding fechado:** o GET é feito com o OkHttp, que deixa o Ward escolher quem resolve os nomes. O `Dns` do verificador chama `ProtecaoSsrf.enderecosPermitidos(host)`, que resolve e confere numa operação só, e o OkHttp conecta exatamente nesses IPs. Não há uma segunda consulta ao DNS, então um domínio não consegue responder um IP público na conferência e um interno na conexão (teste `dnsQueTrocaDeIpEntreAConferenciaEAConexaoEBloqueado`). O `HttpClient` do Java não permite isso, por isso o OkHttp.
+**DNS rebinding closed:** the GET is made with OkHttp, which lets Ward choose who resolves names. The checker's `Dns` calls `SsrfGuard.allowedAddresses(host)`, which resolves and verifies in a single step, and OkHttp connects to exactly those IPs. There is no second DNS query, so a domain cannot answer a public IP when verified and an internal one when connecting (test `dnsThatSwitchesIpBetweenCheckAndConnectionIsBlocked`). Java's `HttpClient` does not allow this, hence OkHttp.
 
-## Banco
+## Database
 
-As tabelas são criadas pelo Flyway, a partir de [V1__inicial.sql](src/main/resources/db/migration/V1__inicial.sql). O Hibernate só confere (`ddl-auto=validate`).
+The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql). Hibernate only validates (`ddl-auto=validate`).
 
-| Tabela | O que guarda |
+| Table | What it stores |
 |---|---|
-| `usuario` | Quem usa o Ward (e-mail em minúsculas, nome, foto) |
-| `login_externo` | Cada forma de entrar de um usuário: (`GITHUB`, id no GitHub), (`GOOGLE`, id no Google) |
-| `projeto`, `parte` | Os projetos e as partes de cada um (as caixas do mapa) |
-| `evento_status` | Só as mudanças de status (caiu, voltou) |
-| `canal_alerta` | Por onde cada projeto avisa, com o destino cifrado |
-| `spring_session*` | As sessões de login |
+| `users` | Who uses Ward (lowercase e-mail, name, picture, language) |
+| `external_login` | Each way a user signs in: (`GITHUB`, GitHub id), (`GOOGLE`, Google id) |
+| `project`, `component` | The projects and their components (the boxes on the map) |
+| `status_event` | Only the status changes (down, back up) |
+| `alert_channel` | Where each project sends alerts, with the encrypted target |
+| `spring_session*` | The login sessions |
 
-A limpeza das sessões vencidas roda uma vez por dia, às 4h. O padrão do Spring é a cada minuto, o que manteria o Neon sempre acordado.
+Expired sessions are cleaned once a day, at 4 a.m. Spring's default is every minute, which would keep Neon always awake.
 
-## Testes
+## Tests
 
 ```bash
 ./mvnw test
 ```
 
-- Sobem um PostgreSQL descartável no Docker (Testcontainers): o Docker Desktop precisa estar ligado.
-- Não usam o `.env`: os valores ficam em [IntegrationTest](src/test/java/com/leonycosta/ward/support/IntegrationTest.java).
-- `comoUsuario(id)` faz a chamada como um usuário logado (sessão simulada + CSRF); `novoUsuario()` cria um.
+- They start a disposable PostgreSQL in Docker (Testcontainers): Docker Desktop must be running.
+- They do not use `.env`: the values live in [IntegrationTest](src/test/java/com/leonycosta/ward/support/IntegrationTest.java).
+- `asUser(id)` makes the call as a signed-in user (simulated session + CSRF); `newUser()` creates one; `inPortuguese(...)` sends `Accept-Language: pt-BR`.
+- English is asserted by default; every bilingual surface (errors, validation, alerts, the locale route) also has a pt-BR test.
 
-## Diagramas
+## Diagrams
 
-| Diagrama | O que mostra |
+| Diagram | What it shows |
 |---|---|
-| [docs/estrutura-pastas.svg](docs/estrutura-pastas.svg) | As pastas do backend e o que tem em cada uma |
-| [docs/estrutura-pacotes.svg](docs/estrutura-pacotes.svg) | Os pacotes, as classes e quem usa quem |
-| [docs/fluxo.svg](docs/fluxo.svg) | O código de um ciclo de verificação, etapa por etapa, até o alerta no Discord |
-| [docs/rotas.svg](docs/rotas.svg) | Cada rota: arquivo, o que faz, login e dados |
-| [docs/erd.svg](docs/erd.svg) | As tabelas, as colunas e as relações |
+| [docs/folder-structure.svg](docs/folder-structure.svg) | The backend folders and what each one holds |
+| [docs/package-structure.svg](docs/package-structure.svg) | The packages, the classes and who uses whom |
+| [docs/flow.svg](docs/flow.svg) | The code of one check cycle, step by step, up to the Discord alert |
+| [docs/routes.svg](docs/routes.svg) | Each route: file, what it does, login and data |
+| [docs/erd.svg](docs/erd.svg) | The tables, the columns and the relations |
 
-Gerados pelos scripts em [docs/geradores](docs/geradores), a partir do código. Quando o código mudar, atualize o script e rode de novo (ver [FERRAMENTAS.md](../FERRAMENTAS.md#python-só-para-os-diagramas)).
+Generated by the scripts in [docs/generators](docs/generators), from the code. When the code changes, update the script and run it again (see [TOOLS.md](../TOOLS.md#python-only-for-the-diagrams)).

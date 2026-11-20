@@ -1,151 +1,179 @@
 # Ward: frontend
 
-As telas do Ward: o login e o painel com os cards dos projetos. É uma SPA (React + Vite). Em produção, o build vai para dentro do jar do Spring Boot, que serve as telas e a API na mesma origem.
+Ward's screens: sign-in and the dashboard with the project cards. It is a SPA (React + Vite). In production, the build goes inside the Spring Boot jar, which serves the screens and the API on the same origin. Every text exists in English and Brazilian Portuguese.
 
-## Sumário
+## Contents
 
-- [Diagramas](#diagramas)
+- [Diagrams](#diagrams)
 - [Stack](#stack)
-- [Como rodar](#como-rodar)
-- [Testes](#testes)
-- [Estrutura](#estrutura)
-- [Como a tela fala com a API](#como-a-tela-fala-com-a-api)
-- [Visual](#visual)
+- [How to run](#how-to-run)
+- [Tests](#tests)
+- [Structure](#structure)
+- [How the screen talks to the API](#how-the-screen-talks-to-the-api)
+- [Languages](#languages)
+- [The dashboard](#the-dashboard)
+- [Look](#look)
 
 ## Stack
 
-| Parte | Tecnologia |
+| Part | Technology |
 |---|---|
 | Base | React 19, Vite 8, TypeScript |
-| Rotas | TanStack Router (`/entrar` e `/`) |
-| Dados da API | TanStack Query (cache e atualização automática) |
-| Estilo | Tailwind CSS 4, com as cores do Ward em `@theme` (`src/estilos.css`) |
-| Animação | Motion (entrada dos cartões e troca de status) |
-| Fontes | Syne (títulos) e Manrope (texto), pelo `@fontsource` |
-| Testes | Vitest, Testing Library, jsdom |
+| Routes | TanStack Router (`/sign-in` and `/`) |
+| API data | TanStack Query (cache and automatic refresh) |
+| Languages | i18next + react-i18next (`src/i18n/en.json` and `pt-BR.json`) |
+| Style | Tailwind CSS 4, with Ward's colors in `@theme` (`src/styles.css`) |
+| Animation | Motion (cards coming in and status changes) |
+| Fonts | Syne (titles) and Manrope (text), via `@fontsource` |
+| Tests | Vitest, Testing Library, jsdom |
 
-## Como rodar
+## How to run
 
-Precisa do backend rodando na 8080 (ver [backend/README.md](../backend/README.md)).
+Needs the backend running on 8080 (see [backend/README.md](../backend/README.md)).
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173
 ```
 
-O Vite repassa para o Spring (8080) os caminhos `/api`, `/oauth2`, `/login/oauth2` e `/actuator`. Assim o navegador vê uma origem só, e o cookie de sessão e o CSRF funcionam sem CORS. O `changeOrigin: false` mantém o host `localhost:5173`, que é o endereço de retorno cadastrado no GitHub e no Google.
+Vite forwards the paths `/api`, `/oauth2`, `/login/oauth2` and `/actuator` to Spring (8080). That way the browser sees a single origin, and the session cookie and CSRF work without CORS. `changeOrigin: false` keeps the host `localhost:5173`, which is the callback address registered on GitHub and Google.
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Roda os testes uma vez |
-| `npm run test:watch` | Testes em modo observação |
-| `npm run typecheck` | Confere os tipos (TypeScript) |
-| `npm run build` | Gera o `dist/` (que o Dockerfile coloca dentro do jar) |
+| `npm run dev` | Development server |
+| `npm test` | Runs the tests once |
+| `npm run test:watch` | Tests in watch mode |
+| `npm run typecheck` | Checks the types (TypeScript) |
+| `npm run build` | Builds `dist/` (which the Dockerfile puts inside the jar) |
 
-## Testes
+## Tests
 
 ```bash
 npm test
 ```
 
-O `npm test` chama `scripts/testar.mjs`, e não o Vitest direto. No Windows, quando a pasta é aberta como `c:\...` (letra minúscula, como o VS Code às vezes faz), o Node carrega o Vitest duas vezes e todo teste falha com *"Vitest failed to find the current suite"*. O script inicia o Vitest a partir do caminho real (`C:\...`).
+`npm test` calls `scripts/test.mjs`, not Vitest directly. On Windows, when the folder is opened as `c:\...` (lowercase letter, as VS Code sometimes does), Node loads Vitest twice and every test fails with *"Vitest failed to find the current suite"*. The script starts Vitest from the real path (`C:\...`).
 
-## Estrutura
+Every test starts in English with nothing saved in the browser (`src/test/setup.ts`); the tests of each bilingual screen also check the Portuguese version.
+
+## Structure
 
 ```
 frontend/
 ├── index.html
-├── public/favicon.svg        o logo do Ward
-├── scripts/testar.mjs        roda o Vitest com o caminho certo (ver Testes)
-├── vite.config.ts            plugins, proxy para o Spring e configuração dos testes
+├── public/favicon.svg        Ward's logo
+├── scripts/test.mjs          runs Vitest with the right path (see Tests)
+├── vite.config.ts            plugins, proxy to Spring and test configuration
 └── src/
-    ├── main.tsx              liga o React Query e o roteador
-    ├── roteador.tsx          as rotas: /entrar e /
-    ├── estilos.css           Tailwind, cores do Ward, vidro, botões, fundo
+    ├── main.tsx              turns on React Query, the router and the languages
+    ├── router.tsx            the routes: /sign-in and /
+    ├── styles.css            Tailwind, Ward's colors, glass, buttons, background
     ├── api/
-    │   ├── cliente.ts        todas as chamadas à API (CSRF, 401, erros)
-    │   └── tipos.ts          os formatos da API (espelham os DTOs do backend)
-    ├── api/projetos.ts       consultas e ações (usePainel a cada 30 s, useEu, useSalvarProjeto, useExcluirProjeto,
-    │                         useCanais, useSalvarCanais, useTestarCanal)
-    ├── componentes/
-    │   ├── CardProjeto.tsx   o card: resumo, partes ligadas por setas, menu ⋯ (Editar, Notificações, Excluir)
-    │   ├── ParteNo.tsx       uma caixa do mapa (status, provedor, nome, latência ou erro)
-    │   ├── Seta.tsx          a ligação entre duas partes (fluxo, quebrada ou neutra)
-    │   ├── MarcaStatus.tsx   o losango de status
-    │   ├── Totais.tsx        "4 no ar · 1 fora · 1 sem verificação"
-    │   ├── BarraTopo.tsx     logo, usuário e "Sair"
-    │   ├── status.ts         regras puras: estilo da seta, resumo do card, totais, "há 12 s"
-    │   ├── useAgora.ts       a hora atual a cada segundo (para o "há 12 s" andar)
-    │   ├── Modal.tsx         base dos modais (Esc, clique fora, foco preso, animação)
-    │   ├── ModalProjeto.tsx  criar e editar: nome, descrição e partes (↑ ↓ ×, até 10)
-    │   ├── ConfirmarExclusao.tsx  excluir só depois de digitar o nome do projeto
-    │   ├── ModalNotificacoes.tsx  e-mail, Discord e WhatsApp (em breve), com "Enviar teste"
-    │   ├── NotificacoesDoProjeto.tsx  busca os canais na API e abre o modal
-    │   ├── Marca.tsx, Fundo.tsx
-    ├── paginas/              Entrar (login), Painel
-    └── teste/                setup.ts (jest-dom) e dados.ts (projetos de exemplo para os testes)
+    │   ├── client.ts         every API call (CSRF, Accept-Language, 401, errors)
+    │   ├── types.ts          the API shapes (they mirror the backend DTOs)
+    │   └── queries.ts        queries and actions (useDashboard every 30 s, useMe, useSaveLanguage, useSaveProject,
+    │                         useDeleteProject, useChannels, useSaveChannels, useTestChannel)
+    ├── i18n/
+    │   ├── en.json, pt-BR.json   every screen text
+    │   ├── index.ts          starts i18next; chooseLanguage, adoptLanguage
+    │   ├── language.ts       browser detection and the choice kept in localStorage
+    │   └── useAccountLanguage.ts  after sign-in, puts the screen and the account on the same language
+    ├── components/
+    │   ├── ProjectCard.tsx   the card: summary, components linked by arrows, ⋯ menu (Edit, Notifications, Delete)
+    │   ├── ComponentNode.tsx a box on the map (status, provider, name, latency or error)
+    │   ├── Arrow.tsx         the link between two components (flow, broken or neutral)
+    │   ├── StatusMark.tsx    the status diamond
+    │   ├── Totals.tsx        "4 up · 1 down · 1 unmonitored"
+    │   ├── TopBar.tsx        logo, PT | EN, user and "Sign out"
+    │   ├── LanguageSwitch.tsx  the PT | EN switch
+    │   ├── status.ts         pure rules: arrow style, card summary, totals, "12 s ago", check reasons
+    │   ├── useNow.ts         the current time every second (so the "12 s ago" moves)
+    │   ├── Modal.tsx         base of the modals (Esc, click outside, trapped focus, animation)
+    │   ├── ProjectModal.tsx  create and edit: name, description and components (↑ ↓ ×, up to 10)
+    │   ├── ConfirmDelete.tsx deletes only after typing the project name
+    │   ├── NotificationsModal.tsx  e-mail, Discord and WhatsApp (soon), with "Send test"
+    │   ├── ProjectNotifications.tsx  fetches the channels from the API and opens the modal
+    │   ├── Brand.tsx, Background.tsx
+    ├── pages/                SignIn, Dashboard
+    └── test/                 setup.ts (jest-dom, English per test) and data.ts (sample projects for the tests)
 ```
 
-## Como a tela fala com a API
+## How the screen talks to the API
 
-Tudo passa por `chamar(metodo, caminho, corpo?)` em [src/api/cliente.ts](src/api/cliente.ts):
+Everything goes through `call(method, path, body?)` in [src/api/client.ts](src/api/client.ts):
 
-- **Sessão:** o cookie de sessão vai sozinho (mesma origem).
-- **CSRF:** em `POST`, `PUT` e `DELETE`, o valor do cookie `XSRF-TOKEN` (que o Spring entrega) volta no cabeçalho `X-XSRF-TOKEN`. Sem isso o Spring responde 403.
-- **401:** a sessão acabou; a tela vai para `/entrar`.
-- **Erros:** o backend responde em `ProblemDetail`; o `detail` vira a mensagem do `ErroApi`, que a tela mostra.
+- **Session:** the session cookie goes along by itself (same origin).
+- **CSRF:** on `POST`, `PUT` and `DELETE`, the value of the `XSRF-TOKEN` cookie (which Spring hands out) goes back in the `X-XSRF-TOKEN` header. Without it Spring answers 403.
+- **Language:** the `Accept-Language` header carries the screen language, so the backend answers errors in it.
+- **401:** the session ended; the screen goes to `/sign-in`.
+- **Errors:** the backend answers with `ProblemDetail`; the `detail` becomes the `ApiError` message, which the screen shows.
 
-**Login:** os botões da tela `/entrar` são links comuns para `/oauth2/authorization/github` e `/oauth2/authorization/google`. O Spring faz o vai e volta com o provedor e devolve o navegador para `/` já logado. Se a conta não puder entrar, volta para `/entrar?erro=nao-autorizado` ("Esta conta não tem acesso ao Ward."); se a pessoa cancelar ou o provedor falhar, para `/entrar?erro=falha-no-login` ("Não foi possível entrar. Tente de novo.").
+**Sign-in:** the buttons on `/sign-in` are plain links to `/oauth2/authorization/github` and `/oauth2/authorization/google`. Spring handles the round trip with the provider and sends the browser back to `/` already signed in. If the account may not sign in, it comes back to `/sign-in?error=unauthorized` ("This account does not have access to Ward."); if the person cancels or the provider fails, to `/sign-in?error=login-failed` ("Could not sign in. Try again.").
 
-## O painel
+## Languages
 
-- Um card por projeto, mais o card "Adicionar projeto". Sem projetos, aparece um convite.
-- **Card:** nome, descrição e um selo com o resumo (`2 fora`, `tudo no ar`, `verificando` ou `sem verificação`). Com alguma parte fora, a borda fica vermelha.
-- **Partes:** empilhadas na ordem, cada uma com o losango de status:
+Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [src/i18n/pt-BR.json](src/i18n/pt-BR.json), through `useTranslation()`: `t('dashboard.title')` → "Your projects" / "Seus projetos".
 
-  | Status | Losango | À direita |
-  |---|---|---|
-  | `NO_AR` | menta cheio | latência e `HTTP 200` |
-  | `FORA` | vermelho, pulsando | `HTTP 503` (ou o erro) e há quanto tempo |
-  | `SEM_VERIFICACAO` | contorno cinza, caixa tracejada | "sem verificação" |
-  | `VERIFICANDO` | contorno ciano | "verificando…" |
-
-- **Setas:** pulso ciano descendo quando as duas partes estão no ar; tracejada em vermelho quando a de baixo está fora; cinza nos outros casos.
-- **Atualização:** os dados vêm de novo a cada 30 s, e o "há 12 s" anda a cada segundo sem chamar a API.
-- **Criar e editar** ("+ Novo projeto", o card "Adicionar projeto" ou "Editar" no menu ⋯): nome, descrição e as partes, cada uma com nome, provedor (texto livre, com sugestões) e endereço. Botões ↑ ↓ mudam a ordem, × remove; até 10 partes. Partes que já existiam mantêm o id. Um erro do backend (ex.: endereço bloqueado) aparece no modal, que continua aberto.
-- **Excluir** ("Excluir" no menu ⋯): pede para digitar o nome do projeto antes de liberar o botão.
-- Depois de salvar ou excluir, o painel é buscado de novo.
-- **Notificações** ("Notificações" no menu ⋯): um interruptor por canal.
-  - **E-mail:** começa com o destino atual (o da conta, se nenhum foi escolhido). Sem mudança, o destino salvo é mantido; vazio volta ao e-mail da conta.
-  - **Discord:** a tela nunca recebe o webhook inteiro, só o final dele como dica (`salvo: …/abc123`). Campo vazio = manter o salvo.
-  - **WhatsApp:** aparece desligado, com o selo "em breve".
-  - **Enviar teste:** só nos canais já salvos como ligados (o teste usa o que está salvo); mostra "enviado ✓" ou o erro do canal.
-
-## Visual
-
-Baseado no projeto Tesseract (`Projects/Ideas/(Frontend)Tesseract`), conforme o rascunho aprovado em [docs/rascunho/ward-rascunho.html](../docs/rascunho/ward-rascunho.html):
-
-| Token (Tailwind) | Cor | Uso |
-|---|---|---|
-| `fundo` | `#05050a` | Fundo |
-| `tinta` / `suave` / `apagado` | `#ecebf3` / `#c3c0d2` / `#8b88a0` | Textos |
-| `ciano` | `#62f0ff` | Destaque, foco, logo |
-| `violeta` | `#8f76ff` | Degradê do título |
-| `no-ar` | `#9cffc8` | Parte no ar |
-| `fora` | `#ff6b81` | Parte fora |
-
-- Cartões de vidro (`.vidro`), botões em pílula (`.botao`, `.botao-cheio`) e a grade fina de fundo (`.fundo`).
-- Essas classes ficam em `@layer components`, e os estilos de base em `@layer base`. Assim, uma classe do Tailwind no elemento (ex.: `text-fora` num `.botao`) consegue mudá-las. Fora de uma camada, elas venceriam sempre.
-- Sem a cena 3D do Tesseract: num painel, ela atrapalharia a leitura.
-- Respeita `prefers-reduced-motion`.
-
-## Diagramas
-
-| Diagrama | O que mostra |
+| Moment | What decides the language |
 |---|---|
-| [docs/estrutura-pastas.svg](docs/estrutura-pastas.svg) | As pastas do frontend e o que tem em cada uma |
-| [docs/fluxo.svg](docs/fluxo.svg) | O código de "criar um projeto", do clique até o card aparecer |
-| [docs/rotas.svg](docs/rotas.svg) | As telas: arquivo, o que mostram e de onde vêm os dados |
+| First visit | The browser's preferred language: any Portuguese (`pt`, `pt-PT`, `pt-BR`) → `pt-BR`; anything else → `en` |
+| PT \| EN switch (sign-in screen and top bar) | The person's choice, right away. Kept in `localStorage` (`ward.language`), so it survives the trip to GitHub or Google |
+| After sign-in (`useAccountLanguage`) | A choice made in this browser and not yet saved → saved to the account (`PUT /api/me/locale`). Account without a language → saves the screen's. Otherwise the account wins (e.g. chosen on another device) and the screen switches to it |
 
-Gerados pelos scripts em [docs/geradores](docs/geradores), a partir do código. Quando o código mudar, atualize o script e rode de novo (ver [FERRAMENTAS.md](../FERRAMENTAS.md#python-só-para-os-diagramas)).
+- The account language is also the one Ward uses to write the alerts (e-mail and Discord).
+- `<html lang>` follows the language (screen readers and spell check use it).
+- The checker's reasons (`timed out`, `host not found`…) arrive in English and are translated by the `checkError.*` keys; an unknown reason shows as it is.
+- Adding a language: a new JSON file here (registered in `src/i18n/index.ts`) and a new `messages_<language>.properties` in the backend.
+
+## The dashboard
+
+- One card per project, plus the "Add project" card. Without projects, an invitation shows.
+- **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `unmonitored`). With a component down, the border turns red.
+- **Components:** stacked in order, each with the status diamond:
+
+  | Status | Diamond | On the right |
+  |---|---|---|
+  | `UP` | solid mint | latency and `HTTP 200` |
+  | `DOWN` | red, pulsing | `HTTP 503` (or the error) and how long ago |
+  | `UNMONITORED` | grey outline, dashed box | "unmonitored" |
+  | `CHECKING` | cyan outline | "checking…" |
+
+- **Arrows:** a cyan pulse running down when both components are up; dashed red when the one below is down; grey otherwise.
+- **Refresh:** the data comes again every 30 s, and the "12 s ago" moves every second without calling the API.
+- **Create and edit** ("+ New project", the "Add project" card or "Edit" in the ⋯ menu): name, description and the components, each with a name, a provider (free text, with suggestions) and an address. The ↑ ↓ buttons change the order, × removes; up to 10 components. Components that already existed keep their id. A backend error (e.g. blocked address) shows in the modal, which stays open.
+- **Delete** ("Delete" in the ⋯ menu): asks to type the project name before enabling the button.
+- After saving or deleting, the dashboard is fetched again.
+- **Notifications** ("Notifications" in the ⋯ menu): one switch per channel.
+  - **E-mail:** starts with the current target (the account's, if none was chosen). Unchanged, the saved target is kept; empty goes back to the account e-mail.
+  - **Discord:** the screen never receives the whole webhook, only its end as a hint (`saved: …/abc123`). Empty field = keep the saved one.
+  - **WhatsApp:** shows off, with the "soon" badge.
+  - **Send test:** only on channels already saved as active (the test uses what is saved); shows "sent ✓" or the channel's error.
+
+## Look
+
+Based on the Tesseract project (`Projects/Ideas/(Frontend)Tesseract`), following the approved sketch in [docs/sketch/ward-sketch.html](../docs/sketch/ward-sketch.html):
+
+| Token (Tailwind) | Color | Use |
+|---|---|---|
+| `night` | `#05050a` | Background |
+| `ink` / `soft` / `muted` | `#ecebf3` / `#c3c0d2` / `#8b88a0` | Texts |
+| `cyan` | `#62f0ff` | Highlight, focus, logo |
+| `violet` | `#8f76ff` | Title gradient |
+| `up` | `#9cffc8` | Component up |
+| `down` | `#ff6b81` | Component down |
+| `idle` | `#8b88a0` | Component unmonitored |
+
+- Glass cards (`.glass`), pill buttons (`.btn`, `.btn-solid`), the thin background grid (`.grid-bg`), the title label (`.eyebrow`) and the gradient text (`.gradient-text`).
+- These classes live in `@layer components`, and the base styles in `@layer base`. That way, a Tailwind class on the element (e.g. `text-down` on a `.btn`) can change them. Outside a layer, they would always win.
+- No Tesseract 3D scene: on a dashboard, it would get in the way of reading.
+- Respects `prefers-reduced-motion`.
+
+## Diagrams
+
+| Diagram | What it shows |
+|---|---|
+| [docs/folder-structure.svg](docs/folder-structure.svg) | The frontend folders and what each one holds |
+| [docs/flow.svg](docs/flow.svg) | The code of "create a project", from the click until the card shows |
+| [docs/routes.svg](docs/routes.svg) | The screens: file, what they show and where the data comes from |
+
+Generated by the scripts in [docs/generators](docs/generators), from the code. When the code changes, update the script and run it again (see [TOOLS.md](../TOOLS.md#python-only-for-the-diagrams)).

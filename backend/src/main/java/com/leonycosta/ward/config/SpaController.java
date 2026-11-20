@@ -8,20 +8,20 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Set;
 
-// As telas do Ward (o build do frontend) ficam em static/ dentro do jar, e o Spring serve esses arquivos sozinho
-// (/ → index.html, /assets/... → os .js e .css). Mas as rotas do React, como /entrar, não são arquivos: num F5
-// nelas, o Spring devolveria 404. Aqui elas recebem o index.html, e o React decide qual tela mostrar.
+// Ward's screens (the frontend build) live in static/ inside the jar, and Spring serves those files by itself
+// (/ → index.html, /assets/... → the .js and .css). But React routes such as /sign-in are not files: on a refresh,
+// Spring would answer 404. Here they get index.html, and React decides which screen to show.
 //
-// Só caminhos de um nível e sem ponto (ponto = arquivo, como /favicon.svg). Os caminhos do próprio Spring
-// (api, oauth2, login, interno, actuator, error) nunca viram tela.
+// Only single-level paths without a dot (a dot = a file, like /favicon.svg). Spring's own paths
+// (api, oauth2, login, internal, actuator, error) never become a screen.
 @Controller
 public class SpaController {
 
-    private static final Set<String> DO_SPRING = Set.of("api", "oauth2", "login", "interno", "actuator", "error");
+    private static final Set<String> SPRING_PATHS = Set.of("api", "oauth2", "login", "internal", "actuator", "error");
 
-    @GetMapping("/{caminho:[^.]+}")
-    public String tela(@PathVariable String caminho) {
-        if (DO_SPRING.contains(caminho)) {
+    @GetMapping("/{path:[^.]+}")
+    public String screen(@PathVariable String path) {
+        if (SPRING_PATHS.contains(path)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return "forward:/index.html";

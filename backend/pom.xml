@@ -12,7 +12,7 @@
 	<artifactId>ward</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>ward</name>
-	<description>Ward: vigia a arquitetura dos seus projetos</description>
+	<description>Ward: watches the architecture of your projects</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -54,14 +54,14 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-session-jdbc</artifactId>
 		</dependency>
-		<!-- OkHttp: o GET da verificação. Deixa o Ward escolher quem resolve os nomes (Dns): a conexão usa exatamente
-		     os IPs que a proteção SSRF conferiu, sem consultar o DNS de novo (fecha o DNS rebinding) -->
+		<!-- OkHttp: the check's GET. It lets Ward choose who resolves names (Dns): the connection uses exactly
+		     the IPs the SSRF guard verified, without querying DNS again (closes DNS rebinding) -->
 		<dependency>
 			<groupId>com.squareup.okhttp3</groupId>
 			<artifactId>okhttp-jvm</artifactId>
 			<version>5.3.2</version>
 		</dependency>
-		<!-- RestClient: chamadas HTTP de saída (e-mails do GitHub, Resend, Discord) -->
+		<!-- RestClient: outgoing HTTP calls (GitHub e-mails, Resend, Discord) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-restclient</artifactId>
@@ -89,8 +89,8 @@
 			<artifactId>lombok</artifactId>
 			<optional>true</optional>
 		</dependency>
-		<!-- Gera a descrição das propriedades ward.* (a partir de META-INF/additional-spring-configuration-metadata.json):
-		     o editor passa a reconhecer e explicar essas propriedades no application.properties -->
+		<!-- Generates the description of the ward.* properties (from META-INF/additional-spring-configuration-metadata.json):
+		     the editor then recognizes and explains these properties in application.properties -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-configuration-processor</artifactId>
@@ -151,7 +151,7 @@
 			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<!-- Servidor HTTP falso nos testes: faz o papel dos sites verificados, do Resend e do Discord -->
+		<!-- Fake HTTP server in the tests: plays the checked sites, Resend and Discord -->
 		<dependency>
 			<groupId>com.squareup.okhttp3</groupId>
 			<artifactId>mockwebserver3-junit5</artifactId>
@@ -218,9 +218,9 @@
 					</execution>
 				</executions>
 			</plugin>
-			<!-- Testes: o Mockito precisa ser carregado como agente da JVM (o modo em que ele se anexa sozinho
-			     gera aviso e vai deixar de funcionar nas próximas versões do Java).
-			     O goal "properties" cria a variável ${org.mockito:mockito-core:jar} com o caminho do jar. -->
+			<!-- Tests: Mockito must be loaded as a JVM agent (the mode where it attaches itself
+			     prints a warning and will stop working in upcoming Java versions).
+			     The "properties" goal creates the ${org.mockito:mockito-core:jar} variable with the jar's path. -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-dependency-plugin</artifactId>

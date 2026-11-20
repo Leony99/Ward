@@ -1,8 +1,8 @@
 package com.leonycosta.ward.support;
 
-import com.leonycosta.ward.auth.ServicoLoginExterno;
-import com.leonycosta.ward.auth.UsuarioLogado;
-import com.leonycosta.ward.usuario.Provedor;
+import com.leonycosta.ward.auth.CurrentUser;
+import com.leonycosta.ward.auth.ExternalLoginService;
+import com.leonycosta.ward.user.Provider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -25,113 +25,121 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// Base dos testes de integração: sobe a aplicação inteira (controllers, segurança, services, JPA)
-// ligada ao PostgreSQL descartável do TestcontainersConfig.
-// O Spring guarda a aplicação montada e reaproveita entre as classes de teste, então ela sobe uma vez só.
+// Base of the integration tests: starts the whole application (controllers, security, services, JPA)
+// connected to TestcontainersConfig's disposable PostgreSQL.
+// Spring keeps the built application and reuses it across test classes, so it starts only once.
 //
-// Os testes não apagam o banco entre um e outro: cada teste cria os próprios dados (usuários com e-mail
-// único, projetos com nome único), então um teste nunca enxerga nem atrapalha os dados de outro.
+// Tests do not wipe the database between them: each test creates its own data (users with a unique e-mail,
+// projects with a unique name), so a test never sees or disturbs another test's data.
 @SpringBootTest(properties = {
-        // valores só dos testes: não dependem do .env, que não existe no GitHub
-        "spring.datasource.password=definida-pelo-testcontainers",
+        // test-only values: they do not depend on .env, which does not exist on GitHub
+        "spring.datasource.password=set-by-testcontainers",
         "spring.jpa.show-sql=false",
-        // credenciais falsas dos provedores de login: os testes nunca falam com o GitHub nem com o Google
-        "spring.security.oauth2.client.registration.github.client-id=github-teste",
-        "spring.security.oauth2.client.registration.github.client-secret=github-teste",
-        "spring.security.oauth2.client.registration.google.client-id=google-teste",
-        "spring.security.oauth2.client.registration.google.client-secret=google-teste",
-        // quem pode entrar nos testes: qualquer e-mail @teste.com e um e-mail com maiúsculas
-        "ward.emails-permitidos=@teste.com, Leony@Exemplo.com",
-        // chave mestra só dos testes: 32 bytes em Base64 ("chave-de-32-bytes-so-para-testes")
-        "ward.chave-mestra=Y2hhdmUtZGUtMzItYnl0ZXMtc28tcGFyYS10ZXN0ZXM=",
-        "ward.resend.chave=resend-teste",
-        "ward.url-painel=https://ward.teste",
-        // chave que o Cloud Scheduler manda em POST /interno/verificar
-        "ward.chave-interna=" + IntegrationTest.CHAVE_INTERNA,
+        // fake login provider credentials: the tests never talk to GitHub or Google
+        "spring.security.oauth2.client.registration.github.client-id=github-test",
+        "spring.security.oauth2.client.registration.github.client-secret=github-test",
+        "spring.security.oauth2.client.registration.google.client-id=google-test",
+        "spring.security.oauth2.client.registration.google.client-secret=google-test",
+        // who may sign in during tests: any @test.com e-mail and an e-mail with uppercase letters
+        "ward.allowed-emails=@test.com, Leony@Example.com",
+        // test-only master key: 32 bytes in Base64 ("a-32-byte-key-only-for-the-tests")
+        "ward.master-key=YS0zMi1ieXRlLWtleS1vbmx5LWZvci10aGUtdGVzdHM=",
+        "ward.resend.api-key=resend-test",
+        "ward.dashboard-url=https://ward.test",
+        // key that Cloud Scheduler sends on POST /internal/check
+        "ward.internal-key=" + IntegrationTest.INTERNAL_KEY,
         "logging.level.root=WARN"
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfig.class)
 public abstract class IntegrationTest {
 
-    protected static final String CHAVE_INTERNA = "chave-interna-dos-testes";
+    protected static final String INTERNAL_KEY = "internal-key-for-tests";
 
-    // MockMvc: faz requisições HTTP direto no Spring, sem abrir porta. Passa pelos mesmos filtros
-    // de segurança, controllers e tratamento de erro que uma requisição de verdade.
+    // MockMvc: makes HTTP requests straight into Spring, without opening a port. It goes through the same security
+    // filters, controllers and error handling as a real request.
     @Autowired
     protected MockMvc mvc;
 
     @Autowired
     protected JsonMapper json;
 
-    // ------------------------------------------------------------------ chamadas HTTP
+    // ------------------------------------------------------------------ HTTP calls
 
-    // quem: o usuário logado (ver comoUsuario) ou null para uma chamada sem login
-    protected Resposta chamar(HttpMethod metodo, String caminho, Object corpo, RequestPostProcessor quem) {
-        MockHttpServletRequestBuilder req = request(metodo, caminho);
-        if (quem != null) {
-            req.with(quem);
+    // who: the signed-in user (see asUser) or null for a call without login
+    protected ApiResponse call(HttpMethod method, String path, Object body, RequestPostProcessor who) {
+        MockHttpServletRequestBuilder req = request(method, path);
+        if (who != null) {
+            req.with(who);
         }
-        if (corpo != null) {
-            req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(corpo));
+        if (body != null) {
+            req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
         }
-        return executar(req);
+        return perform(req);
     }
 
-    protected Resposta executar(RequestBuilder req) {
+    protected ApiResponse perform(RequestBuilder req) {
         try {
             MvcResult r = mvc.perform(req).andReturn();
-            return new Resposta(r.getResponse().getStatus(), r.getResponse().getContentAsString(StandardCharsets.UTF_8));
+            return new ApiResponse(r.getResponse().getStatus(), r.getResponse().getContentAsString(StandardCharsets.UTF_8));
         } catch (Exception e) {
-            throw new IllegalStateException("Falha ao chamar " + req, e);
+            throw new IllegalStateException("Failed to call " + req, e);
         }
     }
 
-    protected Resposta get(String caminho, RequestPostProcessor quem) {
-        return chamar(HttpMethod.GET, caminho, null, quem);
+    protected ApiResponse get(String path, RequestPostProcessor who) {
+        return call(HttpMethod.GET, path, null, who);
     }
 
-    protected Resposta post(String caminho, Object corpo, RequestPostProcessor quem) {
-        return chamar(HttpMethod.POST, caminho, corpo, quem);
+    protected ApiResponse post(String path, Object body, RequestPostProcessor who) {
+        return call(HttpMethod.POST, path, body, who);
     }
 
-    protected Resposta put(String caminho, Object corpo, RequestPostProcessor quem) {
-        return chamar(HttpMethod.PUT, caminho, corpo, quem);
+    protected ApiResponse put(String path, Object body, RequestPostProcessor who) {
+        return call(HttpMethod.PUT, path, body, who);
     }
 
-    protected Resposta delete(String caminho, RequestPostProcessor quem) {
-        return chamar(HttpMethod.DELETE, caminho, null, quem);
+    protected ApiResponse delete(String path, RequestPostProcessor who) {
+        return call(HttpMethod.DELETE, path, null, who);
     }
 
-    // Monta um corpo JSON: corpo("nome", "Pack", "descricao", "Loja") vira {"nome":"Pack","descricao":"Loja"}
-    protected static Map<String, Object> corpo(Object... chavesEValores) {
-        Map<String, Object> mapa = new HashMap<>();
-        for (int i = 0; i < chavesEValores.length; i += 2) {
-            mapa.put((String) chavesEValores[i], chavesEValores[i + 1]);
+    // Builds a JSON body: body("name", "Pack", "description", "Store") becomes {"name":"Pack","description":"Store"}
+    protected static Map<String, Object> body(Object... keysAndValues) {
+        Map<String, Object> map = new HashMap<>();
+        for (int i = 0; i < keysAndValues.length; i += 2) {
+            map.put((String) keysAndValues[i], keysAndValues[i + 1]);
         }
-        return mapa;
+        return map;
     }
 
-    // Texto curto e aleatório para nomes únicos
-    protected static String unico() {
+    // Short random text for unique names
+    protected static String unique() {
         return UUID.randomUUID().toString().substring(0, 8);
     }
 
-    // ------------------------------------------------------------------ quem faz a chamada
+    // ------------------------------------------------------------------ who makes the call
 
     @Autowired
-    private ServicoLoginExterno servicoLogin;
+    private ExternalLoginService loginService;
 
-    // Usuário novo, criado como se tivesse entrado pelo GitHub; devolve o id dele no Ward
-    protected UUID novoUsuario() {
-        return servicoLogin.entrar(Provedor.GITHUB, "gh-" + unico(), "usuario-" + unico() + "@teste.com", true,
-                "Usuário Teste", null);
+    // The same call, but from a browser in Brazilian Portuguese (Accept-Language: pt-BR)
+    protected static RequestPostProcessor inPortuguese(RequestPostProcessor who) {
+        return req -> {
+            req.addHeader("Accept-Language", "pt-BR");
+            return who == null ? req : who.postProcessRequest(req);
+        };
     }
 
-    // A chamada sai como esse usuário logado (sessão de login simulada) e com o token CSRF,
-    // exatamente como o navegador faria depois do login
-    protected static RequestPostProcessor comoUsuario(UUID id) {
-        RequestPostProcessor login = oauth2Login().attributes(a -> a.put(UsuarioLogado.ATRIBUTO, id.toString()));
+    // A new user, created as if they had signed in with GitHub; returns their id in Ward
+    protected UUID newUser() {
+        return loginService.signIn(Provider.GITHUB, "gh-" + unique(), "user-" + unique() + "@test.com", true,
+                "Test User", null);
+    }
+
+    // The call goes out as this signed-in user (simulated login session) and with the CSRF token,
+    // exactly as the browser would do after login
+    protected static RequestPostProcessor asUser(UUID id) {
+        RequestPostProcessor login = oauth2Login().attributes(a -> a.put(CurrentUser.ATTRIBUTE, id.toString()));
         return req -> csrf().postProcessRequest(login.postProcessRequest(req));
     }
 }

@@ -1,0 +1,187 @@
+@import 'tailwindcss';
+@import '@fontsource/syne/600.css';
+@import '@fontsource/syne/700.css';
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+
+/* Ward's colors and fonts, based on the Tesseract project (Projects/Ideas/(Frontend)Tesseract).
+   They become Tailwind classes: bg-night, text-ink, text-cyan, border-line, font-display... */
+@theme {
+  --color-night: #05050a;
+  --color-ink: #ecebf3;
+  --color-soft: #c3c0d2;
+  --color-muted: #8b88a0;
+  --color-line: rgb(236 235 243 / 0.12);
+  --color-glass: rgb(9 9 18 / 0.66);
+  --color-cyan: #62f0ff;
+  --color-violet: #8f76ff;
+  --color-up: #9cffc8;
+  --color-down: #ff6b81;
+  --color-idle: #8b88a0;
+
+  --font-display: 'Syne', 'Arial Black', sans-serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+}
+
+/* Base styles in Tailwind's "base" layer, for the same reason as the classes below: a utility
+   (e.g. focus-visible:outline-none on a field) must be able to change them. */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--color-ink);
+    background: var(--color-night);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 3px;
+  }
+}
+
+/* Ward's own classes. They live in Tailwind's "components" layer: that way a utility class
+   (e.g. text-down on a .btn) can change what they define. Outside a layer, they would always win. */
+@layer components {
+  /* Background: a thin grid with a violet glow, an echo of Tesseract's corridor (without the 3D scene, which would
+     get in the way of reading) */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(70vw 60vh at 70% 10%, rgb(143 118 255 / 0.14), transparent 70%),
+      radial-gradient(60vw 60vh at 10% 100%, rgb(98 240 255 / 0.07), transparent 70%),
+      var(--color-night);
+  }
+
+  .grid-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgb(236 235 243 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(236 235 243 / 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(90vw 80vh at 50% 30%, #000 20%, transparent 75%);
+  }
+
+  /* Glass card: the background stays visible and the text stays readable */
+  .glass {
+    border: 1px solid var(--color-line);
+    background: var(--color-glass);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+  }
+
+  /* Pill buttons, as in Tesseract */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 11px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: rgb(5 5 10 / 0.45);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+
+  .btn:hover {
+    border-color: var(--color-cyan);
+    color: var(--color-cyan);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-solid {
+    border-color: transparent;
+    background: var(--color-ink);
+    color: var(--color-night);
+  }
+
+  .btn-solid:hover {
+    color: var(--color-night);
+    background: var(--color-cyan);
+    box-shadow: 0 0 34px rgb(98 240 255 / 0.4);
+  }
+
+  /* Small label above titles ("DASHBOARD  checked 12 s ago") */
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .eyebrow > span {
+    padding: 3px 9px;
+    border: 1px solid rgb(98 240 255 / 0.45);
+    color: var(--color-cyan);
+    letter-spacing: 0.08em;
+  }
+
+  /* Text with the cyan → violet gradient */
+  .gradient-text {
+    background: linear-gradient(100deg, var(--color-cyan), var(--color-violet) 70%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The pulse that runs down the arrow when both components are up */
+@keyframes flow {
+  from {
+    top: -8px;
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  to {
+    top: 24px;
+    opacity: 0;
+  }
+}

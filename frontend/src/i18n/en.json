@@ -1,0 +1,142 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "loading": "Loading…"
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "sessionEnded": "Your session ended. Sign in again.",
+    "couldNotSave": "Could not save.",
+    "couldNotDelete": "Could not delete.",
+    "couldNotSend": "Could not send."
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "pt-BR": "Português"
+  },
+  "signIn": {
+    "titleLine1": "Your architecture,",
+    "titleLine2": "always in sight.",
+    "lead": "Sign in to see the status of every component of your projects.",
+    "github": "Sign in with GitHub",
+    "google": "Sign in with Google",
+    "restricted": "Access for authorized accounts only.",
+    "error": {
+      "unauthorized": "This account does not have access to Ward.",
+      "login-failed": "Could not sign in. Try again."
+    }
+  },
+  "topBar": {
+    "signOut": "Sign out"
+  },
+  "dashboard": {
+    "eyebrow": "Dashboard",
+    "checked": "checked {{time}}",
+    "waitingFirst": "waiting for the first check",
+    "title": "Your projects",
+    "newProject": "+ New project",
+    "summary": "Dashboard summary",
+    "loadError": "Could not load the projects: {{message}}",
+    "empty": "No projects yet. Add the first one to start watching.",
+    "addProject": "Add project",
+    "legend": "Legend",
+    "legendUp": "up",
+    "legendDown": "down",
+    "legendUnmonitored": "unmonitored (no address)",
+    "legendChecking": "checking"
+  },
+  "totals": {
+    "label": "Totals",
+    "up": "{{count}} up",
+    "down": "{{count}} down",
+    "unmonitored": "{{count}} unmonitored"
+  },
+  "time": {
+    "seconds": "{{count}} s ago",
+    "minutes": "{{count}} min ago",
+    "hours": "{{count}} h ago",
+    "days": "{{count}} d ago"
+  },
+  "summary": {
+    "down": "{{count}} down",
+    "allUp": "all up",
+    "unmonitored": "unmonitored",
+    "checking": "checking"
+  },
+  "card": {
+    "components_one": "{{count}} component",
+    "components_other": "{{count}} components",
+    "checked": "checked {{time}}",
+    "waiting": "waiting for a check",
+    "options": "Options for {{name}}",
+    "edit": "Edit",
+    "notifications": "Notifications",
+    "delete": "Delete"
+  },
+  "node": {
+    "unmonitored": "unmonitored",
+    "checking": "checking…"
+  },
+  "checkError": {
+    "timed-out": "timed out",
+    "blocked-address": "blocked address",
+    "host-not-found": "host not found",
+    "connection-refused": "connection refused",
+    "invalid-address": "invalid address",
+    "too-many-redirects": "too many redirects",
+    "check-error": "check error",
+    "check-interrupted": "check interrupted"
+  },
+  "projectModal": {
+    "newTitle": "New project",
+    "editTitle": "Edit project",
+    "description": "Give it a name and list the components, in the order a request goes through them.",
+    "name": "Project name",
+    "descriptionLabel": "Description",
+    "optional": "optional",
+    "components": "Architecture components",
+    "componentName": "Name",
+    "componentNameN": "Name of component {{n}}",
+    "namePlaceholder": "e.g. API",
+    "provider": "Provider",
+    "providerN": "Provider of component {{n}}",
+    "providerPlaceholder": "e.g. Google Cloud Run",
+    "address": "Checked address",
+    "addressN": "Address of component {{n}}",
+    "addressPlaceholder": "https://… (empty = unmonitored)",
+    "moveUp": "Move component {{n}} up",
+    "moveDown": "Move component {{n}} down",
+    "remove": "Remove component {{n}}",
+    "add": "+ Component",
+    "hint": "Each component with an address is checked every minute. Without an address, it shows on the map with no status. Up to {{max}} components.",
+    "create": "Create project"
+  },
+  "confirmDelete": {
+    "title": "Delete {{name}}?",
+    "description": "The project, its components, history and alert channels will be deleted. This cannot be undone.",
+    "typeToConfirm": "Type {{name}} to confirm",
+    "submit": "Delete project"
+  },
+  "notifications": {
+    "title": "Notifications for {{name}}",
+    "description": "When a component goes down (2 failures in a row) and when it comes back, Ward alerts you here.",
+    "email": "E-mail",
+    "emailHint": "Empty = your account e-mail.",
+    "emailTarget": "Target e-mail",
+    "emailPlaceholder": "you@email.com",
+    "discord": "Discord",
+    "discordHint": "In the Discord channel: Edit channel → Integrations → Webhooks → Copy URL.",
+    "discordWebhook": "Discord webhook",
+    "discordSaved": "saved: {{masked}} (empty = keep)",
+    "whatsapp": "WhatsApp",
+    "whatsappHint": "Coming in a future version.",
+    "soon": "soon",
+    "sendTest": "Send test",
+    "sendTestVia": "Send test via {{channel}}",
+    "sending": "Sending…",
+    "sent": "sent ✓",
+    "loadError": "Could not load the channels: {{message}}"
+  }
+}

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="970" viewBox="0 0 1300 970">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1300" height="970" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: frontend folder structure</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">In production, the build (dist/) goes inside Spring's jar; in development, Vite serves it on port 5173.</text>
+<text x="40" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FOLDER / FILE</text>
+<text x="560" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT HOLDS</text>
+<rect x="30" y="117" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<text x="44" y="134" font-size="13" font-weight="700" fill="#62f0ff" text-anchor="start">▸ frontend/</text>
+<text x="560" y="134" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the screens: sign-in and dashboard (React 19 + Vite + TypeScript)</text>
+<path d="M54 138 V155 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="160" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">index.html</text>
+<text x="560" y="160" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the single page; React builds everything inside #root</text>
+<rect x="30" y="169" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 164 V181 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="186" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">package.json</text>
+<text x="560" y="186" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">dependencies and commands (dev, test, typecheck, build)</text>
+<path d="M54 190 V207 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="212" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">vite.config.ts</text>
+<text x="560" y="212" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">plugins, proxy to Spring (8080) and test configuration</text>
+<rect x="30" y="221" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 216 V233 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="238" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">README.md</text>
+<text x="560" y="238" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">how to run, how the screen talks to the API, languages, the dashboard and the look</text>
+<path d="M54 242 V259 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="264" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">public/favicon.svg</text>
+<text x="560" y="264" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Ward's logo on the browser tab</text>
+<rect x="30" y="273" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 268 V285 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="290" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">scripts/test.mjs</text>
+<text x="560" y="290" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">runs Vitest with the right drive letter (Windows)</text>
+<path d="M54 294 V311 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="316" font-size="13" font-weight="700" fill="#8f76ff" text-anchor="start">▸ docs/</text>
+<text x="560" y="316" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">.svg diagrams and the Python generators that create them</text>
+<rect x="30" y="325" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 320 V337 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="342" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ src/</text>
+<text x="560" y="342" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the code</text>
+<path d="M80 346 V363 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="368" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">main.tsx</text>
+<text x="560" y="368" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">turns on React Query, Motion, the router and the languages</text>
+<rect x="30" y="377" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 372 V389 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="394" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">router.tsx</text>
+<text x="560" y="394" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the routes: /sign-in and /</text>
+<path d="M80 398 V415 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="420" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">styles.css</text>
+<text x="560" y="420" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Tailwind, Ward's colors (@theme), glass, buttons and background</text>
+<rect x="30" y="429" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 424 V441 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="446" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ api/</text>
+<text x="560" y="446" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the conversation with the backend</text>
+<path d="M106 450 V467 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="472" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">client.ts</text>
+<text x="560" y="472" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">every call: CSRF, Accept-Language, 401 → /sign-in, ApiError</text>
+<rect x="30" y="481" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 476 V493 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="498" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">types.ts</text>
+<text x="560" y="498" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the API shapes (they mirror the backend DTOs)</text>
+<path d="M106 502 V519 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="524" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">queries.ts</text>
+<text x="560" y="524" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">TanStack Query queries and mutations (dashboard, projects, channels, language)</text>
+<rect x="30" y="533" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 528 V545 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="550" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ i18n/</text>
+<text x="560" y="550" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the screen languages (react-i18next)</text>
+<path d="M106 554 V571 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="576" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">en.json, pt-BR.json</text>
+<text x="560" y="576" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">every screen text, in English and in Brazilian Portuguese</text>
+<rect x="30" y="585" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 580 V597 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="602" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">index.ts</text>
+<text x="560" y="602" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">starts i18next; chooseLanguage, adoptLanguage</text>
+<path d="M106 606 V623 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="628" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">language.ts</text>
+<text x="560" y="628" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">browser detection and the choice kept in localStorage</text>
+<rect x="30" y="637" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 632 V649 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="654" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">useAccountLanguage.ts</text>
+<text x="560" y="654" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">after sign-in, puts the screen and the account on the same language</text>
+<path d="M80 658 V675 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="680" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ pages/</text>
+<text x="560" y="680" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">SignIn and Dashboard</text>
+<rect x="30" y="689" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 684 V701 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="706" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ components/</text>
+<text x="560" y="706" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the pieces of the screens</text>
+<path d="M106 710 V727 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="732" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">ProjectCard, ComponentNode, Arrow</text>
+<text x="560" y="732" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">a project's card, each box and the links</text>
+<rect x="30" y="741" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 736 V753 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="758" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">StatusMark, Totals, TopBar</text>
+<text x="560" y="758" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the status diamond, the totals and the top bar</text>
+<path d="M106 762 V779 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="784" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">LanguageSwitch</text>
+<text x="560" y="784" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the PT | EN switch (sign-in and top bar)</text>
+<rect x="30" y="793" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 788 V805 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="810" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Modal, ProjectModal, …</text>
+<text x="560" y="810" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">modals: create/edit, notifications, confirm delete</text>
+<path d="M106 814 V831 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="836" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">status.ts, useNow.ts</text>
+<text x="560" y="836" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">pure rules (arrows, summary, '12 s ago') and the clock</text>
+<rect x="30" y="845" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M106 840 V857 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="862" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Brand, Background</text>
+<text x="560" y="862" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the logo and the background grid</text>
+<path d="M80 866 V883 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="888" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ test/</text>
+<text x="560" y="888" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">setup.ts (jest-dom, English per test) and data.ts (sample projects)</text>
+<rect x="30" y="897" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 892 V909 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="914" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">*.test.ts(x)</text>
+<text x="560" y="914" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">tests live next to the file they test</text>
+</svg>

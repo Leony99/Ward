@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="866" viewBox="0 0 1300 866">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1300" height="866" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: backend folder structure</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Packages by feature: everything about projects lives in project/, everything about checks in check/, and so on.</text>
+<text x="40" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FOLDER / FILE</text>
+<text x="560" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT HOLDS</text>
+<rect x="30" y="117" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<text x="44" y="134" font-size="13" font-weight="700" fill="#62f0ff" text-anchor="start">▸ backend/</text>
+<text x="560" y="134" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">API, sign-in, checks and alerts (Java 21 + Spring Boot 4.1)</text>
+<path d="M54 138 V155 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="160" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">pom.xml</text>
+<text x="560" y="160" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Maven dependencies and plugins</text>
+<rect x="30" y="169" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 164 V181 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="186" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">.env.example</text>
+<text x="560" y="186" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">template of .env (the real .env only lives on your PC)</text>
+<path d="M54 190 V207 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="212" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">docker-compose.yml</text>
+<text x="560" y="212" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the development PostgreSQL, on port 5433</text>
+<rect x="30" y="221" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 216 V233 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="238" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">README.md</text>
+<text x="560" y="238" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">how to run, routes, packages, database and tests</text>
+<path d="M54 242 V259 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="264" font-size="13" font-weight="700" fill="#8f76ff" text-anchor="start">▸ docs/</text>
+<text x="560" y="264" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">.svg diagrams and the Python generators that create them</text>
+<rect x="30" y="273" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 268 V285 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="290" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ src/main/java/com/leonycosta/ward/</text>
+<text x="560" y="290" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the code (one package per feature)</text>
+<path d="M80 294 V311 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="316" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">WardApplication.java</text>
+<text x="560" y="316" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Spring Boot's starting point</text>
+<rect x="30" y="325" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 320 V337 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="342" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ auth/</text>
+<text x="560" y="342" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">GitHub and Google sign-in, who may sign in, access rules (SecurityConfig)</text>
+<path d="M80 346 V363 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="368" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ user/</text>
+<text x="560" y="368" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">User, ExternalLogin, GET /api/me and PUT /api/me/locale</text>
+<rect x="30" y="377" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 372 V389 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="394" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ project/</text>
+<text x="560" y="394" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projects and components: CRUD, owner, 10-component limit, ProjectChanged event</text>
+<path d="M80 398 V415 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="420" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ check/</text>
+<text x="560" y="420" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the cycle every minute: HTTP checker, SSRF guard, alert rule, in-memory state</text>
+<rect x="30" y="429" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 424 V441 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="446" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ alert/</text>
+<text x="560" y="446" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">channels per project, alert text by language and the notifiers (Resend e-mail, Discord)</text>
+<path d="M80 450 V467 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="472" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ crypto/</text>
+<text x="560" y="472" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Encryptor (AES-GCM) for the alert targets</text>
+<rect x="30" y="481" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 476 V493 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="498" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ config/</text>
+<text x="560" y="498" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">errors (ProblemDetail), languages, SpaController (serves the screens), HttpClients</text>
+<path d="M54 502 V519 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="524" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ src/main/resources/</text>
+<text x="560" y="524" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">configuration, texts and database</text>
+<rect x="30" y="533" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 528 V545 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="550" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">application.properties</text>
+<text x="560" y="550" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">commented configuration; secrets come from .env or Cloud Run</text>
+<path d="M80 554 V571 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="576" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">application-local.properties</text>
+<text x="560" y="576" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">local profile: cookie without https and automatic check every minute</text>
+<rect x="30" y="585" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 580 V597 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="602" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">messages.properties</text>
+<text x="560" y="602" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">error and alert texts in English (the default)</text>
+<path d="M80 606 V623 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="628" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">messages_pt_BR.properties</text>
+<text x="560" y="628" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the same texts in Brazilian Portuguese</text>
+<rect x="30" y="637" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 632 V649 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="654" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">db/migration/V1__init.sql</text>
+<text x="560" y="654" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the tables (Flyway)</text>
+<path d="M80 658 V675 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="680" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">META-INF/additional-spring-…json</text>
+<text x="560" y="680" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">description of the ward.* properties for the editor</text>
+<rect x="30" y="689" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 684 V701 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="706" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ static/</text>
+<text x="560" y="706" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">empty in the project; the Dockerfile puts the screens' build here</text>
+<path d="M54 710 V727 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="732" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ src/test/java/com/leonycosta/ward/</text>
+<text x="560" y="732" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">tests: one file per behavior</text>
+<rect x="30" y="741" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 736 V753 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="758" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ support/</text>
+<text x="560" y="758" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">IntegrationTest (base), ApiResponse, TestMessages, TestcontainersConfig</text>
+<path d="M80 762 V779 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="784" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">auth/ project/ alert/ …</text>
+<text x="560" y="784" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">tests live in the same package as the code they test</text>
+<rect x="30" y="793" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 788 V805 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="810" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ src/test/resources/static/</text>
+<text x="560" y="810" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">a fake index.html to test SpaController</text>
+</svg>

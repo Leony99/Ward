@@ -1,23 +1,23 @@
-# Contexto local do Claude (não vai para o git)
+# Claude's local context (does not go to git)
 CLAUDE.local.md
 .superpowers/
 
-# Segredos
+# Secrets
 .env
 *.env
 !.env.example
 
-# Builds e dependências
+# Builds and dependencies
 target/
 node_modules/
 dist/
 backend/src/main/resources/static/
 
-# IDE e sistema
+# IDE and system
 .idea/
 .vscode/
 *.iml
 .DS_Store
 
-# Python (geradores dos diagramas)
+# Python (diagram generators)
 __pycache__/

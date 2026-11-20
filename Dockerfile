@@ -1,29 +1,29 @@
-# Imagem do Ward: as telas (frontend) e a API (backend) num único jar, num único contêiner.
+# Ward's image: the screens (frontend) and the API (backend) in a single jar, in a single container.
 #
-#   1. "frontend": Node gera o build das telas (frontend/dist: index.html, .js, .css)
-#   2. "backend":  Maven copia esse build para src/main/resources/static e gera o jar do Spring Boot
-#   3. final:      só o Java (JRE) e o jar, que já tem as telas dentro
+#   1. "frontend": Node builds the screens (frontend/dist: index.html, .js, .css)
+#   2. "backend":  Maven copies that build into src/main/resources/static and builds the Spring Boot jar
+#   3. final:      only Java (JRE) and the jar, which already has the screens inside
 #
-# O Spring serve sozinho o que está em static/ (/ → index.html, /assets/... → .js e .css), e o SpaController
-# devolve o index.html para as rotas do React (/entrar). Assim, telas e API ficam na mesma origem.
+# Spring serves what is in static/ by itself (/ → index.html, /assets/... → .js and .css), and SpaController
+# returns index.html for the React routes (/sign-in). That way, screens and API share the same origin.
 #
-# Os arquivos do projeto não mudam: a cópia para static/ acontece só aqui dentro, durante a construção.
-# Construir, da raiz do projeto:  docker build -t ward .
+# The project files do not change: the copy into static/ only happens in here, during the build.
+# Build, from the project root:  docker build -t ward .
 
-# --- Etapa 1: telas ---
+# --- Stage 1: screens ---
 FROM node:22-alpine AS frontend
 WORKDIR /build
 
-# Primeiro só o package.json e o lock: o Docker guarda esta camada em cache, então as dependências só são
-# baixadas de novo quando elas mudam (e não a cada alteração no código)
+# First only package.json and the lock: Docker caches this layer, so the dependencies are only downloaded
+# again when they change (and not on every code change)
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
-# confere os tipos (tsc) e gera o dist/
+# checks the types (tsc) and builds dist/
 RUN npm run build
 
-# --- Etapa 2: backend ---
+# --- Stage 2: backend ---
 FROM maven:3.9-eclipse-temurin-21 AS backend
 WORKDIR /build
 
@@ -32,21 +32,21 @@ RUN mvn -q dependency:go-offline
 
 COPY backend/src ./src
 COPY --from=frontend /build/dist ./src/main/resources/static
-# Os testes não rodam aqui: eles sobem o próprio banco com Docker e rodam no CI
+# Tests do not run here: they start their own database with Docker and run in CI
 RUN mvn -q package -DskipTests
 
-# --- Etapa 3: rodar ---
-# Variante Alpine (Linux mínimo): imagem bem menor, o que importa no registro de imagens do Google Cloud
+# --- Stage 3: run ---
+# Alpine variant (minimal Linux): a much smaller image, which matters in Google Cloud's image registry
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-# Não roda como root: se alguém invadir a aplicação, não tem poder sobre o contêiner
+# Does not run as root: if someone breaks into the application, they have no power over the container
 RUN addgroup -S ward && adduser -S -G ward ward
 USER ward
 
 COPY --from=backend /build/target/*.jar app.jar
 
 EXPOSE 8080
-# MaxRAMPercentage: a JVM usa até 75% da memória do contêiner (o resto fica para o próprio Java e o sistema).
-# Sem isso, num contêiner de 512 MB o Java pode passar do limite e ser encerrado.
+# MaxRAMPercentage: the JVM uses up to 75% of the container's memory (the rest is for Java itself and the system).
+# Without it, in a 512 MB container Java may go over the limit and be killed.
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

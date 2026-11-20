@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="876" viewBox="0 0 1720 876">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1720" height="876" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: backend routes</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Login: "yes" = session (without it, 401 in JSON) and writes with the X-XSRF-TOKEN header; "key" = X-Ward-Key header.</text>
+<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Errors always as ProblemDetail ({status, title, detail}), with the detail in the Accept-Language language (en or pt-BR).</text>
+<text x="40" y="120" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Someone else's project answers 404, the same as one that does not exist.</text>
+<text x="40" y="156" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Sign-in and account</text>
+<text x="50" y="178" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">METHOD</text>
+<text x="140" y="178" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">PATH</text>
+<text x="520" y="178" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FILE</text>
+<text x="920" y="178" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT DOES</text>
+<text x="1360" y="178" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1430" y="178" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DATA</text>
+<line x1="40" y1="188" x2="1680" y2="188" stroke="#30363d"/>
+<rect x="40" y="195" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="212" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="212" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/oauth2/authorization/{github|google}</text>
+<text x="520" y="212" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">(Spring Security)</text>
+<text x="920" y="212" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Starts sign-in: sends to GitHub or Google</text>
+<text x="1360" y="212" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">no</text>
+<text x="1430" y="212" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">—</text>
+<text x="50" y="236" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="236" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/login/oauth2/code/{github|google}</text>
+<text x="520" y="236" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">auth/GithubUserService, GoogleUserService</text>
+<text x="920" y="236" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Back from the provider: creates or links the user</text>
+<text x="1360" y="236" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">no</text>
+<text x="1430" y="236" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">users, external_login</text>
+<rect x="40" y="243" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="260" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="260" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/me</text>
+<text x="520" y="260" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">user/MeController</text>
+<text x="920" y="260" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Who is signed in: {id, email, name, avatarUrl, locale}</text>
+<text x="1360" y="260" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="260" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">users</text>
+<text x="50" y="284" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">PUT</text>
+<text x="140" y="284" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/me/locale</text>
+<text x="520" y="284" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">user/MeController</text>
+<text x="920" y="284" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Saves the language: {"locale": "en" | "pt-BR"}</text>
+<text x="1360" y="284" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="284" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">users.locale</text>
+<rect x="40" y="291" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="308" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="308" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/logout</text>
+<text x="520" y="308" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">auth/SecurityConfig (logout)</text>
+<text x="920" y="308" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Ends the session (204)</text>
+<text x="1360" y="308" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="308" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">spring_session</text>
+<text x="40" y="346" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Projects and components</text>
+<text x="50" y="368" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">METHOD</text>
+<text x="140" y="368" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">PATH</text>
+<text x="520" y="368" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FILE</text>
+<text x="920" y="368" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT DOES</text>
+<text x="1360" y="368" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1430" y="368" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DATA</text>
+<line x1="40" y1="378" x2="1680" y2="378" stroke="#30363d"/>
+<rect x="40" y="385" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="402" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="402" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projects</text>
+<text x="520" y="402" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project/ProjectController</text>
+<text x="920" y="402" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The dashboard: projects, components and current status</text>
+<text x="1360" y="402" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="402" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project, component + memory</text>
+<text x="50" y="426" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="426" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projects</text>
+<text x="520" y="426" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project/ProjectController</text>
+<text x="920" y="426" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Creates a project with its components (201)</text>
+<text x="1360" y="426" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="426" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project, component</text>
+<rect x="40" y="433" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="450" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">PUT</text>
+<text x="140" y="450" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projects/{id}</text>
+<text x="520" y="450" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project/ProjectController</text>
+<text x="920" y="450" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Replaces name, description and components</text>
+<text x="1360" y="450" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="450" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project, component</text>
+<text x="50" y="474" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">DELETE</text>
+<text x="140" y="474" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projects/{id}</text>
+<text x="520" y="474" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project/ProjectController</text>
+<text x="920" y="474" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Deletes everything of the project (204)</text>
+<text x="1360" y="474" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="474" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">project (cascade)</text>
+<text x="40" y="512" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Alert channels</text>
+<text x="50" y="534" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">METHOD</text>
+<text x="140" y="534" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">PATH</text>
+<text x="520" y="534" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FILE</text>
+<text x="920" y="534" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT DOES</text>
+<text x="1360" y="534" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1430" y="534" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DATA</text>
+<line x1="40" y1="544" x2="1680" y2="544" stroke="#30363d"/>
+<rect x="40" y="551" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="568" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="568" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projects/{id}/channels</text>
+<text x="520" y="568" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alert/ChannelController</text>
+<text x="920" y="568" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The 3 channels, with the masked target</text>
+<text x="1360" y="568" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="568" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alert_channel</text>
+<text x="50" y="592" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">PUT</text>
+<text x="140" y="592" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projects/{id}/channels</text>
+<text x="520" y="592" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alert/ChannelController</text>
+<text x="920" y="592" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Turns on, off and changes targets (encrypted)</text>
+<text x="1360" y="592" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="592" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alert_channel</text>
+<rect x="40" y="599" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="616" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="616" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/projects/{id}/channels/{type}/test</text>
+<text x="520" y="616" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alert/ChannelController</text>
+<text x="920" y="616" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Sends a test message (204, 400, 502)</text>
+<text x="1360" y="616" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
+<text x="1430" y="616" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">alert_channel → Resend/Discord</text>
+<text x="40" y="654" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Checks and health</text>
+<text x="50" y="676" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">METHOD</text>
+<text x="140" y="676" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">PATH</text>
+<text x="520" y="676" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FILE</text>
+<text x="920" y="676" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT DOES</text>
+<text x="1360" y="676" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1430" y="676" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DATA</text>
+<line x1="40" y1="686" x2="1680" y2="686" stroke="#30363d"/>
+<rect x="40" y="693" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="710" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
+<text x="140" y="710" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/internal/check</text>
+<text x="520" y="710" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">check/CheckController</text>
+<text x="920" y="710" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">One check cycle (Cloud Scheduler)</text>
+<text x="1360" y="710" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">key</text>
+<text x="1430" y="710" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">memory; status_event</text>
+<text x="50" y="734" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="734" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/actuator/health/liveness</text>
+<text x="520" y="734" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">(Spring Actuator)</text>
+<text x="920" y="734" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Ward is up (does not query the database)</text>
+<text x="1360" y="734" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">no</text>
+<text x="1430" y="734" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">—</text>
+<text x="40" y="772" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Screens</text>
+<text x="50" y="794" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">METHOD</text>
+<text x="140" y="794" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">PATH</text>
+<text x="520" y="794" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FILE</text>
+<text x="920" y="794" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT DOES</text>
+<text x="1360" y="794" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN</text>
+<text x="1430" y="794" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">DATA</text>
+<line x1="40" y1="804" x2="1680" y2="804" stroke="#30363d"/>
+<rect x="40" y="811" width="1640" height="24" fill="#161b22" fill-opacity="0.6"/>
+<text x="50" y="828" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
+<text x="140" y="828" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/  and  /sign-in  (and /{route})</text>
+<text x="520" y="828" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">config/SpaController + static/</text>
+<text x="920" y="828" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Returns index.html; React shows the screen</text>
+<text x="1360" y="828" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">no</text>
+<text x="1430" y="828" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">static/ (frontend build)</text>
+</svg>
