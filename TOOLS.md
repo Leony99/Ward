@@ -34,42 +34,28 @@ docker compose stop           # turns it off, keeping the container and the data
 
 **What it is:** Google Cloud's command line.
 
-**What Ward needs it for:** setting up and updating production, once and whenever something changes:
+**What Ward needs it for:** setting up and changing production, through [google-cloud/setup.sh](google-cloud/setup.sh), step by step (`project apis images secrets accounts github deploy scheduler budget`; what each one does is in [google-cloud/README.md](google-cloud/README.md#what-setupsh-creates)):
 
-- creating the secrets in **Secret Manager** (database, GitHub, Google, Ward's keys, Resend);
-- making the first deploy to **Cloud Run** (`southamerica-east1`, at most 1 instance);
-- creating the **Cloud Scheduler** job that calls `POST /internal/check` every minute.
+- the project, the secrets in **Secret Manager** and the accounts;
+- the first deploy to **Cloud Run** (`us-central1`, at most 1 instance);
+- the **Cloud Scheduler** job that ticks Ward every 5 minutes;
+- the budget with e-mail alerts.
 
-After that, everyday deploys go out through CI (GitHub Actions), without gcloud on your computer.
+When a setting changes (memory, limits, variables, permissions), run the `gcloud` command for it and then update `setup.sh`, so it stays the record of everything. Everyday deploys go out through CI (GitHub Actions), without gcloud on your computer.
 
-**Install only while in use:** cloud.google.com/sdk/docs/install. On Windows, download the installer or, without installing anything, use **Cloud Shell** (the terminal in the Google Cloud console, in the browser), which already comes with gcloud.
+**Easiest way: Cloud Shell.** The `>_` button at the top of the Google Cloud console opens a terminal that already has gcloud signed in. Nothing goes to the computer. It is good for short commands.
 
-```bash
-gcloud auth login
-gcloud config set project YOUR_PROJECT
-```
+**Running setup.sh on the computer, without installing:** `setup.sh` reads `backend/.env.prod`, which only exists on the computer, and the `deploy` step uses Docker Desktop.
 
-**Use (production summary; the full step by step is done in the production stage):**
-
-```bash
-# 1. Secrets (one example; repeat for each value of the production .env)
-printf '%s' "value" | gcloud secrets create WARD_INTERNAL_KEY --data-file=-
-
-# 2. Deploy from the code (uses the root Dockerfile)
-gcloud run deploy ward --source . --region southamerica-east1 --max-instances 1 \
-  --set-secrets "WARD_INTERNAL_KEY=WARD_INTERNAL_KEY:latest,..."
-
-# 3. The checker every minute
-gcloud scheduler jobs create http ward-check --location southamerica-east1 \
-  --schedule "* * * * *" --http-method POST --uri "https://<ward-url>/internal/check" \
-  --headers "X-Ward-Key=<the same key as the secret>"
-```
-
-**Remove:** Windows Settings → Apps → Google Cloud SDK → Uninstall. Also delete the `%APPDATA%\gcloud` folder, where the login and settings live. If you used Cloud Shell, there is nothing to remove.
+1. **Download** the official `.zip` with bundled Python (`google-cloud-cli-windows-x86_64-bundled-python.zip`, about 100 MB) and unzip it to a temporary folder outside the project. Do not run the installer: that way nothing goes into the Windows PATH, the registry or "Installed apps".
+2. **Isolate the settings:** point the `CLOUDSDK_CONFIG` variable to a folder inside that same temporary folder. The login and the settings live there, and not in `%APPDATA%\gcloud`.
+3. **Sign in:** `gcloud auth login`, with the Google account in the browser.
+4. **Use:** from the repository root, `bash google-cloud/setup.sh <step>`.
+5. **Remove:** `gcloud auth revoke` to revoke the login, then delete the whole temporary folder (program, settings and credentials).
 
 ## Python (only for the diagrams)
 
-**What it is:** the language of the `.svg` diagram generators (`backend/docs/generators`, `frontend/docs/generators` and the shared base in `docs/generators/svg.py`).
+**What it is:** the language of the `.svg` diagram generators (`backend/docs/generators`, `frontend/docs/generators`, `google-cloud/docs/generators` and the shared base in `docs/generators/svg.py`).
 
 **What Ward needs it for:** only to **update the diagrams** when the code changes. Running and testing Ward does not need Python. The generators only use the standard library, no `pip install`.
 
@@ -84,6 +70,7 @@ python backend/docs/generators/gen_package_structure.py
 python frontend/docs/generators/gen_flow.py
 python frontend/docs/generators/gen_routes.py
 python frontend/docs/generators/gen_folder_structure.py
+python google-cloud/docs/generators/gen_production.py
 ```
 
 **Install and remove:** python.org/downloads (check "Add to PATH"); remove in Windows Settings → Apps.

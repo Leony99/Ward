@@ -2,10 +2,10 @@
 #
 #   backend   API tests (JUnit, MockMvc, Testcontainers with PostgreSQL on GitHub's Docker)
 #   frontend  types (tsc), tests (Vitest) and the screens' build
-#   codeql    looks for security flaws in the Java and TypeScript code
+#   codeql    looks for security flaws in the Java and TypeScript code (only while the repository is public)
 #   docker    builds the single image (screens + API) and looks for vulnerabilities in it (Trivy)
+#   deploy    only on push to main, and only if everything above passed: publishes on Google Cloud Run
 #
-# The Cloud Run deploy comes later, with production (Task 13 of the MVP plan).
 # Third-party actions pinned to the commit SHA (and not to the tag, which can be moved to other code).
 
 name: CI/CD
@@ -79,6 +79,9 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }})
+    # CodeQL on a private repository needs GitHub Advanced Security (paid). While the repository is private
+    # the job is skipped; when it goes public, it runs again without any change here.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -142,3 +145,46 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
           format: table
+
+  deploy:
+    name: Deploy to Cloud Run
+    needs: [backend, frontend, docker]  # only runs if the tests, the image and Trivy passed
+    # only on push to main, and only after production exists (google-cloud/setup.sh step "github" prints
+    # the variables): before that, a push to main does not fail because of the deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    # one deploy at a time: if two pushes arrive together, the second waits for the first
+    concurrency: deploy-production
+    permissions:
+      contents: read
+      id-token: write                   # lets the job ask for the OIDC token Google accepts instead of a password
+    env:
+      # the image tag is the commit: every published version points to the exact code that built it
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/ward/ward:${{ github.sha }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Signs in to Google Cloud without a stored key (Workload Identity Federation, see google-cloud/setup.sh)
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Install gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      # Only swaps the image: memory, limits, variables, secrets and public access stay as setup.sh left them
+      - name: Publish on Cloud Run
+        uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
+        with:
+          service: ward
+          region: ${{ vars.GCP_REGION }}
+          image: ${{ env.IMAGE }}

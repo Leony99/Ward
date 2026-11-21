@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="820" viewBox="0 0 1100 820">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
+<rect width="1100" height="820" fill="#0d1117"/>
+<text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: production</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">A Google Cloud project of its own (apart from Pack's), Cloud Run in us-central1 ticked by Cloud Scheduler,</text>
+<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">the database on Neon (AWS us-east-2). Everything inside the dashed box is created by google-cloud/setup.sh.</text>
+<rect x="320" y="140" width="740" height="410" rx="12" fill="none" stroke="#8b949e" stroke-opacity="0.6" stroke-dasharray="5 4"/>
+<text x="340" y="165" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">GOOGLE CLOUD PROJECT · US-CENTRAL1</text>
+<rect x="345" y="190" width="210" height="100" rx="8" fill="#161b22" stroke="#e3b341" stroke-opacity="0.7"/>
+<text x="361" y="218" font-size="15" font-weight="700" fill="#e3b341" text-anchor="start">Budget ward</text>
+<text x="361" y="242" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">1, on the project</text>
+<text x="361" y="260" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">e-mails; stops nothing</text>
+<rect x="575" y="190" width="210" height="100" rx="8" fill="#161b22" stroke="#62f0ff" stroke-opacity="0.7"/>
+<text x="591" y="218" font-size="15" font-weight="700" fill="#62f0ff" text-anchor="start">Cloud Scheduler</text>
+<text x="591" y="242" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">ward-check, every 5 min</text>
+<text x="591" y="260" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">no retry, 60 s deadline</text>
+<rect x="805" y="190" width="230" height="100" rx="8" fill="#161b22" stroke="#8f76ff" stroke-opacity="0.7"/>
+<text x="821" y="218" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Secret Manager</text>
+<text x="821" y="242" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">db password, GitHub secret,</text>
+<text x="821" y="260" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">master key, internal key</text>
+<rect x="360" y="350" width="300" height="170" rx="8" fill="#161b22" stroke="#3bca6d" stroke-opacity="0.7"/>
+<text x="376" y="378" font-size="15" font-weight="700" fill="#3bca6d" text-anchor="start">Cloud Run: ward</text>
+<text x="376" y="402" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">screens + API in one container</text>
+<text x="376" y="420" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">1 instance (state in memory)</text>
+<text x="376" y="438" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">1 vCPU, 1 GiB, min 0</text>
+<text x="376" y="456" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">runs the due projects per tick</text>
+<text x="376" y="474" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">/actuator/health/liveness</text>
+<rect x="720" y="350" width="300" height="100" rx="8" fill="#161b22" stroke="#62f0ff" stroke-opacity="0.7"/>
+<text x="736" y="378" font-size="15" font-weight="700" fill="#62f0ff" text-anchor="start">Artifact Registry</text>
+<text x="736" y="402" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">ward/ward:&lt;commit&gt;</text>
+<text x="736" y="420" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">keeps the 2 most recent</text>
+<rect x="40" y="330" width="240" height="90" rx="8" fill="#161b22" stroke="#c9d1d9" stroke-opacity="0.7"/>
+<text x="56" y="358" font-size="15" font-weight="700" fill="#c9d1d9" text-anchor="start">Browser</text>
+<text x="56" y="382" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the dashboard (GitHub sign-in)</text>
+<text x="56" y="400" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">session cookie</text>
+<rect x="40" y="460" width="240" height="110" rx="8" fill="#161b22" stroke="#8b949e" stroke-opacity="0.7"/>
+<text x="56" y="488" font-size="15" font-weight="700" fill="#8b949e" text-anchor="start">Watched apps</text>
+<text x="56" y="512" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">GET on each component</text>
+<text x="56" y="530" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">(e.g. Pack's site and API)</text>
+<text x="56" y="548" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">reports: Discord</text>
+<rect x="360" y="620" width="300" height="110" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
+<text x="376" y="648" font-size="15" font-weight="700" fill="#9cffc8" text-anchor="start">Neon (PostgreSQL)</text>
+<text x="376" y="672" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">AWS us-east-2, Flyway</text>
+<text x="376" y="690" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">sleeps when idle: writes only</text>
+<text x="376" y="708" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">when a status changes</text>
+<rect x="720" y="620" width="300" height="110" rx="8" fill="#161b22" stroke="#c9d1d9" stroke-opacity="0.7"/>
+<text x="736" y="648" font-size="15" font-weight="700" fill="#c9d1d9" text-anchor="start">GitHub Actions</text>
+<text x="736" y="672" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">push to main, after tests + Trivy</text>
+<text x="736" y="690" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Workload Identity (no key)</text>
+<text x="736" y="708" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">account github-deploy</text>
+<path d="M900 292 V322 H690 V380 H662" fill="none" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
+<text x="760" y="316" font-size="11" font-weight="400" fill="#8f76ff" text-anchor="start">secrets at start</text>
+<line x1="610" y1="292" x2="610" y2="348" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
+<text x="470" y="316" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">POST /internal/check</text>
+<line x1="720" y1="420" x2="662" y2="420" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
+<text x="668" y="438" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">image</text>
+<line x1="870" y1="620" x2="870" y2="452" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
+<text x="880" y="590" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">docker push + deploy</text>
+<line x1="282" y1="375" x2="358" y2="375" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
+<line x1="360" y1="500" x2="282" y2="500" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
+<text x="290" y="492" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">checks</text>
+<line x1="510" y1="520" x2="510" y2="618" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
+<text x="520" y="585" font-size="11" font-weight="400" fill="#9cffc8" text-anchor="start">JDBC + TLS (pool of 5)</text>
+<text x="40" y="772" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Checks: Cloud Scheduler ticks Ward every 5 min (with the internal key); each project runs on its own schedule</text>
+<text x="40" y="790" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">and gets one report per run. The free quota is per billing account, shared with Pack (Scheduler: 3 free jobs).</text>
+</svg>
