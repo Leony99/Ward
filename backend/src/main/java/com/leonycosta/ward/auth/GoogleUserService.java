@@ -24,6 +24,16 @@ public class GoogleUserService extends OidcUserService {
 
     @Override
     public OidcUser loadUser(OidcUserRequest req) throws OAuth2AuthenticationException {
+        try {
+            return signIn(req);
+        } catch (OAuth2AuthenticationException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw LoginFailureHandler.unexpected("Google", e);
+        }
+    }
+
+    private OidcUser signIn(OidcUserRequest req) {
         OidcUser fromGoogle = super.loadUser(req);
 
         var id = loginService.signIn(Provider.GOOGLE, fromGoogle.getSubject(), fromGoogle.getEmail(),

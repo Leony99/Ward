@@ -57,7 +57,7 @@ There is no e-mail and password: the person signs in with GitHub or Google, and 
    - otherwise, creates the user.
 4. The session lives in PostgreSQL (Spring Session JDBC), so it survives Cloud Run restarts.
 
-Any other sign-in failure (the person cancelled on GitHub or Google, or GitHub did not answer within 10 s) goes back to `/sign-in?error=login-failed`: "Could not sign in. Try again." `LoginFailureHandler` decides which.
+Any other sign-in failure (the person cancelled on GitHub or Google, GitHub did not answer within 10 s, or an unexpected error such as the database being down) goes back to `/sign-in?error=login-failed`: "Could not sign in. Try again." `LoginFailureHandler` decides which. Unexpected errors are turned into a sign-in failure by `LoginFailureHandler.unexpected` (the details go to the log), so the screen never ends on Spring's error page.
 
 **Removing access from someone who already signed in:** removing the e-mail from `WARD_ALLOWED_EMAILS` only blocks **new** sign-ins; the session of whoever is already signed in stays valid for up to 30 days. To end it right away:
 

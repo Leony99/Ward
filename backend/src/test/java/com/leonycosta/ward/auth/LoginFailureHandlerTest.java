@@ -41,6 +41,12 @@ class LoginFailureHandlerTest {
     }
 
     @Test
+    void unexpectedErrorGoesToLoginFailed() throws Exception {
+        assertThat(destination(LoginFailureHandler.unexpected("GitHub", new IllegalStateException("bug"))))
+                .isEqualTo("/sign-in?error=login-failed");
+    }
+
+    @Test
     void otherErrorGoesToLoginFailed() throws Exception {
         assertThat(destination(new BadCredentialsException("x"))).isEqualTo("/sign-in?error=login-failed");
     }

@@ -47,11 +47,24 @@ public class GithubUserService extends DefaultOAuth2UserService {
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest req) throws OAuth2AuthenticationException {
+        try {
+            return signIn(req);
+        } catch (OAuth2AuthenticationException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw LoginFailureHandler.unexpected("GitHub", e);
+        }
+    }
+
+    private OAuth2User signIn(OAuth2UserRequest req) {
         OAuth2User fromGithub = super.loadUser(req);
 
         Optional<String> email = primaryVerifiedEmail(fetchEmails(req.getAccessToken().getTokenValue()));
 
-        var id = loginService.signIn(Provider.GITHUB, String.valueOf(fromGithub.getAttribute("id")),
+        // GitHub sends the id as a number. Typed as Object on purpose: getAttribute is generic, and passing it straight
+        // to String.valueOf makes Java pick valueOf(char[]), which breaks at runtime (ClassCastException)
+        Object githubId = fromGithub.getAttribute("id");
+        var id = loginService.signIn(Provider.GITHUB, String.valueOf(githubId),
                 email.orElse(null), email.isPresent(),
                 name(fromGithub), fromGithub.getAttribute("avatar_url"));
 
