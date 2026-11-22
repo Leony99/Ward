@@ -1,6 +1,9 @@
-import type { Component, ComponentStatus, Project } from '../api/types'
+import type { Component, ComponentStatus, Project, Schedule } from '../api/types'
 
 // Sample data for the screen tests.
+
+// Every 60 min, São Paulo time (the default of a new project)
+export const HOURLY: Schedule = { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [], timeZone: 'America/Sao_Paulo' }
 
 export function component(name: string, status: ComponentStatus, extra: Partial<Component> = {}): Component {
   return {
@@ -18,12 +21,22 @@ export function component(name: string, status: ComponentStatus, extra: Partial<
   }
 }
 
-export function project(name: string, components: Component[], description: string | null = null): Project {
+export function project(
+  name: string,
+  components: Component[],
+  description: string | null = null,
+  extra: Partial<Project> = {},
+): Project {
   return {
     id: crypto.randomUUID(),
     name,
     description,
     components: components.map((c, i) => ({ ...c, position: i })),
+    schedule: HOURLY,
+    reportMode: 'CHANGES',
+    lastCheckAt: null,
+    nextCheckAt: null,
+    ...extra,
   }
 }
 

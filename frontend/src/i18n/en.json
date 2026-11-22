@@ -33,8 +33,6 @@
   },
   "dashboard": {
     "eyebrow": "Dashboard",
-    "checked": "checked {{time}}",
-    "waitingFirst": "waiting for the first check",
     "title": "Your projects",
     "newProject": "+ New project",
     "summary": "Dashboard summary",
@@ -68,12 +66,14 @@
   "card": {
     "components_one": "{{count}} component",
     "components_other": "{{count}} components",
-    "checked": "checked {{time}}",
-    "waiting": "waiting for a check",
+    "waiting": "waiting for the first check",
     "options": "Options for {{name}}",
     "edit": "Edit",
     "notifications": "Notifications",
-    "delete": "Delete"
+    "delete": "Delete",
+    "lastCheck": "last check {{time}}",
+    "next": "next at {{time}}",
+    "nothingToCheck": "nothing to check"
   },
   "node": {
     "unmonitored": "unmonitored",
@@ -110,7 +110,7 @@
     "moveDown": "Move component {{n}} down",
     "remove": "Remove component {{n}}",
     "add": "+ Component",
-    "hint": "Each component with an address is checked every minute. Without an address, it shows on the map with no status. Up to {{max}} components.",
+    "hint": "Each component with an address is checked on the project's schedule. Without an address, it shows on the map with no status. Up to {{max}} components.",
     "create": "Create project"
   },
   "confirmDelete": {
@@ -121,7 +121,7 @@
   },
   "notifications": {
     "title": "Notifications for {{name}}",
-    "description": "When a component goes down (2 failures in a row) and when it comes back, Ward alerts you here.",
+    "description": "Where the project's report goes, and when.",
     "email": "E-mail",
     "emailHint": "Empty = your account e-mail.",
     "emailTarget": "Target e-mail",
@@ -138,5 +138,29 @@
     "sending": "Sending…",
     "sent": "sent ✓",
     "loadError": "Could not load the channels: {{message}}"
+  },
+  "schedule": {
+    "legend": "Check",
+    "every": "Every",
+    "interval": "Interval",
+    "intervals": {
+      "15": "15 min",
+      "30": "30 min",
+      "60": "1 hour",
+      "120": "2 hours",
+      "360": "6 hours",
+      "720": "12 hours"
+    },
+    "daily": "Every day at",
+    "timeN": "Time {{n}}",
+    "addTime": "+ time",
+    "removeTime": "Remove {{time}}",
+    "hint": "Times in your time zone ({{zone}}). A failed check is tried once more right away: 2 failures in a row = down."
+  },
+  "report": {
+    "legend": "Report",
+    "changes": "Only when something goes down or comes back up",
+    "always": "After every scheduled check",
+    "hint": "The report lists every component of the project and goes to the channels below."
   }
 }

@@ -65,3 +65,17 @@ export function relativeTime(iso: string | null, now: Date, t: TFunction): strin
 export function checkErrorText(error: string, t: TFunction): string {
   return t(`checkError.${error.replaceAll(' ', '-')}`, { defaultValue: error })
 }
+
+// The next check on the card: "07:00" if it is today, otherwise "Nov 22, 06:00" / "22 nov, 06:00".
+// Shown in the project's time zone, the one its times were chosen in.
+export function nextCheckText(iso: string, now: Date, language: string, timeZone: string): string {
+  const at = new Date(iso)
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone })
+  const time = at.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  if (day(at) === day(now)) return time
+  const parts = new Intl.DateTimeFormat(language, { timeZone, day: 'numeric', month: 'short' }).formatToParts(at)
+  const dayOfMonth = parts.find((p) => p.type === 'day')?.value ?? ''
+  // "nov." → "nov"
+  const month = (parts.find((p) => p.type === 'month')?.value ?? '').replace('.', '')
+  return language.startsWith('pt') ? `${dayOfMonth} ${month}, ${time}` : `${month} ${dayOfMonth}, ${time}`
+}

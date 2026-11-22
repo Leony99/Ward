@@ -1,10 +1,12 @@
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Project, ProjectRequest } from '../api/types'
+import type { Project, ProjectRequest, Schedule } from '../api/types'
 import { fieldStyle, labelStyle, Modal } from './Modal'
+import { ScheduleField } from './ScheduleField'
 
-// Create or edit a project: name, description and the components, in the order a request goes through them.
-// Components that already existed keep their id (the backend uses it so their history is not lost).
+// Create or edit a project: name, description, the components (in the order a request goes through them) and when
+// it is checked. Components that already existed keep their id (the backend uses it so their history is not lost).
+// The schedule's time zone is always the browser's, refreshed on every save.
 
 export const MAX_COMPONENTS = 10
 
@@ -31,6 +33,11 @@ function emptyRow(): Row {
 
 const blankToNull = (text: string) => (text.trim() === '' ? null : text.trim())
 
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+// A new project: every hour
+const NEW_SCHEDULE: Omit<Schedule, 'timeZone'> = { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [] }
+
 export function ProjectModal({ project, onSave, onClose }: Props) {
   const { t } = useTranslation()
   const editing = project !== undefined
@@ -43,6 +50,7 @@ export function ProjectModal({ project, onSave, onClose }: Props) {
           .map((c) => ({ key: c.id, id: c.id, name: c.name, providerLabel: c.providerLabel ?? '', url: c.url ?? '' }))
       : [emptyRow()],
   )
+  const [schedule, setSchedule] = useState<Schedule>(() => ({ ...(project?.schedule ?? NEW_SCHEDULE), timeZone: browserZone() }))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -71,6 +79,7 @@ export function ProjectModal({ project, onSave, onClose }: Props) {
           providerLabel: blankToNull(r.providerLabel),
           url: blankToNull(r.url),
         })),
+        schedule: { ...schedule, timeZone: browserZone() },
       })
       onClose()
     } catch (failure) {
@@ -193,6 +202,8 @@ export function ProjectModal({ project, onSave, onClose }: Props) {
           </button>
           <p className="mt-2.5 text-xs text-muted">{t('projectModal.hint', { max: MAX_COMPONENTS })}</p>
         </fieldset>
+
+        <ScheduleField value={schedule} onChange={setSchedule} />
 
         {error && (
           <p role="alert" className="border border-down/45 bg-down/10 px-3 py-2 text-sm text-down">

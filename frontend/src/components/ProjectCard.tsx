@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Project } from '../api/types'
 import { Arrow } from './Arrow'
 import { ComponentNode } from './ComponentNode'
-import { arrowStyle, projectSummary, relativeTime } from './status'
+import { arrowStyle, nextCheckText, projectSummary, relativeTime } from './status'
 
 // A project's card: name, summary, the components stacked and linked by arrows, and an actions menu.
 interface Props {
@@ -21,16 +21,18 @@ const BADGE = {
 } as const
 
 export function ProjectCard({ project, now, onEdit, onNotifications, onDelete }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const titleId = useId()
   const components = [...project.components].sort((a, b) => a.position - b.position)
   const summary = projectSummary(components, t)
   const hasDown = components.some((c) => c.status === 'DOWN')
-  const latest = components
-    .map((c) => c.checkedAt)
-    .filter((v): v is string => v !== null)
-    .sort()
-    .at(-1)
+  // "last check 4 min ago · next at 07:00"; a project without addresses has nothing to check
+  const checks = project.nextCheckAt
+    ? [
+        project.lastCheckAt ? t('card.lastCheck', { time: relativeTime(project.lastCheckAt, now, t) }) : t('card.waiting'),
+        t('card.next', { time: nextCheckText(project.nextCheckAt, now, i18n.language, project.schedule.timeZone) }),
+      ].join(' · ')
+    : t('card.nothingToCheck')
 
   return (
     <article
@@ -68,7 +70,7 @@ export function ProjectCard({ project, now, onEdit, onNotifications, onDelete }:
 
       <footer className="mt-4.5 flex justify-between gap-2.5 border-t border-line pt-3.5 text-xs text-muted">
         <span>{t('card.components', { count: components.length })}</span>
-        <span>{latest ? t('card.checked', { time: relativeTime(latest, now, t) }) : t('card.waiting')}</span>
+        <span className="text-right">{checks}</span>
       </footer>
     </article>
   )
