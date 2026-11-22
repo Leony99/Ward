@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Language } from '../i18n/language'
 import { call } from './client'
-import type { Channel, ChannelRequest, ChannelType, Dashboard, Me, Project, ProjectRequest } from './types'
+import type { Channel, ChannelRequest, ChannelType, Dashboard, Me, Project, ProjectRequest, ReportMode } from './types'
 
 // The dashboard's queries. TanStack Query keeps the result and calls again by itself.
 
-// The whole dashboard, refreshed every 30 s (Ward checks every 1 min)
+// The whole dashboard, refreshed every 30 s (Ward ticks every 5 min; each project runs on its own schedule)
 export function useDashboard() {
   return useQuery({
     queryKey: ['dashboard'],
@@ -41,6 +41,15 @@ export function useDeleteProject() {
   const queries = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => call<void>('DELETE', `/api/projects/${id}`),
+    onSuccess: () => queries.invalidateQueries({ queryKey: ['dashboard'] }),
+  })
+}
+
+// When the project's report goes out (chosen in the notifications modal). Afterwards the dashboard is fetched again.
+export function useSaveReportMode(projectId: string) {
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: (reportMode: ReportMode) => call<Project>('PUT', `/api/projects/${projectId}/report-mode`, { reportMode }),
     onSuccess: () => queries.invalidateQueries({ queryKey: ['dashboard'] }),
   })
 }

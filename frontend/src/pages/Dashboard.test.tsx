@@ -71,7 +71,6 @@ describe('Dashboard', () => {
 
   it('shows one card per project and the add card', async () => {
     answerWith({
-      lastCheckAt: '2026-11-19T12:59:48Z',
       projects: [pack(), project('Portfolio', [component('Site', 'UP')])],
     })
 
@@ -82,9 +81,8 @@ describe('Dashboard', () => {
     expect(screen.getByRole('button', { name: /add project/i })).toBeInTheDocument()
   })
 
-  it('shows the totals and the last check', async () => {
+  it('shows the totals, and no global "checked" line (each card has its own)', async () => {
     answerWith({
-      lastCheckAt: '2026-11-19T12:59:48Z',
       projects: [pack(), project('Portfolio', [component('Site', 'UP')])],
     })
 
@@ -94,11 +92,11 @@ describe('Dashboard', () => {
     expect(await within(summary).findByText('2 up')).toBeInTheDocument()
     expect(within(summary).getByText('1 down')).toBeInTheDocument()
     expect(within(summary).getByText('1 unmonitored')).toBeInTheDocument()
-    expect(within(summary).getByText(/checked 12 s ago/)).toBeInTheDocument()
+    expect(within(summary).queryByText(/checked|waiting/)).not.toBeInTheDocument()
   })
 
   it('shows who is signed in', async () => {
-    answerWith({ lastCheckAt: null, projects: [] })
+    answerWith({ projects: [] })
 
     renderDashboard()
 
@@ -106,7 +104,7 @@ describe('Dashboard', () => {
   })
 
   it('without projects shows only the add card, with an invitation', async () => {
-    answerWith({ lastCheckAt: null, projects: [] })
+    answerWith({ projects: [] })
 
     renderDashboard()
 
@@ -117,7 +115,7 @@ describe('Dashboard', () => {
 
   it('+ New project opens the modal, creates via POST and reloads the dashboard', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const fakeFetch = answerWith({ lastCheckAt: null, projects: [] })
+    const fakeFetch = answerWith({ projects: [] })
     renderDashboard()
 
     await user.click(await screen.findByRole('button', { name: '+ New project' }))
@@ -137,7 +135,7 @@ describe('Dashboard', () => {
 
   it('the Add project card also opens the modal', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    answerWith({ lastCheckAt: null, projects: [] })
+    answerWith({ projects: [] })
     renderDashboard()
 
     await user.click(await screen.findByRole('button', { name: /add project/i }))
@@ -148,7 +146,7 @@ describe('Dashboard', () => {
   it('Edit from the menu opens the modal filled in and saves via PUT', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const p = pack()
-    const fakeFetch = answerWith({ lastCheckAt: null, projects: [p] })
+    const fakeFetch = answerWith({ projects: [p] })
     renderDashboard()
 
     await user.click(await screen.findByRole('button', { name: 'Options for Pack' }))
@@ -163,7 +161,7 @@ describe('Dashboard', () => {
   it('Delete from the menu asks for confirmation and deletes via DELETE', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const p = pack()
-    const fakeFetch = answerWith({ lastCheckAt: null, projects: [p] })
+    const fakeFetch = answerWith({ projects: [p] })
     renderDashboard()
 
     await user.click(await screen.findByRole('button', { name: 'Options for Pack' }))
@@ -178,7 +176,7 @@ describe('Dashboard', () => {
   it('Notifications from the menu loads the channels, saves via PUT and tests via POST', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const p = pack()
-    const fakeFetch = answerWith({ lastCheckAt: null, projects: [p] })
+    const fakeFetch = answerWith({ projects: [p] })
     renderDashboard()
 
     await user.click(await screen.findByRole('button', { name: 'Options for Pack' }))
@@ -208,7 +206,7 @@ describe('Dashboard', () => {
   describe('language', () => {
     it('an account without a language saves the one the screen uses', async () => {
       await i18n.changeLanguage('pt-BR')
-      const fakeFetch = answerWith({ lastCheckAt: null, projects: [] }, { ...ME, locale: null })
+      const fakeFetch = answerWith({ projects: [] }, { ...ME, locale: null })
 
       renderDashboard()
 
@@ -219,7 +217,7 @@ describe('Dashboard', () => {
     it('a choice made before sign-in is saved to the account', async () => {
       remember('pt-BR', true)
       await i18n.changeLanguage('pt-BR')
-      const fakeFetch = answerWith({ lastCheckAt: null, projects: [] }, { ...ME, locale: 'en' })
+      const fakeFetch = answerWith({ projects: [] }, { ...ME, locale: 'en' })
 
       renderDashboard()
 
@@ -229,7 +227,7 @@ describe('Dashboard', () => {
     })
 
     it('without a choice in this browser, the screen follows the account', async () => {
-      const fakeFetch = answerWith({ lastCheckAt: null, projects: [] }, { ...ME, locale: 'pt-BR' })
+      const fakeFetch = answerWith({ projects: [] }, { ...ME, locale: 'pt-BR' })
 
       renderDashboard()
 
@@ -239,7 +237,7 @@ describe('Dashboard', () => {
 
     it('the PT | EN switch on the top bar changes the screen and saves to the account', async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-      const fakeFetch = answerWith({ lastCheckAt: null, projects: [] })
+      const fakeFetch = answerWith({ projects: [] })
       renderDashboard()
       expect(await screen.findByText('Your projects')).toBeInTheDocument()
 

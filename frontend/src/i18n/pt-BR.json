@@ -33,8 +33,6 @@
   },
   "dashboard": {
     "eyebrow": "Painel",
-    "checked": "verificado {{time}}",
-    "waitingFirst": "aguardando a primeira verificação",
     "title": "Seus projetos",
     "newProject": "+ Novo projeto",
     "summary": "Resumo do painel",
@@ -68,12 +66,14 @@
   "card": {
     "components_one": "{{count}} parte",
     "components_other": "{{count}} partes",
-    "checked": "verificado {{time}}",
-    "waiting": "aguardando verificação",
+    "waiting": "aguardando a primeira checagem",
     "options": "Opções de {{name}}",
     "edit": "Editar",
     "notifications": "Notificações",
-    "delete": "Excluir"
+    "delete": "Excluir",
+    "lastCheck": "última checagem {{time}}",
+    "next": "próxima em {{time}}",
+    "nothingToCheck": "nada para checar"
   },
   "node": {
     "unmonitored": "sem verificação",
@@ -110,7 +110,7 @@
     "moveDown": "Mover parte {{n}} para baixo",
     "remove": "Remover parte {{n}}",
     "add": "+ Parte",
-    "hint": "Cada parte com endereço é verificada a cada minuto. Sem endereço, ela aparece no mapa sem status. Até {{max}} partes.",
+    "hint": "Cada parte com endereço é checada no horário do projeto. Sem endereço, ela aparece no mapa sem status. Até {{max}} partes.",
     "create": "Criar projeto"
   },
   "confirmDelete": {
@@ -121,7 +121,7 @@
   },
   "notifications": {
     "title": "Notificações de {{name}}",
-    "description": "Quando uma parte cair (2 falhas seguidas) e quando ela voltar, o Ward avisa por aqui.",
+    "description": "Para onde vai o relatório do projeto, e quando.",
     "email": "E-mail",
     "emailHint": "Vazio = o e-mail da sua conta.",
     "emailTarget": "E-mail de destino",
@@ -138,5 +138,29 @@
     "sending": "Enviando…",
     "sent": "enviado ✓",
     "loadError": "Não foi possível carregar os canais: {{message}}"
+  },
+  "schedule": {
+    "legend": "Checagem",
+    "every": "A cada",
+    "interval": "Intervalo",
+    "intervals": {
+      "15": "15 min",
+      "30": "30 min",
+      "60": "1 hora",
+      "120": "2 horas",
+      "360": "6 horas",
+      "720": "12 horas"
+    },
+    "daily": "Todo dia às",
+    "timeN": "Horário {{n}}",
+    "addTime": "+ horário",
+    "removeTime": "Remover {{time}}",
+    "hint": "Horários no seu fuso ({{zone}}). Uma checagem que falha é repetida na hora: 2 falhas seguidas = fora do ar."
+  },
+  "report": {
+    "legend": "Relatório",
+    "changes": "Só quando algo ficar fora do ar ou voltar ao ar",
+    "always": "A cada checagem no horário",
+    "hint": "O relatório lista todas as partes do projeto e vai para os canais abaixo."
   }
 }

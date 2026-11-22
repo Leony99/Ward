@@ -7,7 +7,6 @@ import { ConfirmDelete } from '../components/ConfirmDelete'
 import { ProjectCard } from '../components/ProjectCard'
 import { ProjectModal } from '../components/ProjectModal'
 import { ProjectNotifications } from '../components/ProjectNotifications'
-import { relativeTime } from '../components/status'
 import { StatusMark } from '../components/StatusMark'
 import { TopBar } from '../components/TopBar'
 import { Totals } from '../components/Totals'
@@ -43,9 +42,6 @@ export function Dashboard() {
           <div>
             <p className="eyebrow">
               <span>{t('dashboard.eyebrow')}</span>
-              {dashboard.data?.lastCheckAt
-                ? t('dashboard.checked', { time: relativeTime(dashboard.data.lastCheckAt, now, t) })
-                : t('dashboard.waitingFirst')}
             </p>
             <h1 className="mt-3.5 text-[clamp(30px,4vw,46px)] leading-none">{t('dashboard.title')}</h1>
             {dashboard.data && <Totals projects={projects} />}

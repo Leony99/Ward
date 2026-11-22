@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import type { Channel, ChannelRequest, ChannelType } from '../api/types'
+import type { Channel, ChannelRequest, ChannelType, ReportMode } from '../api/types'
 import i18n from '../i18n'
 import { pack } from '../test/data'
 import { NotificationsModal } from './NotificationsModal'
@@ -24,9 +24,19 @@ const on: Channel[] = [
 function renderModal(channels: Channel[], extra: { onTest?: (t: ChannelType) => Promise<void> } = {}) {
   const onSave = vi.fn<(requests: ChannelRequest[]) => Promise<void>>().mockResolvedValue()
   const onTest = extra.onTest ?? vi.fn<(t: ChannelType) => Promise<void>>().mockResolvedValue()
+  const onSaveReportMode = vi.fn<(mode: ReportMode) => Promise<void>>().mockResolvedValue()
   const onClose = vi.fn()
-  render(<NotificationsModal project={pack()} channels={channels} onSave={onSave} onTest={onTest} onClose={onClose} />)
-  return { onSave, onTest, onClose }
+  render(
+    <NotificationsModal
+      project={pack()}
+      channels={channels}
+      onSave={onSave}
+      onTest={onTest}
+      onSaveReportMode={onSaveReportMode}
+      onClose={onClose}
+    />,
+  )
+  return { onSave, onTest, onSaveReportMode, onClose }
 }
 
 const requestFor = (requests: ChannelRequest[], type: ChannelType) => requests.find((r) => r.type === type)!
@@ -119,7 +129,16 @@ describe('NotificationsModal', () => {
     const user = userEvent.setup()
     const onSave = vi.fn().mockRejectedValue(new ApiError(400, 'Use a Discord webhook URL (https://discord.com/api/webhooks/...).'))
     const onClose = vi.fn()
-    render(<NotificationsModal project={pack()} channels={off} onSave={onSave} onTest={vi.fn()} onClose={onClose} />)
+    render(
+      <NotificationsModal
+        project={pack()}
+        channels={off}
+        onSave={onSave}
+        onTest={vi.fn()}
+        onSaveReportMode={vi.fn()}
+        onClose={onClose}
+      />,
+    )
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -135,5 +154,40 @@ describe('NotificationsModal', () => {
     expect(screen.getByLabelText('E-mail de destino')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar teste por Discord' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument()
+  })
+
+  it('shows the two report choices, starting on the saved one', () => {
+    renderModal(off)
+
+    expect(screen.getByRole('radio', { name: 'Only when something goes down or comes back up' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'After every scheduled check' })).not.toBeChecked()
+  })
+
+  it('saves the report mode only when it changed', async () => {
+    const user = userEvent.setup()
+    const { onSaveReportMode, onSave } = renderModal(off)
+
+    await user.click(screen.getByRole('radio', { name: 'After every scheduled check' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSaveReportMode).toHaveBeenCalledWith('ALWAYS')
+    expect(onSave).toHaveBeenCalled()
+  })
+
+  it('an unchanged report mode is not sent', async () => {
+    const user = userEvent.setup()
+    const { onSaveReportMode } = renderModal(off)
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSaveReportMode).not.toHaveBeenCalled()
+  })
+
+  it('the report choice in Portuguese', async () => {
+    await i18n.changeLanguage('pt-BR')
+    renderModal(off)
+
+    expect(screen.getByRole('radio', { name: 'Só quando algo ficar fora do ar ou voltar ao ar' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'A cada checagem no horário' })).toBeInTheDocument()
   })
 })

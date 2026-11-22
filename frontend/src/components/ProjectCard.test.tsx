@@ -63,7 +63,12 @@ describe('ProjectCard', () => {
   })
 
   it('a component down without a code shows the error', () => {
-    renderCard(project('X', [component('API', 'DOWN', { httpStatus: null, error: 'timed out' })]))
+    renderCard(
+      project('X', [component('API', 'DOWN', { httpStatus: null, error: 'timed out' })], null, {
+        lastCheckAt: '2026-11-19T12:59:48Z',
+        nextCheckAt: '2026-11-20T09:00:00Z',
+      }),
+    )
 
     expect(screen.getByText('timed out')).toBeInTheDocument()
   })
@@ -91,20 +96,38 @@ describe('ProjectCard', () => {
     expect(actions.onDelete).toHaveBeenCalledOnce()
   })
 
-  it('the footer shows how many components and the last check', () => {
-    renderCard()
+  it('the footer shows how many components, the last and the next check', () => {
+    // last 4 min ago; next at 11:00 in São Paulo (14:00Z)
+    renderCard({ ...pack(), lastCheckAt: '2026-11-19T12:56:00Z', nextCheckAt: '2026-11-19T14:00:00Z' })
 
     expect(screen.getByText('3 components')).toBeInTheDocument()
-    expect(screen.getByText('checked 12 s ago')).toBeInTheDocument()
+    expect(screen.getByText('last check 4 min ago · next at 11:00')).toBeInTheDocument()
+  })
+
+  it('before the first check it says so, with the next one', () => {
+    renderCard({ ...pack(), lastCheckAt: null, nextCheckAt: '2026-11-20T09:00:00Z' })
+
+    expect(screen.getByText('waiting for the first check · next at Nov 20, 06:00')).toBeInTheDocument()
+  })
+
+  it('nothing to check: no next check', () => {
+    renderCard(project('Docs', [component('Database', 'UNMONITORED')]))
+
+    expect(screen.getByText('nothing to check')).toBeInTheDocument()
   })
 
   it('in Portuguese, including the check reason', async () => {
     await i18n.changeLanguage('pt-BR')
-    renderCard(project('X', [component('API', 'DOWN', { httpStatus: null, error: 'timed out' })]))
+    renderCard(
+      project('X', [component('API', 'DOWN', { httpStatus: null, error: 'timed out' })], null, {
+        lastCheckAt: '2026-11-19T12:59:48Z',
+        nextCheckAt: '2026-11-20T09:00:00Z',
+      }),
+    )
 
     expect(screen.getByText('1 fora')).toBeInTheDocument()
     expect(screen.getByText('tempo esgotado')).toBeInTheDocument()
     expect(screen.getByText('1 parte')).toBeInTheDocument()
-    expect(screen.getByText('verificado há 12 s')).toBeInTheDocument()
+    expect(screen.getByText('última checagem há 12 s · próxima em 20 nov, 06:00')).toBeInTheDocument()
   })
 })

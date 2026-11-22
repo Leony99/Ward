@@ -16,6 +16,8 @@ function renderModal(props: Partial<Parameters<typeof ProjectModal>[0]> = {}) {
   return { onSave: (props.onSave as typeof onSave) ?? onSave, onClose }
 }
 
+const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
+
 describe('ProjectModal', () => {
   it('create sends the request with the components in screen order', async () => {
     const user = userEvent.setup()
@@ -38,6 +40,8 @@ describe('ProjectModal', () => {
         { id: null, name: 'Site', providerLabel: 'Cloudflare Workers', url: 'https://pack.com' },
         { id: null, name: 'Database', providerLabel: null, url: null },
       ],
+      // a new project: every hour, in the browser's time zone
+      schedule: { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [], timeZone: BROWSER_ZONE },
     })
     expect(onClose).toHaveBeenCalled()
   })
@@ -138,5 +142,34 @@ describe('ProjectModal', () => {
     expect(screen.getByLabelText('Nome da parte 1')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '+ Parte' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Criar projeto' })).toBeInTheDocument()
+  })
+
+  it('edit keeps the schedule and refreshes the time zone from the browser', async () => {
+    const user = userEvent.setup()
+    const project = {
+      ...pack(),
+      schedule: { type: 'DAILY' as const, intervalMinutes: null, dailyTimes: ['06:00', '18:00'], timeZone: 'Asia/Tokyo' },
+    }
+    const { onSave } = renderModal({ project })
+
+    expect(screen.getByRole('radio', { name: 'Every day at' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSave.mock.calls[0][0].schedule).toEqual({
+      type: 'DAILY',
+      intervalMinutes: null,
+      dailyTimes: ['06:00', '18:00'],
+      timeZone: BROWSER_ZONE,
+    })
+  })
+
+  it('choosing a daily time sends it', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderModal({ project: pack() })
+
+    await user.click(screen.getByRole('radio', { name: 'Every day at' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSave.mock.calls[0][0].schedule).toMatchObject({ type: 'DAILY', dailyTimes: ['06:00'] })
   })
 })

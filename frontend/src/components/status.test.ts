@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Component, ComponentStatus, Project } from '../api/types'
 import i18n from '../i18n'
-import { arrowStyle, checkErrorText, projectSummary, relativeTime, totals } from './status'
+import { arrowStyle, checkErrorText, nextCheckText, projectSummary, relativeTime, totals } from './status'
 
 const t = i18n.t.bind(i18n)
 
@@ -21,7 +21,16 @@ function component(status: ComponentStatus, url: string | null = 'https://x.com'
 }
 
 function project(...components: Component[]): Project {
-  return { id: crypto.randomUUID(), name: 'P', description: null, components }
+  return {
+    id: crypto.randomUUID(),
+    name: 'P',
+    description: null,
+    components,
+    schedule: { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [], timeZone: 'America/Sao_Paulo' },
+    reportMode: 'CHANGES',
+    lastCheckAt: null,
+    nextCheckAt: null,
+  }
 }
 
 describe('arrowStyle', () => {
@@ -113,5 +122,25 @@ describe('checkErrorText', () => {
     await i18n.changeLanguage('pt-BR')
 
     expect(checkErrorText('Connection reset by peer.', t)).toBe('Connection reset by peer.')
+  })
+})
+
+describe('nextCheckText', () => {
+  // 10:00 in São Paulo
+  const now = new Date('2026-11-19T13:00:00Z')
+  const zone = 'America/Sao_Paulo'
+
+  it('the same day shows only the time', () => {
+    expect(nextCheckText('2026-11-19T14:00:00Z', now, 'en', zone)).toBe('11:00')
+  })
+
+  it('another day shows the date too', () => {
+    expect(nextCheckText('2026-11-20T09:00:00Z', now, 'en', zone)).toBe('Nov 20, 06:00')
+    expect(nextCheckText('2026-11-20T09:00:00Z', now, 'pt-BR', zone)).toBe('20 nov, 06:00')
+  })
+
+  it('in the project zone, not in UTC', () => {
+    // 23:30 in São Paulo is still the 19th there
+    expect(nextCheckText('2026-11-20T02:30:00Z', now, 'en', zone)).toBe('23:30')
   })
 })
