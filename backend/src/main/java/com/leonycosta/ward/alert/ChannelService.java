@@ -11,10 +11,10 @@ import com.leonycosta.ward.project.ProjectRepository;
 import com.leonycosta.ward.user.User;
 import com.leonycosta.ward.user.UserRepository;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -44,16 +44,19 @@ public class ChannelService {
     private final UserRepository users;
     private final Encryptor encryptor;
     private final ObjectProvider<Notifier> notifiers;
-    private final Clock clock;
+    private final AlertText text;
+    private final String dashboardUrl;
 
     public ChannelService(AlertChannelRepository channels, ProjectRepository projects, UserRepository users,
-                          Encryptor encryptor, ObjectProvider<Notifier> notifiers, Clock clock) {
+                          Encryptor encryptor, ObjectProvider<Notifier> notifiers, AlertText text,
+                          @Value("${ward.dashboard-url}") String dashboardUrl) {
         this.channels = channels;
         this.projects = projects;
         this.users = users;
         this.encryptor = encryptor;
         this.notifiers = notifiers;
-        this.clock = clock;
+        this.text = text;
+        this.dashboardUrl = dashboardUrl;
     }
 
     @Transactional(readOnly = true)
@@ -113,9 +116,8 @@ public class ChannelService {
         if (channel == null || !channel.isActive() || !type.available()) {
             throw new RuleViolationException("error.channel.inactive");
         }
-        AlertMessage message = new AlertMessage(AlertType.TEST, project.getName(), null, null, null, null,
-                clock.instant(), null, ownerLocale(project.getOwnerId()));
-        notifier(type).send(target(channel, project.getOwnerId()), message);
+        Notice notice = text.test(project.getName(), ownerLocale(project.getOwnerId()), dashboardUrl);
+        notifier(type).send(target(channel, project.getOwnerId()), notice);
     }
 
     // The real (decrypted) target of a channel; e-mail without a target = the account e-mail

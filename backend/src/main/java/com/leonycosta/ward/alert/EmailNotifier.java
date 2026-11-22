@@ -19,19 +19,14 @@ public class EmailNotifier implements Notifier {
     private final RestClient resend;
     private final String apiKey;
     private final String sender;
-    private final String dashboardUrl;
-    private final AlertText text;
 
-    public EmailNotifier(RestClient.Builder builder, AlertText text,
+    public EmailNotifier(RestClient.Builder builder,
                          @Value("${ward.resend.url:https://api.resend.com}") String baseUrl,
                          @Value("${ward.resend.api-key}") String apiKey,
-                         @Value("${ward.resend.sender}") String sender,
-                         @Value("${ward.dashboard-url}") String dashboardUrl) {
+                         @Value("${ward.resend.sender}") String sender) {
         this.resend = builder.clone().baseUrl(baseUrl).requestFactory(HttpClients.withTimeout(HttpClients.TIMEOUT)).build();
         this.apiKey = apiKey;
         this.sender = sender;
-        this.dashboardUrl = dashboardUrl;
-        this.text = text;
     }
 
     @Override
@@ -40,15 +35,15 @@ public class EmailNotifier implements Notifier {
     }
 
     @Override
-    public void send(String target, AlertMessage message) {
+    public void send(String target, Notice notice) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new DeliveryFailedException("error.delivery.email-not-configured");
         }
         Map<String, Object> body = Map.of(
                 "from", sender,
                 "to", List.of(target),
-                "subject", "[Ward] " + text.title(message),
-                "text", String.join("\n", text.lines(message, dashboardUrl)));
+                "subject", "[Ward] " + notice.title(),
+                "text", String.join("\n", notice.lines()));
         try {
             resend.post().uri("/emails")
                     .header("Authorization", "Bearer " + apiKey)

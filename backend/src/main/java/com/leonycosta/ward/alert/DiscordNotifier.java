@@ -1,7 +1,6 @@
 package com.leonycosta.ward.alert;
 
 import com.leonycosta.ward.config.HttpClients;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -11,7 +10,7 @@ import org.springframework.web.client.RestClientResponseException;
 import java.util.List;
 import java.util.Map;
 
-// Discord: a POST to the channel's webhook with an "embed" (the message card) colored by the alert type.
+// Discord: a POST to the channel's webhook with an "embed" (the message card) colored by the tone (red: something down; mint: all up; cyan: test).
 // Error messages never include the webhook URL: whoever has the URL can post in the channel.
 @Component
 public class DiscordNotifier implements Notifier {
@@ -21,14 +20,9 @@ public class DiscordNotifier implements Notifier {
     private static final int CYAN = 0x62f0ff;
 
     private final RestClient discord;
-    private final AlertText text;
-    private final String dashboardUrl;
 
-    public DiscordNotifier(RestClient.Builder builder, AlertText text,
-                           @Value("${ward.dashboard-url}") String dashboardUrl) {
-        this.text = text;
+    public DiscordNotifier(RestClient.Builder builder) {
         this.discord = builder.clone().requestFactory(HttpClients.withTimeout(HttpClients.TIMEOUT)).build();
-        this.dashboardUrl = dashboardUrl;
     }
 
     @Override
@@ -37,15 +31,15 @@ public class DiscordNotifier implements Notifier {
     }
 
     @Override
-    public void send(String webhook, AlertMessage message) {
-        int color = switch (message.type()) {
-            case DOWN -> RED;
-            case RECOVERED -> MINT;
-            case TEST -> CYAN;
+    public void send(String webhook, Notice notice) {
+        int color = switch (notice.tone()) {
+            case BAD -> RED;
+            case GOOD -> MINT;
+            case INFO -> CYAN;
         };
         Map<String, Object> embed = Map.of(
-                "title", text.title(message),
-                "description", String.join("\n", text.lines(message, dashboardUrl)),
+                "title", notice.title(),
+                "description", String.join("\n", notice.lines()),
                 "color", color);
         try {
             discord.post().uri(webhook)
