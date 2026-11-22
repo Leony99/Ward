@@ -41,14 +41,20 @@
     {
       "name": "ward.check.scheduled",
       "type": "java.lang.Boolean",
-      "description": "Turns on the automatic check every minute inside Ward itself (local profile). In production Cloud Scheduler triggers it.",
+      "description": "Makes Ward tick itself every minute (local profile only). In production Cloud Scheduler calls POST /internal/check every 5 minutes.",
       "defaultValue": false
     },
     {
       "name": "ward.check.per-component-timeout",
       "type": "java.time.Duration",
-      "description": "Ceiling for each check inside the cycle (HttpChecker already stops at 10 s; this protects against a hung checker).",
+      "description": "Ceiling for each check inside a tick (HttpChecker already stops at 10 s; this protects against a hung checker).",
       "defaultValue": "20s"
+    },
+    {
+      "name": "ward.check.retry-delay",
+      "type": "java.time.Duration",
+      "description": "A failed check is tried once more after this delay, inside the same tick (2 failures in a row = down).",
+      "defaultValue": "5s"
     },
     {
       "name": "ward.internal-key",

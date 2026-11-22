@@ -1,7 +1,9 @@
 package com.leonycosta.ward.check;
 
 import com.leonycosta.ward.alert.AlertService;
-import com.leonycosta.ward.alert.AlertType;
+import com.leonycosta.ward.alert.Report;
+import com.leonycosta.ward.alert.ReportLine;
+import com.leonycosta.ward.alert.ReportPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,7 +13,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
@@ -21,36 +27,43 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-// A check cycle (called every minute by Cloud Scheduler, or by the @Scheduled job in the local profile):
+// A tick (POST /internal/check, called every 5 minutes by Cloud Scheduler, or every minute by @Scheduled in the
+// local profile):
 //
-//   1. takes the components with a url (MonitoredComponentCache, without hitting the database every minute);
-//   2. for a component not yet in memory (Ward just started), reads its last event from the database, to know whether
-//      an outage had already been alerted;
-//   3. checks all of them at the same time, each in a virtual thread (a slow component does not delay the others);
-//   4. applies the AlertRule, keeps the new state in memory, records ONLY the changes in the database and alerts the
-//      channels.
+//   1. takes the monitored projects (MonitoredComponentCache, without hitting the database on every tick) and picks
+//      the due ones (DueProjects): a slot between the previous tick and now, just saved, or warming up after a start;
+//   2. runs them all at the same time, each in a virtual thread; inside a project, every component is checked at the
+//      same time, and the ones that failed are checked once more after ward.check.retry-delay;
+//   3. applies the StatusRule, keeps the new state in memory and records ONLY the changes in the database;
+//   4. sends one report per project, if the ReportPolicy says so.
 //
-// If a cycle is still running when another one is requested, the second is ignored (returns false).
+// A component not yet in memory (Ward just started) first reads its last event from the database, to know whether
+// its outage was already reported. If a tick is still running when another one arrives, the second is ignored.
 @Service
 public class CheckService {
 
     private static final Logger log = LoggerFactory.getLogger(CheckService.class);
+    // the window of the first tick after a start, and the most a window looks back after a pause
+    static final Duration FIRST_WINDOW = Duration.ofMinutes(5);
+    static final Duration LONGEST_WINDOW = Duration.ofMinutes(15);
 
     private final MonitoredComponentCache cache;
     private final CurrentState state;
     private final Checker checker;
-    private final AlertRule rule;
+    private final StatusRule rule;
     private final StatusEventRepository events;
     private final AlertService alerts;
     private final Clock clock;
     private final AtomicBoolean running = new AtomicBoolean(false);
     // ceiling for each check: HttpChecker already stops at 10 s; this protects against a checker that hangs
     private final Duration perComponentTimeout;
+    private final Duration retryDelay;
+    private volatile Instant previousTick;
 
-    public CheckService(MonitoredComponentCache cache, CurrentState state, Checker checker, AlertRule rule,
+    public CheckService(MonitoredComponentCache cache, CurrentState state, Checker checker, StatusRule rule,
                         StatusEventRepository events, AlertService alerts, Clock clock,
-                        @Value("${ward.check.per-component-timeout:20s}") Duration perComponentTimeout) {
-        this.perComponentTimeout = perComponentTimeout;
+                        @Value("${ward.check.per-component-timeout:20s}") Duration perComponentTimeout,
+                        @Value("${ward.check.retry-delay:5s}") Duration retryDelay) {
         this.cache = cache;
         this.state = state;
         this.checker = checker;
@@ -58,70 +71,163 @@ public class CheckService {
         this.events = events;
         this.alerts = alerts;
         this.clock = clock;
+        this.perComponentTimeout = perComponentTimeout;
+        this.retryDelay = retryDelay;
     }
 
-    public boolean checkAll() {
+    // The number of projects that ran, or empty if another tick was still running
+    public OptionalInt tick() {
         if (!running.compareAndSet(false, true)) {
-            return false;
+            return OptionalInt.empty();
         }
         try {
+            Instant now = clock.instant();
             long generation = state.generation();
-            List<MonitoredComponent> components = cache.components();
-            List<CheckResult> results = checkInParallel(components);
+            // saved first: a project saved during the reload below is then still "saved" on the next tick
+            Set<UUID> saved = cache.takeSaved();
+            List<MonitoredProject> projects = cache.projects();
+            List<Run> runs = DueProjects.pick(projects, windowStart(now), now, saved, id -> state.of(id).isPresent());
+            previousTick = now;
 
-            List<StatusEvent> newEvents = new ArrayList<>();
-            List<Runnable> notifications = new ArrayList<>();
-            for (int i = 0; i < components.size(); i++) {
-                MonitoredComponent component = components.get(i);
-                // removed or with a new url during the cycle: this result is no longer valid
-                if (state.forgottenSince(component.componentId(), generation)) {
-                    continue;
-                }
-                CheckResult r = results.get(i);
-                ComponentState current = state.of(component.componentId()).orElse(null);
-                if (current == null) {
-                    try {
-                        current = load(component);
-                    } catch (RuntimeException e) {
-                        // without knowing whether the outage was already alerted, better not to decide anything now:
-                        // the component sits out this cycle and is loaded again in the next one (the others carry on)
-                        log.warn("Could not load the history of component {}: {}", component.componentId(), e.getMessage());
-                        continue;
-                    }
-                }
-                Decision d = rule.decide(current, r);
-                // check and save together: if the component was forgotten a moment ago, the decision is discarded
-                if (!state.saveUnlessForgotten(component.componentId(), d.next(), generation)) {
-                    continue;
-                }
-
-                d.record().ifPresent(status -> newEvents.add(new StatusEvent(component.componentId(), component.url(),
-                        status, status == ComponentStatus.DOWN ? d.next().downSince() : r.at(), r.httpStatus(), r.error(),
-                        r.latencyMs())));
-                d.alert().ifPresent(type -> notifications.add(() -> alerts.send(component, type, r.httpStatus(), r.error(),
-                        r.at(), type == AlertType.RECOVERED ? d.downFor() : null)));
-            }
-            record(newEvents);
-            // alerts go out even if recording failed: memory already marked the outage as alerted, so skipping the
-            // alert now would mean never alerting. An alert that fails does not stop the others.
-            notifications.forEach(CheckService::notifySafely);
-            state.markCheck(clock.instant());
+            runAll(runs, generation, now);
+            forgetRunsOfGoneProjects(projects);
             state.clearForgottenUpTo(generation);
-            return true;
+            return OptionalInt.of(runs.size());
         } finally {
             running.set(false);
         }
     }
 
-    private static void notifySafely(Runnable notification) {
-        try {
-            notification.run();
-        } catch (RuntimeException e) {
-            log.warn("An alert was not sent: {}", e.getMessage());
+    // (previous tick, now], at most LONGEST_WINDOW back; the first tick (or a clock that went back) looks 5 min back
+    private Instant windowStart(Instant now) {
+        Instant previous = previousTick;
+        if (previous == null || !previous.isBefore(now)) {
+            return now.minus(FIRST_WINDOW);
+        }
+        Instant longest = now.minus(LONGEST_WINDOW);
+        return previous.isBefore(longest) ? longest : previous;
+    }
+
+    private void runAll(List<Run> runs, long generation, Instant now) {
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<?>> futures = runs.stream()
+                    .<Future<?>>map(run -> executor.submit(() -> runSafely(run, generation, now)))
+                    .toList();
+            for (Future<?> future : futures) {
+                future.get();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Tick interrupted", e);
+        } catch (ExecutionException e) {
+            // runSafely already catches everything; this is only a safety net
+            log.warn("A project run failed unexpectedly: {}", e.getCause().toString());
         }
     }
 
-    // History is secondary: if the database is down, the cycle carries on (the status is still right in memory)
+    // One project that breaks does not stop the others
+    private void runSafely(Run run, long generation, Instant now) {
+        try {
+            runProject(run, generation, now);
+        } catch (RuntimeException e) {
+            log.warn("The run of project {} failed: {}", run.project().projectId(), e.toString());
+        }
+    }
+
+    private void runProject(Run run, long generation, Instant now) {
+        MonitoredProject project = run.project();
+        List<MonitoredComponent> components = project.components();
+        List<CheckResult> first = checkInParallel(components);
+
+        // the ones that failed get one more attempt, a little later, all at the same time
+        List<MonitoredComponent> failed = new ArrayList<>();
+        for (int i = 0; i < components.size(); i++) {
+            if (!first.get(i).up()) {
+                failed.add(components.get(i));
+            }
+        }
+        List<CheckResult> retries = failed.isEmpty() ? List.of() : retry(failed);
+
+        List<StatusEvent> newEvents = new ArrayList<>();
+        List<ReportLine> lines = new ArrayList<>();
+        int retryIndex = 0;
+        for (int i = 0; i < components.size(); i++) {
+            MonitoredComponent component = components.get(i);
+            CheckResult r1 = first.get(i);
+            CheckResult r2 = r1.up() ? null : retries.get(retryIndex++);
+            // removed or with a new url during the tick: this result is no longer valid
+            if (state.forgottenSince(component.componentId(), generation)) {
+                continue;
+            }
+            ComponentState current = state.of(component.componentId()).orElse(null);
+            if (current == null) {
+                try {
+                    current = load(component);
+                } catch (RuntimeException e) {
+                    // without knowing whether the outage was already reported, better not to decide anything now:
+                    // the component sits out this run and is loaded again in the next one (the others carry on)
+                    log.warn("Could not load the history of component {}: {}", component.componentId(), e.getMessage());
+                    continue;
+                }
+            }
+            Outcome outcome = rule.decide(current, r1, r2);
+            // check and save together: if the component was forgotten a moment ago, the decision is discarded
+            if (!state.saveUnlessForgotten(component.componentId(), outcome.next(), generation)) {
+                continue;
+            }
+            ComponentState next = outcome.next();
+            outcome.record().ifPresent(status -> newEvents.add(new StatusEvent(component.componentId(),
+                    component.url(), status, status == ComponentStatus.DOWN ? next.downSince() : next.checkedAt(),
+                    next.httpStatus(), next.error(), next.latencyMs())));
+            lines.add(new ReportLine(component.componentName(), component.url(), next.status(), next.httpStatus(),
+                    next.latencyMs(), next.error(), next.downSince(), outcome.change(), outcome.downFor()));
+        }
+        record(newEvents);
+        state.markRun(project.projectId(), now);
+        report(run, lines);
+    }
+
+    // The report goes out even if recording failed: memory already holds the new status, so skipping the report now
+    // would mean never sending it. A report that fails is only logged.
+    private void report(Run run, List<ReportLine> lines) {
+        MonitoredProject project = run.project();
+        if (lines.isEmpty()) {
+            return;
+        }
+        boolean changed = lines.stream().anyMatch(l -> l.change() != Change.NONE);
+        if (!ReportPolicy.shouldSend(project.reportMode(), run.reason(), changed)) {
+            return;
+        }
+        try {
+            Report report = new Report(project.name(), run.slot(), project.schedule().zone(),
+                    alerts.ownerLocale(project.ownerId()), lines);
+            alerts.sendReport(project.projectId(), project.ownerId(), report);
+        } catch (RuntimeException e) {
+            log.warn("The report of project {} was not sent: {}", project.projectId(), e.getMessage());
+        }
+    }
+
+    private List<CheckResult> retry(List<MonitoredComponent> failed) {
+        try {
+            Thread.sleep(retryDelay.toMillis());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return checkInParallel(failed);
+    }
+
+    // A deleted project (or one left without urls) leaves the "last check" memory
+    private void forgetRunsOfGoneProjects(List<MonitoredProject> projects) {
+        Set<UUID> watched = new HashSet<>();
+        projects.forEach(p -> watched.add(p.projectId()));
+        for (UUID id : state.projectsWithRuns()) {
+            if (!watched.contains(id)) {
+                state.forgetProject(id);
+            }
+        }
+    }
+
+    // History is secondary: if the database is down, the run carries on (the status is still right in memory)
     private void record(List<StatusEvent> newEvents) {
         if (newEvents.isEmpty()) {
             return;
@@ -134,11 +240,12 @@ public class CheckService {
     }
 
     // First time the component shows up since Ward started: the last event for the current url tells whether it was
-    // down (with the outage already alerted) and whether it already has history
+    // down (with the outage already reported)
     private ComponentState load(MonitoredComponent component) {
         return events.findFirstByComponentIdAndUrlOrderByOccurredAtDesc(component.componentId(), component.url())
-                .map(e -> ComponentState.initial(e.getStatus() == ComponentStatus.DOWN, e.getOccurredAt(), true))
-                .orElseGet(() -> ComponentState.initial(false, null, false));
+                .map(e -> ComponentState.initial(e.getStatus(),
+                        e.getStatus() == ComponentStatus.DOWN ? e.getOccurredAt() : null))
+                .orElseGet(() -> ComponentState.initial(null, null));
     }
 
     private List<CheckResult> checkInParallel(List<MonitoredComponent> components) {
@@ -154,7 +261,7 @@ public class CheckService {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Check cycle interrupted", e);
+            throw new IllegalStateException("Check interrupted", e);
         }
         return results;
     }
