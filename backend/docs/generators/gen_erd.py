@@ -1,6 +1,7 @@
 # Generates backend/docs/erd.svg: the database tables, their columns and relations.
 # Usage (from the project root): python backend/docs/generators/gen_erd.py
-# Written by hand from src/main/resources/db/migration/V1__init.sql: if a migration changes the database,
+# Written by hand from src/main/resources/db/migration (V1__init.sql, V2__check_schedules.sql): if a migration
+# changes the database,
 # update the tables below and run again.
 import sys
 from pathlib import Path
@@ -20,8 +21,10 @@ TABLES = {
         ("external_id", "VARCHAR(100)", "UK")]),
     "project": (540, 170, MINT, "a monitored project (e.g. Pack)", [
         ("id", "UUID", "PK"), ("owner_id", "UUID", "FK"), ("name", "VARCHAR(60)", ""),
-        ("description", "VARCHAR(160)", ""), ("created_at", "TIMESTAMPTZ", ""), ("updated_at", "TIMESTAMPTZ", "")]),
-    "alert_channel": (540, 490, YELLOW, "where the project sends alerts", [
+        ("description", "VARCHAR(160)", ""), ("created_at", "TIMESTAMPTZ", ""), ("updated_at", "TIMESTAMPTZ", ""),
+        ("schedule_type", "VARCHAR(20)", ""), ("interval_minutes", "INT", ""), ("daily_times", "VARCHAR(40)", ""),
+        ("time_zone", "VARCHAR(60)", ""), ("report_mode", "VARCHAR(20)", "")]),
+    "alert_channel": (540, 490, YELLOW, "where the project's report goes", [
         ("id", "UUID", "PK"), ("project_id", "UUID", "FK"), ("type", "VARCHAR(20)", "UK"),
         ("active", "BOOLEAN", ""), ("encrypted_target", "BYTEA", "")]),
     "component": (1040, 170, MINT, "a box on the map", [
@@ -65,9 +68,9 @@ def height(table):
 W, H = 1500, 1110
 s = Svg(W)
 s.text(40, 52, "Ward: database tables (ERD)", 24, TITLE, "700")
-s.text(40, 80, "PostgreSQL 18, created by Flyway (V1__init.sql). Cascading deletes: deleting a project removes its components,", 13, MUTED)
-s.text(40, 100, "the history (status_event) and the channels; deleting a user removes their logins and projects.", 13, MUTED)
-s.text(40, 120, "users.locale: the screen and alert language chosen by the person (\"en\" or \"pt-BR\"); null = not chosen yet.", 13, MUTED)
+s.text(40, 80, "PostgreSQL 18, created by Flyway (V1__init.sql; V2 adds the project's schedule). Cascading deletes: deleting a project", 13, MUTED)
+s.text(40, 100, "removes its components, the history (status_event) and the channels; deleting a user removes their logins and projects.", 13, MUTED)
+s.text(40, 120, "users.locale: the screen and report language (\"en\", \"pt-BR\"; null = not chosen). project: INTERVAL every interval_minutes, or DAILY at daily_times.", 13, MUTED)
 x = 40
 for mark, desc in [("PK", "primary key"), ("FK", "foreign key (ON DELETE CASCADE)"), ("UK", "unique (alone or as a pair)")]:
     s.add(f'<rect x="{x}" y="138" width="28" height="18" rx="4" fill="{MARK_COLOR[mark]}" fill-opacity="0.18" stroke="{MARK_COLOR[mark]}"/>')

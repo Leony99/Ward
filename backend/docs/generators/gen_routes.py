@@ -18,18 +18,19 @@ GROUPS = [
         ("POST", "/api/logout", "auth/SecurityConfig (logout)", "Ends the session (204)", "yes", "spring_session"),
     ]),
     ("Projects and components", [
-        ("GET", "/api/projects", "project/ProjectController", "The dashboard: projects, components and current status", "yes", "project, component + memory"),
+        ("GET", "/api/projects", "project/ProjectController", "The dashboard: projects, status, last and next check", "yes", "project, component + memory"),
         ("POST", "/api/projects", "project/ProjectController", "Creates a project with its components (201)", "yes", "project, component"),
-        ("PUT", "/api/projects/{id}", "project/ProjectController", "Replaces name, description and components", "yes", "project, component"),
+        ("PUT", "/api/projects/{id}", "project/ProjectController", "Replaces name, description, components, schedule", "yes", "project, component"),
+        ("PUT", "/api/projects/{id}/report-mode", "project/ProjectController", "When the report goes out (CHANGES or ALWAYS)", "yes", "project"),
         ("DELETE", "/api/projects/{id}", "project/ProjectController", "Deletes everything of the project (204)", "yes", "project (cascade)"),
     ]),
-    ("Alert channels", [
+    ("Report channels", [
         ("GET", "/api/projects/{id}/channels", "alert/ChannelController", "The 3 channels, with the masked target", "yes", "alert_channel"),
         ("PUT", "/api/projects/{id}/channels", "alert/ChannelController", "Turns on, off and changes targets (encrypted)", "yes", "alert_channel"),
         ("POST", "/api/projects/{id}/channels/{type}/test", "alert/ChannelController", "Sends a test message (204, 400, 502)", "yes", "alert_channel → Resend/Discord"),
     ]),
     ("Checks and health", [
-        ("POST", "/internal/check", "check/CheckController", "One check cycle (Cloud Scheduler)", "key", "memory; status_event"),
+        ("POST", "/internal/check", "check/CheckController", "A tick: runs the due projects (Cloud Scheduler, 5 min)", "key", "memory; status_event"),
         ("GET", "/actuator/health/liveness", "(Spring Actuator)", "Ward is up (does not query the database)", "no", "—"),
     ]),
     ("Screens", [

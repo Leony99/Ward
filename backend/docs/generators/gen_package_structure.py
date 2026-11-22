@@ -25,19 +25,23 @@ PACKAGES = {
         ("UserRepository, ExternalLogin…", "queries"),
         ("MeController", "GET /api/me, PUT /api/me/locale"),
     ], ["auth", "config"]),
-    "project": (MINT, "projects and their components (boxes)", [
+    "project": (MINT, "projects, their components (boxes) and schedules", [
         ("Project, Component  @Entity", "the project and its boxes"),
-        ("ProjectService", "owner (404), 10 components, SSRF on save"),
-        ("ProjectController", "GET/POST/PUT/DELETE /api/projects"),
+        ("Schedule  record", "the times, aligned to the clock, in a zone"),
+        ("ScheduleType, ReportMode  enum", "INTERVAL/DAILY; CHANGES/ALWAYS"),
+        ("ProjectService", "owner (404), 10 components, SSRF, schedule"),
+        ("ProjectController", "/api/projects, …/{id}/report-mode"),
         ("Project/ComponentRepository", "queries; monitored list"),
-        ("ProjectChanged  record", "event: tells the check cycle"),
-        ("dto/", "ProjectRequest, ComponentRequest, …Response"),
+        ("ProjectChanged  record", "event: tells the ticks"),
+        ("dto/", "ProjectRequest, ScheduleRequest, …Response"),
     ], ["auth", "config", "check"]),
-    "check": (YELLOW, "the cycle every minute", [
-        ("CheckService", "the cycle: in parallel, records only changes"),
-        ("AlertRule, Decision", "2 failures = down; back = recovered"),
-        ("CurrentState, ComponentState", "status of each, in memory"),
-        ("MonitoredComponentCache", "what to check, in memory"),
+    "check": (YELLOW, "the tick (every 5 min, from Cloud Scheduler)", [
+        ("CheckService", "the tick: projects in parallel, 1 retry"),
+        ("DueProjects, Run", "who runs: scheduled, saved, warm-up"),
+        ("StatusRule, Outcome, Change", "2 failures = down; what changed"),
+        ("CurrentState, ComponentState", "status and last runs, in memory"),
+        ("MonitoredComponentCache", "monitored projects, in memory"),
+        ("MonitoredProject, …Component", "a project and its urls"),
         ("Checker, HttpChecker", "the GET (10 s, up to 3 redirects)"),
         ("SsrfGuard, DefaultSsrfGuard", "blocks internal addresses"),
         ("CheckResult, ComponentStatus", "what a check says"),
@@ -47,14 +51,17 @@ PACKAGES = {
         ("ScheduledCheck, CheckConfig", "every minute (local); beans"),
         ("BlockedAddressException", "internal address"),
     ], ["alert", "project"]),
-    "alert": ("#ff7b72", "channels and sending the alerts", [
+    "alert": ("#ff7b72", "channels and sending the reports", [
         ("AlertChannel  @Entity, …Repository", "encrypted target"),
         ("ChannelService, ChannelController", "…/{id}/channels"),
-        ("AlertService", "sends through every active channel"),
+        ("AlertService", "sends a report through every channel"),
+        ("Report, ReportLine  record", "how a project's run went"),
+        ("ReportPolicy, RunReason", "whether the report goes out"),
+        ("AlertText", "the text, in the owner's language"),
+        ("Notice  record", "title + lines + tone, for any channel"),
         ("Notifier", "interface: one per channel type"),
         ("EmailNotifier, DiscordNotifier", "Resend; webhook with embed"),
-        ("AlertText, AlertMessage", "the text, in the owner's language"),
-        ("ChannelType, AlertType  enum", "channel; DOWN/RECOVERED/TEST"),
+        ("ChannelType  enum", "EMAIL, DISCORD, WHATSAPP"),
         ("DeliveryFailedException", "the channel refused (502)"),
         ("dto/", "ChannelRequest, ChannelResponse"),
     ], ["auth", "config", "crypto", "project", "user", "check"]),
@@ -75,7 +82,7 @@ PACKAGES = {
 
 # positions: 3 columns
 POS = {"auth": (40, 170), "user": (40, 380), "crypto": (40, 570), "config": (40, 690),
-       "project": (540, 170), "alert": (540, 400),
+       "project": (540, 170), "alert": (540, 450),
        "check": (1040, 170)}
 WIDTH, LH, HEAD = 460, 20, 46
 

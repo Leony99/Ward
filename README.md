@@ -1,12 +1,12 @@
 # Ward
 
-Ward watches applications. You sign in with GitHub or Google, see your projects as cards and, inside each card, the components of the architecture (e.g. Cloudflare → Cloud Run → Neon), linked by arrows, each with its status. When a component goes down, Ward alerts through the channels chosen for that project (e-mail, Discord; WhatsApp soon).
+Ward watches applications. You sign in with GitHub or Google, see your projects as cards and, inside each card, the components of the architecture (e.g. Cloudflare → Cloud Run → Neon), linked by arrows, each with its status. Each project chooses when it is checked (every 15 min to 12 h, or at fixed times of day) and gets a report through its channels (e-mail, Discord; WhatsApp soon): only when something goes down or comes back up, or after every check.
 
 What sets it apart from tools like UptimeRobot is showing the **architecture**, not just "is it up?".
 
-The screens and the alerts speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
+The screens and the reports speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
 
-> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md).
+> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md).
 
 ## Contents
 
@@ -16,7 +16,8 @@ The screens and the alerts speak **English and Brazilian Portuguese**: the brows
 - [How to run](#how-to-run)
 - [Tests](#tests)
 - [Docker image](#docker-image)
-- [CI](#ci)
+- [CI/CD](#cicd)
+- [Production](#production)
 - [Documents](#documents)
 
 ## Stack
@@ -28,7 +29,7 @@ The screens and the alerts speak **English and Brazilian Portuguese**: the brows
 | Backend tests | JUnit, Mockito, MockMvc, Testcontainers, MockWebServer |
 | Frontend | React 19, Vite, TypeScript, TanStack Router and Query, Tailwind 4, Motion, react-i18next |
 | Frontend tests | Vitest, Testing Library |
-| Production | A single service on Google Cloud Run (`southamerica-east1`), with Cloud Scheduler triggering the check every minute |
+| Production | A single service on Google Cloud Run (`us-central1`), ticked every 5 min by Cloud Scheduler, Neon (`us-east-2`) → [google-cloud/README.md](google-cloud/README.md) |
 
 ## Structure
 
@@ -37,7 +38,8 @@ Ward/
 ├── README.md           this file
 ├── TOOLS.md            external tools (Docker Desktop, gcloud, Python for the diagrams)
 ├── Dockerfile          the single image: screens + API in one jar
-├── .github/workflows/  CI (tests, CodeQL, image and Trivy)
+├── .github/workflows/  CI/CD (tests, CodeQL, image and Trivy, deploy)
+├── google-cloud/       production: setup.sh (everything created on Google Cloud) → google-cloud/README.md
 ├── backend/            API, sign-in, checks and alerts (Spring Boot) → backend/README.md
 ├── frontend/           the screens: sign-in and dashboard (React + Vite) → frontend/README.md
 └── docs/               design, plan, visual sketch and the shared base of the diagram generators
@@ -103,7 +105,7 @@ The [Dockerfile](Dockerfile) has three stages:
 
 The copy into `static/` only happens inside the build: in the project, `frontend/` and `backend/` stay separate, and `backend/src/main/resources/static/` stays empty (it is in `.gitignore`). Development does not change: Vite on 5173, Spring on 8080.
 
-## CI
+## CI/CD
 
 [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml), on every push and pull request to `main`:
 
@@ -111,22 +113,36 @@ The copy into `static/` only happens inside the build: in the project, `frontend
 |---|---|
 | `backend` | `./mvnw test` (Testcontainers uses the Docker of GitHub's machine) |
 | `frontend` | `npm run typecheck`, `npm test` and `npm run build` |
-| `codeql` | Security analysis of the Java and the TypeScript (`security-extended`) |
+| `codeql` | Security analysis of the Java and the TypeScript (`security-extended`). Skipped while the repository is private: CodeQL on private repositories needs GitHub Advanced Security (paid) |
 | `docker` | Builds the image and runs Trivy (fails on critical and high vulnerabilities that already have a fix) |
+| `deploy` | Only on push to `main`, after the jobs above: pushes the image tagged with the commit and swaps it on Cloud Run. Signs in to Google Cloud without a stored key (Workload Identity Federation). Skipped until production exists |
 
-Third-party actions are pinned to the commit SHA. The Cloud Run deploy comes in the production stage.
+Third-party actions are pinned to the commit SHA.
+
+## Production
+
+```
+Browser ─────────────► Cloud Run: ward (screens + API) ──► Neon (PostgreSQL)
+Cloud Scheduler ──┘      us-central1, 1 instance            AWS us-east-2
+(POST /internal/check every 5 min)
+```
+
+A Google Cloud project of its own, apart from Pack's, so the watcher does not fall together with what it watches. A Cloud Scheduler job ticks Ward every 5 minutes (Cloud Run freezes the CPU between requests, so Ward cannot keep time by itself), and each tick runs the projects whose time has come. Costs: a budget of 1 with e-mail alerts. Everything created there is in [google-cloud/setup.sh](google-cloud/setup.sh); the why, the costs and the step by step are in [google-cloud/README.md](google-cloud/README.md).
 
 ## Documents
 
 | Document | Content |
 |---|---|
-| [Backend](backend/README.md) | API, sign-in, checks, alerts, languages, routes and database |
+| [Backend](backend/README.md) | API, sign-in, ticks, schedules, reports, languages, routes and database |
 | [Frontend](frontend/README.md) | Screens, how they talk to the API, languages and the look |
+| [Production](google-cloud/README.md) | Google Cloud and Neon: architecture, setup.sh steps, deploys and costs |
 | [External tools](TOOLS.md) | Docker Desktop, gcloud and Python (diagrams): what they are for, install, use and remove |
 | [MVP design](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) | What the MVP does and why (in Portuguese) |
 | [MVP plan](docs/superpowers/plans/2026-11-19-ward-mvp.md) | The implementation tasks (in Portuguese) |
 | [English and languages design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) | The move to English and the bilingual screens and alerts |
 | [English and languages plan](docs/superpowers/plans/2026-11-19-english-i18n.md) | Its tasks |
+| [Check schedules design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) | Per-project schedules, the retry and the reports |
+| [Check schedules plan](docs/superpowers/plans/2026-11-21-check-schedules.md) | Its tasks |
 | [Visual sketch](docs/sketch/ward-sketch.html) | The approved screens (open in the browser; drawn in Portuguese, before the languages) |
 
 **Diagrams** (generated by the scripts in `*/docs/generators`, from the code; to update them, see [TOOLS.md](TOOLS.md#python-only-for-the-diagrams)):
@@ -134,7 +150,9 @@ Third-party actions are pinned to the commit SHA. The Cloud Run deploy comes in 
 | Diagram | Backend | Frontend |
 |---|---|---|
 | Folder structure | [folder-structure.svg](backend/docs/folder-structure.svg) | [folder-structure.svg](frontend/docs/folder-structure.svg) |
-| Code flow | [flow.svg](backend/docs/flow.svg): one check cycle, from the Scheduler call to the Discord alert | [flow.svg](frontend/docs/flow.svg): creating a project, from the click to the card |
+| Code flow | [flow.svg](backend/docs/flow.svg): one tick, from the Scheduler call to the Discord report | [flow.svg](frontend/docs/flow.svg): creating a project, from the click to the card |
 | Routes | [routes.svg](backend/docs/routes.svg) | [routes.svg](frontend/docs/routes.svg) |
 | Database (ERD) | [erd.svg](backend/docs/erd.svg) | — |
 | Packages and classes | [package-structure.svg](backend/docs/package-structure.svg) | — |
+
+Production: [google-cloud/docs/production.svg](google-cloud/docs/production.svg), the pieces on Google Cloud and Neon and what goes between them.
