@@ -28,7 +28,8 @@ public class StatusLookup {
                 .orElseGet(() -> new Snapshot(ComponentStatus.CHECKING, null, null, null, null));
     }
 
-    public Instant lastCheckAt() {
-        return state.lastCheckAt();
+    // When the project last ran since Ward started (null before its first run)
+    public Instant lastRun(UUID projectId) {
+        return state.lastRun(projectId).orElse(null);
     }
 }

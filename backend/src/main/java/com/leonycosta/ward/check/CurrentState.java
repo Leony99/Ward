@@ -6,12 +6,13 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-// The current status of each component, in memory. It lives here (and not in the database) so the check cycle does
-// not need to read or write the database every minute: that lets Ward's Neon sleep. That is why Ward's Cloud Run
+// The current status of each component, in memory. It lives here (and not in the database) so a tick does
+// not need to read or write the database every 5 minutes: that lets Ward's Neon sleep. That is why Ward's Cloud Run
 // runs with at most 1 instance (two would have different memories).
 //
 // After a restart, memory starts empty: CheckService reloads from the database only what it needs (the last event).
@@ -22,7 +23,8 @@ public class CurrentState {
     // every "forget" gets an increasing number; a cycle that started before it discards those components' results
     private final AtomicLong generation = new AtomicLong();
     private final Map<UUID, Long> forgotten = new ConcurrentHashMap<>();
-    private volatile Instant lastCheckAt;
+    // when each project last ran (shown on its card as "last check")
+    private final Map<UUID, Instant> lastRuns = new ConcurrentHashMap<>();
 
     public Optional<ComponentState> of(UUID componentId) {
         return Optional.ofNullable(states.get(componentId));
@@ -68,11 +70,20 @@ public class CurrentState {
         return forgotten.size();
     }
 
-    public Instant lastCheckAt() {
-        return lastCheckAt;
+    public void markRun(UUID projectId, Instant at) {
+        lastRuns.put(projectId, at);
     }
 
-    void markCheck(Instant at) {
-        this.lastCheckAt = at;
+    public Optional<Instant> lastRun(UUID projectId) {
+        return Optional.ofNullable(lastRuns.get(projectId));
+    }
+
+    public Set<UUID> projectsWithRuns() {
+        return Set.copyOf(lastRuns.keySet());
+    }
+
+    // The project was deleted (or has nothing to check any more): its last run leaves memory
+    public void forgetProject(UUID projectId) {
+        lastRuns.remove(projectId);
     }
 }

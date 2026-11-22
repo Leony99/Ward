@@ -11,5 +11,6 @@ import java.util.List;
 public record ProjectRequest(
         @NotBlank(message = "{validation.project.name}") @Size(max = 60) String name,
         @Size(max = 160) String description,
-        @NotNull @Valid List<ComponentRequest> components) {
+        @NotNull List<@Valid ComponentRequest> components,
+        @NotNull @Valid ScheduleRequest schedule) {
 }
