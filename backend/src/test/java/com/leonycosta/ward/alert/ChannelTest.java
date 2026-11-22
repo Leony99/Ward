@@ -124,6 +124,16 @@ class ChannelTest extends IntegrationTest {
         save(user, project, List.of(channel("DISCORD", true, null))).expect(400);
     }
 
+    // each item of the list is validated (@NotNull type, @Size target), not only the list
+    @Test
+    void invalidItemOfTheListGives400() {
+        UUID user = newUser();
+        String project = newProject(user);
+
+        save(user, project, List.of(channel(null, true, "alerts@test.com"))).expect(400);
+        save(user, project, List.of(channel("EMAIL", true, "a".repeat(501) + "@test.com"))).expect(400);
+    }
+
     @Test
     void invalidEmailGives400() {
         UUID user = newUser();

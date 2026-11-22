@@ -35,7 +35,7 @@ public class ChannelController {
 
     @PutMapping
     public List<ChannelResponse> save(Authentication auth, @PathVariable UUID projectId,
-                                      @Valid @RequestBody List<@Valid ChannelRequest> channels) {
+                                      @RequestBody List<@Valid ChannelRequest> channels) {
         return service.save(CurrentUser.id(auth), projectId, channels);
     }
 
