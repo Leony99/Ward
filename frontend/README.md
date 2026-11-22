@@ -72,7 +72,7 @@ frontend/
     │   ├── client.ts         every API call (CSRF, Accept-Language, 401, errors)
     │   ├── types.ts          the API shapes (they mirror the backend DTOs)
     │   └── queries.ts        queries and actions (useDashboard every 30 s, useMe, useSaveLanguage, useSaveProject,
-    │                         useDeleteProject, useChannels, useSaveChannels, useTestChannel)
+    │                         useDeleteProject, useSaveReportMode, useChannels, useSaveChannels, useTestChannel)
     ├── i18n/
     │   ├── en.json, pt-BR.json   every screen text
     │   ├── index.ts          starts i18next; chooseLanguage, adoptLanguage
@@ -86,12 +86,13 @@ frontend/
     │   ├── Totals.tsx        "4 up · 1 down · 1 unmonitored"
     │   ├── TopBar.tsx        logo, PT | EN, user and "Sign out"
     │   ├── LanguageSwitch.tsx  the PT | EN switch
-    │   ├── status.ts         pure rules: arrow style, card summary, totals, "12 s ago", check reasons
+    │   ├── status.ts         pure rules: arrow style, card summary, totals, "12 s ago", next check, check reasons
     │   ├── useNow.ts         the current time every second (so the "12 s ago" moves)
     │   ├── Modal.tsx         base of the modals (Esc, click outside, trapped focus, animation)
-    │   ├── ProjectModal.tsx  create and edit: name, description and components (↑ ↓ ×, up to 10)
+    │   ├── ProjectModal.tsx  create and edit: name, description, components (↑ ↓ ×, up to 10) and the schedule
     │   ├── ConfirmDelete.tsx deletes only after typing the project name
-    │   ├── NotificationsModal.tsx  e-mail, Discord and WhatsApp (soon), with "Send test"
+    │   ├── NotificationsModal.tsx  the report choice; e-mail, Discord and WhatsApp (soon), with "Send test"
+    │   ├── ScheduleField.tsx the "Check" section of the project modal: every N minutes or fixed times
     │   ├── ProjectNotifications.tsx  fetches the channels from the API and opens the modal
     │   ├── Brand.tsx, Background.tsx
     ├── pages/                SignIn, Dashboard
@@ -120,7 +121,7 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
 | PT \| EN switch (sign-in screen and top bar) | The person's choice, right away. Kept in `localStorage` (`ward.language`), so it survives the trip to GitHub or Google |
 | After sign-in (`useAccountLanguage`) | A choice made in this browser and not yet saved → saved to the account (`PUT /api/me/locale`). Account without a language → saves the screen's. Otherwise the account wins (e.g. chosen on another device) and the screen switches to it |
 
-- The account language is also the one Ward uses to write the alerts (e-mail and Discord).
+- The account language is also the one Ward uses to write the reports (e-mail and Discord).
 - `<html lang>` follows the language (screen readers and spell check use it).
 - The checker's reasons (`timed out`, `host not found`…) arrive in English and are translated by the `checkError.*` keys; an unknown reason shows as it is.
 - Adding a language: a new JSON file here (registered in `src/i18n/index.ts`) and a new `messages_<language>.properties` in the backend.
@@ -128,7 +129,7 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
 ## The dashboard
 
 - One card per project, plus the "Add project" card. Without projects, an invitation shows.
-- **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `unmonitored`). With a component down, the border turns red.
+- **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `unmonitored`). With a component down, the border turns red. The footer shows the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without any address. The next time is in the project's time zone.
 - **Components:** stacked in order, each with the status diamond:
 
   | Status | Diamond | On the right |
@@ -139,11 +140,14 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
   | `CHECKING` | cyan outline | "checking…" |
 
 - **Arrows:** a cyan pulse running down when both components are up; dashed red when the one below is down; grey otherwise.
-- **Refresh:** the data comes again every 30 s, and the "12 s ago" moves every second without calling the API.
+- **Refresh:** the data comes again every 30 s, and the "12 s ago" moves every second without calling the API. There is no global "checked" line at the top: each project runs on its own schedule.
 - **Create and edit** ("+ New project", the "Add project" card or "Edit" in the ⋯ menu): name, description and the components, each with a name, a provider (free text, with suggestions) and an address. The ↑ ↓ buttons change the order, × removes; up to 10 components. Components that already existed keep their id. A backend error (e.g. blocked address) shows in the modal, which stays open.
+- **Check** (in the same modal, `ScheduleField`): `Every [1 hour ▾]` (15 min, 30 min, 1, 2, 6 or 12 hours) or `Every day at [06:00] [+ time]` (1 to 6 times, 5-minute steps, × removes one). Switching keeps what was filled in the other option. The time zone is the browser's, sent on every save. A new project: every hour.
 - **Delete** ("Delete" in the ⋯ menu): asks to type the project name before enabling the button.
 - After saving or deleting, the dashboard is fetched again.
-- **Notifications** ("Notifications" in the ⋯ menu): one switch per channel.
+- **Notifications** ("Notifications" in the ⋯ menu):
+  - **Report:** "Only when something goes down or comes back up" or "After every scheduled check"; saved (`PUT /api/projects/{id}/report-mode`) only when it changed.
+  - One switch per channel:
   - **E-mail:** starts with the current target (the account's, if none was chosen). Unchanged, the saved target is kept; empty goes back to the account e-mail.
   - **Discord:** the screen never receives the whole webhook, only its end as a hint (`saved: …/abc123`). Empty field = keep the saved one.
   - **WhatsApp:** shows off, with the "soon" badge.

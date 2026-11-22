@@ -7,7 +7,7 @@
 <text x="560" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT HOLDS</text>
 <rect x="30" y="117" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <text x="44" y="134" font-size="13" font-weight="700" fill="#62f0ff" text-anchor="start">▸ backend/</text>
-<text x="560" y="134" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">API, sign-in, checks and alerts (Java 21 + Spring Boot 4.1)</text>
+<text x="560" y="134" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">API, sign-in, checks and reports (Java 21 + Spring Boot 4.1)</text>
 <path d="M54 138 V155 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="70" y="160" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">pom.xml</text>
 <text x="560" y="160" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Maven dependencies and plugins</text>
@@ -42,14 +42,14 @@
 <rect x="30" y="377" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 372 V389 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="394" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ project/</text>
-<text x="560" y="394" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projects and components: CRUD, owner, 10-component limit, ProjectChanged event</text>
+<text x="560" y="394" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projects, components and schedules: CRUD, owner, 10-component limit, ProjectChanged</text>
 <path d="M80 398 V415 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="420" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ check/</text>
-<text x="560" y="420" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the cycle every minute: HTTP checker, SSRF guard, alert rule, in-memory state</text>
+<text x="560" y="420" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the tick: due projects, HTTP checker with retry, SSRF guard, status rule, memory</text>
 <rect x="30" y="429" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 424 V441 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="446" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ alert/</text>
-<text x="560" y="446" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">channels per project, alert text by language and the notifiers (Resend e-mail, Discord)</text>
+<text x="560" y="446" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">channels per project, the report (policy, text by language) and the notifiers</text>
 <path d="M80 450 V467 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="472" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ crypto/</text>
 <text x="560" y="472" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Encryptor (AES-GCM) for the alert targets</text>
@@ -66,18 +66,18 @@
 <text x="560" y="550" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">commented configuration; secrets come from .env or Cloud Run</text>
 <path d="M80 554 V571 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="576" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">application-local.properties</text>
-<text x="560" y="576" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">local profile: cookie without https and automatic check every minute</text>
+<text x="560" y="576" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">local profile: cookie without https and Ward ticking itself every minute</text>
 <rect x="30" y="585" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 580 V597 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="602" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">messages.properties</text>
-<text x="560" y="602" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">error and alert texts in English (the default)</text>
+<text x="560" y="602" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">error and report texts in English (the default)</text>
 <path d="M80 606 V623 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="628" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">messages_pt_BR.properties</text>
 <text x="560" y="628" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the same texts in Brazilian Portuguese</text>
 <rect x="30" y="637" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 632 V649 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="96" y="654" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">db/migration/V1__init.sql</text>
-<text x="560" y="654" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the tables (Flyway)</text>
+<text x="96" y="654" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ db/migration/</text>
+<text x="560" y="654" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">V1__init.sql (the tables), V2__check_schedules.sql (Flyway)</text>
 <path d="M80 658 V675 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="680" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">META-INF/additional-spring-…json</text>
 <text x="560" y="680" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">description of the ward.* properties for the editor</text>
