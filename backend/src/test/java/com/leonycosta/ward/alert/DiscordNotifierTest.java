@@ -1,8 +1,6 @@
 package com.leonycosta.ward.alert;
 
 import com.jayway.jsonpath.JsonPath;
-import com.leonycosta.ward.config.Languages;
-import com.leonycosta.ward.support.TestMessages;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
 import org.junit.jupiter.api.AfterEach;
@@ -10,19 +8,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Locale;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// Discord: a POST to the channel's webhook, with an "embed" (the message's colored card).
+// Discord: a POST to the channel's webhook, with an "embed" (the message's card) colored by the notice's tone.
 class DiscordNotifierTest {
 
     private MockWebServer discord;
-    private final DiscordNotifier notifier = new DiscordNotifier(RestClient.builder(),
-            new AlertText(TestMessages.messageSource()), "https://ward.test");
+    private final DiscordNotifier notifier = new DiscordNotifier(RestClient.builder());
 
     @BeforeEach
     void start() throws Exception {
@@ -39,50 +34,42 @@ class DiscordNotifierTest {
         return discord.url("/api/webhooks/123/abc").toString();
     }
 
-    @Test
-    void sendsARedEmbedOnOutage() throws Exception {
+    private static Notice notice(Notice.Tone tone) {
+        return new Notice("Pack — API went down · check of 06:00", List.of("✕ API · HTTP 503", "✓ Site · 200 · 180 ms"),
+                tone);
+    }
+
+    private int colorSentFor(Notice.Tone tone) throws Exception {
         discord.enqueue(new MockResponse.Builder().code(204).build());
-
-        notifier.send(webhook(), new AlertMessage(AlertType.DOWN, "Pack", "Pack API", "https://api.pack.com",
-                null, "timed out", Instant.parse("2026-11-19T13:05:00Z"), null, Locale.ENGLISH));
-
-        String body = discord.takeRequest().getBody().utf8();
-        assertThat(JsonPath.<Integer>read(body, "$.embeds[0].color")).isEqualTo(16739201);   // #ff6b81
-        assertThat(JsonPath.<String>read(body, "$.embeds[0].title")).isEqualTo("Pack API is down — Pack");
-        assertThat(JsonPath.<String>read(body, "$.embeds[0].description")).contains("timed out", "Nov 19, 10:05");
+        notifier.send(webhook(), notice(tone));
+        return JsonPath.read(discord.takeRequest().getBody().utf8(), "$.embeds[0].color");
     }
 
     @Test
-    void writesInTheOwnersLanguage() throws Exception {
+    void sendsTheTitleAndTheLines() throws Exception {
         discord.enqueue(new MockResponse.Builder().code(204).build());
 
-        notifier.send(webhook(), new AlertMessage(AlertType.DOWN, "Pack", "Pack API", "https://api.pack.com",
-                null, "timed out", Instant.parse("2026-11-19T13:05:00Z"), null, Languages.PT_BR));
+        notifier.send(webhook(), notice(Notice.Tone.BAD));
 
         String body = discord.takeRequest().getBody().utf8();
-        assertThat(JsonPath.<String>read(body, "$.embeds[0].title")).isEqualTo("Pack API caiu — Pack");
+        assertThat(JsonPath.<String>read(body, "$.username")).isEqualTo("Ward");
+        assertThat(JsonPath.<String>read(body, "$.embeds[0].title")).isEqualTo("Pack — API went down · check of 06:00");
         assertThat(JsonPath.<String>read(body, "$.embeds[0].description"))
-                .contains("Motivo: tempo esgotado", "Quando: 19/11 10:05", "Painel: https://ward.test");
+                .isEqualTo("✕ API · HTTP 503\n✓ Site · 200 · 180 ms");
     }
 
     @Test
-    void sendsAMintEmbedOnRecovery() throws Exception {
-        discord.enqueue(new MockResponse.Builder().code(204).build());
-
-        notifier.send(webhook(), new AlertMessage(AlertType.RECOVERED, "Pack", "Pack API", "https://api.pack.com",
-                200, null, Instant.parse("2026-11-19T13:12:00Z"), Duration.ofMinutes(7), Locale.ENGLISH));
-
-        String body = discord.takeRequest().getBody().utf8();
-        assertThat(JsonPath.<Integer>read(body, "$.embeds[0].color")).isEqualTo(10289096);   // #9cffc8
-        assertThat(JsonPath.<String>read(body, "$.embeds[0].description")).contains("7 min");
+    void colorFollowsTheTone() throws Exception {
+        assertThat(colorSentFor(Notice.Tone.BAD)).isEqualTo(0xff6b81);
+        assertThat(colorSentFor(Notice.Tone.GOOD)).isEqualTo(0x9cffc8);
+        assertThat(colorSentFor(Notice.Tone.INFO)).isEqualTo(0x62f0ff);
     }
 
     @Test
     void discordErrorThrowsDeliveryFailedWithoutExposingTheWebhook() {
         discord.enqueue(new MockResponse.Builder().code(404).body("{\"message\":\"Unknown Webhook\"}").build());
 
-        assertThatThrownBy(() -> notifier.send(webhook(), new AlertMessage(AlertType.TEST, "Pack", null, null,
-                null, null, Instant.now(), null, Locale.ENGLISH)))
+        assertThatThrownBy(() -> notifier.send(webhook(), notice(Notice.Tone.INFO)))
                 .isInstanceOf(DeliveryFailedException.class)
                 .hasMessageContaining("404")
                 .message().doesNotContain("/api/webhooks/123/abc");
