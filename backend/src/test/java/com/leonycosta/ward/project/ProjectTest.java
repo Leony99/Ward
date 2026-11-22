@@ -1,10 +1,13 @@
 package com.leonycosta.ward.project;
 
+import com.leonycosta.ward.auth.CurrentUser;
 import com.leonycosta.ward.support.ApiResponse;
 import com.leonycosta.ward.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 
 // Projects and their components: create, list, edit and delete, always only the user's own.
 // The test URLs use public IPs written directly, so the SSRF guard does not need to query DNS.
@@ -29,7 +33,32 @@ class ProjectTest extends IntegrationTest {
     }
 
     private static Map<String, Object> project(String name, List<Map<String, Object>> components) {
-        return body("name", name, "description", "Clothing store", "components", components);
+        return withSchedule(name, components, defaultSchedule());
+    }
+
+    private static Map<String, Object> withSchedule(String name, List<Map<String, Object>> components,
+                                                    Map<String, Object> schedule) {
+        return body("name", name, "description", "Clothing store", "components", components, "schedule", schedule);
+    }
+
+    private static Map<String, Object> daily(String... times) {
+        return body("type", "DAILY", "intervalMinutes", null, "dailyTimes", List.of(times),
+                "timeZone", "America/Sao_Paulo");
+    }
+
+    private static Map<String, Object> every(int minutes) {
+        return body("type", "INTERVAL", "intervalMinutes", minutes, "dailyTimes", null,
+                "timeZone", "America/Sao_Paulo");
+    }
+
+    // Sends the schedule and expects a 400 with the error text, in English and in Portuguese
+    private void rejects(Map<String, Object> schedule, String english, String portuguese) {
+        UUID user = newUser();
+        Map<String, Object> body = withSchedule("Pack", threeComponents(), schedule);
+
+        assertThat(post("/api/projects", body, asUser(user)).expect(400).str("$.detail")).isEqualTo(english);
+        assertThat(post("/api/projects", body, inPortuguese(asUser(user))).expect(400).str("$.detail"))
+                .isEqualTo(portuguese);
     }
 
     private ApiResponse create(UUID user, String name, List<Map<String, Object>> components) {
@@ -232,5 +261,89 @@ class ProjectTest extends IntegrationTest {
     @Test
     void withoutLoginGives401() {
         get("/api/projects", null).expect(401);
+    }
+
+    @Test
+    void createSavesTheSchedule() {
+        ApiResponse r = post("/api/projects", withSchedule("Pack", threeComponents(), daily("18:00", "06:00")),
+                asUser(newUser())).expect(201);
+
+        assertThat(r.str("$.schedule.type")).isEqualTo("DAILY");
+        assertThat(r.list("$.schedule.dailyTimes")).containsExactly("06:00", "18:00");
+        assertThat(r.str("$.schedule.timeZone")).isEqualTo("America/Sao_Paulo");
+        assertThat(r.str("$.reportMode")).isEqualTo("CHANGES");
+        assertThat(r.str("$.nextCheckAt")).isNotNull();
+        assertThat(r.str("$.lastCheckAt")).isNull();
+    }
+
+    @Test
+    void projectWithoutUrlsHasNoNextCheck() {
+        ApiResponse r = create(newUser(), "Nothing to check", List.of(component("Database", "Neon", null))).expect(201);
+
+        assertThat(r.str("$.nextCheckAt")).isNull();
+    }
+
+    @Test
+    void intervalOutsideTheListIs400() {
+        rejects(every(45), "Choose one of the intervals: 15 min, 30 min, 1 h, 2 h, 6 h or 12 h.",
+                "Escolha um dos intervalos: 15 min, 30 min, 1 h, 2 h, 6 h ou 12 h.");
+    }
+
+    @Test
+    void dailyTimesRules() {
+        String english = "Choose 1 to 6 different times, in steps of 5 minutes.";
+        String portuguese = "Escolha de 1 a 6 horários diferentes, de 5 em 5 minutos.";
+        rejects(daily(), english, portuguese);
+        rejects(daily("01:00", "02:00", "03:00", "04:00", "05:00", "06:00", "07:00"), english, portuguese);
+        rejects(daily("06:07"), english, portuguese);
+        rejects(daily("25:00"), english, portuguese);
+        rejects(daily("06:00", "06:00"), english, portuguese);
+    }
+
+    @Test
+    void unknownTimeZoneIs400() {
+        rejects(body("type", "INTERVAL", "intervalMinutes", 60, "dailyTimes", null, "timeZone", "Mars/Base"),
+                "Unknown time zone.", "Fuso horário desconhecido.");
+    }
+
+    @Test
+    void editChangesTheSchedule() {
+        UUID user = newUser();
+        String id = create(user, "Pack", threeComponents()).expect(201).str("$.id");
+
+        ApiResponse r = put("/api/projects/" + id, withSchedule("Pack", threeComponents(), every(15)), asUser(user))
+                .expect(200);
+
+        assertThat(r.str("$.schedule.type")).isEqualTo("INTERVAL");
+        assertThat(r.str("$.schedule.intervalMinutes")).isEqualTo("15");
+        assertThat(r.list("$.schedule.dailyTimes")).isEmpty();
+    }
+
+    @Test
+    void reportModeEndpoint() {
+        UUID owner = newUser();
+        String id = create(owner, "Pack", threeComponents()).expect(201).str("$.id");
+        String path = "/api/projects/" + id + "/report-mode";
+
+        ApiResponse r = put(path, body("reportMode", "ALWAYS"), asUser(owner)).expect(200);
+        assertThat(r.str("$.reportMode")).isEqualTo("ALWAYS");
+        assertThat(get("/api/projects", asUser(owner)).str("$.projects[0].reportMode")).isEqualTo("ALWAYS");
+
+        put(path, body("reportMode", "ALWAYS"), asUser(newUser())).expect(404);
+        put(path, body("reportMode", null), asUser(owner)).expect(400);
+        perform(MockMvcRequestBuilders.put(path).with(oauth2Login().attributes(a -> a.put(CurrentUser.ATTRIBUTE,
+                owner.toString()))).contentType(MediaType.APPLICATION_JSON).content("{\"reportMode\":\"CHANGES\"}"))
+                .expect(403);
+    }
+
+    @Test
+    void dashboardHasNoGlobalLastCheck() {
+        UUID user = newUser();
+        create(user, "Pack", threeComponents()).expect(201);
+
+        ApiResponse r = get("/api/projects", asUser(user)).expect(200);
+
+        Map<String, Object> root = r.read("$");
+        assertThat(root).containsOnlyKeys("projects");
     }
 }

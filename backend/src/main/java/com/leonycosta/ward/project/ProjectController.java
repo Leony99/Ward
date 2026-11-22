@@ -4,6 +4,7 @@ import com.leonycosta.ward.auth.CurrentUser;
 import com.leonycosta.ward.project.dto.DashboardResponse;
 import com.leonycosta.ward.project.dto.ProjectRequest;
 import com.leonycosta.ward.project.dto.ProjectResponse;
+import com.leonycosta.ward.project.dto.ReportModeRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -43,6 +44,12 @@ public class ProjectController {
     @PutMapping("/{id}")
     public ProjectResponse update(Authentication auth, @PathVariable UUID id, @Valid @RequestBody ProjectRequest request) {
         return service.update(CurrentUser.id(auth), id, request);
+    }
+
+    @PutMapping("/{id}/report-mode")
+    public ProjectResponse reportMode(Authentication auth, @PathVariable UUID id,
+                                      @Valid @RequestBody ReportModeRequest request) {
+        return service.setReportMode(CurrentUser.id(auth), id, request.reportMode());
     }
 
     @DeleteMapping("/{id}")

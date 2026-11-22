@@ -112,6 +112,11 @@ public abstract class IntegrationTest {
         return map;
     }
 
+    // The schedule every test project is created with: every 60 min, São Paulo time
+    protected static Map<String, Object> defaultSchedule() {
+        return body("type", "INTERVAL", "intervalMinutes", 60, "dailyTimes", null, "timeZone", "America/Sao_Paulo");
+    }
+
     // Short random text for unique names
     protected static String unique() {
         return UUID.randomUUID().toString().substring(0, 8);
