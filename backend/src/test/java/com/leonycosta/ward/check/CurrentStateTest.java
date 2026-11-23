@@ -43,7 +43,7 @@ class CurrentStateTest {
         // the person changes the component's address while the cycle was still checking the old one
         state.forget(List.of(component));
 
-        boolean saved = state.saveUnlessForgotten(component, ComponentState.initial(true, null, true), cycleStart);
+        boolean saved = state.saveUnlessForgotten(component, ComponentState.initial(ComponentStatus.DOWN, null), cycleStart);
 
         assertThat(saved).isFalse();
         assertThat(state.of(component)).isEmpty();
@@ -55,7 +55,7 @@ class CurrentStateTest {
         UUID component = UUID.randomUUID();
         long cycleStart = state.generation();
 
-        boolean saved = state.saveUnlessForgotten(component, ComponentState.initial(false, null, false), cycleStart);
+        boolean saved = state.saveUnlessForgotten(component, ComponentState.initial(null, null), cycleStart);
 
         assertThat(saved).isTrue();
         assertThat(state.of(component)).isPresent();
@@ -69,7 +69,7 @@ class CurrentStateTest {
             UUID component = UUID.randomUUID();
             long cycleStart = state.generation();
             Thread edit = Thread.ofVirtual().start(() -> state.forget(List.of(component)));
-            state.saveUnlessForgotten(component, ComponentState.initial(true, null, true), cycleStart);
+            state.saveUnlessForgotten(component, ComponentState.initial(ComponentStatus.DOWN, null), cycleStart);
             edit.join();
 
             // after both, the component was forgotten: no state of it may remain

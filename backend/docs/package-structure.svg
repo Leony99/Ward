@@ -37,75 +37,89 @@
 <text x="54" y="522" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">MeController</text>
 <text x="486" y="522" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">GET /api/me, PUT /api/me/locale</text>
 <text x="54" y="548" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config</text>
-<rect x="540" y="170" width="460" height="200" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
+<rect x="540" y="170" width="460" height="240" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
 <path d="M540 178 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#9cffc8" fill-opacity="0.14"/>
 <text x="554" y="190" font-size="15" font-weight="700" fill="#9cffc8" text-anchor="start">project/</text>
-<text x="554" y="206" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">projects and their components (boxes)</text>
+<text x="554" y="206" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">projects, their components (boxes) and schedules</text>
 <text x="554" y="232" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Project, Component  @Entity</text>
 <text x="986" y="232" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the project and its boxes</text>
-<text x="554" y="252" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectService</text>
-<text x="986" y="252" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">owner (404), 10 components, SSRF on save</text>
-<text x="554" y="272" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectController</text>
-<text x="986" y="272" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">GET/POST/PUT/DELETE /api/projects</text>
-<text x="554" y="292" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Project/ComponentRepository</text>
-<text x="986" y="292" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">queries; monitored list</text>
-<text x="554" y="312" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectChanged  record</text>
-<text x="986" y="312" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">event: tells the check cycle</text>
-<text x="554" y="332" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">dto/</text>
-<text x="986" y="332" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">ProjectRequest, ComponentRequest, …Response</text>
-<text x="554" y="358" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config, check</text>
-<rect x="1040" y="170" width="460" height="320" rx="8" fill="#161b22" stroke="#e3b341" stroke-opacity="0.7"/>
+<text x="554" y="252" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Schedule  record</text>
+<text x="986" y="252" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the times, aligned to the clock, in a zone</text>
+<text x="554" y="272" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ScheduleType, ReportMode  enum</text>
+<text x="986" y="272" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">INTERVAL/DAILY; CHANGES/ALWAYS</text>
+<text x="554" y="292" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectService</text>
+<text x="986" y="292" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">owner (404), 10 components, SSRF, schedule</text>
+<text x="554" y="312" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectController</text>
+<text x="986" y="312" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">/api/projects, …/{id}/report-mode</text>
+<text x="554" y="332" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Project/ComponentRepository</text>
+<text x="986" y="332" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">queries; monitored list</text>
+<text x="554" y="352" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProjectChanged  record</text>
+<text x="986" y="352" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">event: tells the ticks</text>
+<text x="554" y="372" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">dto/</text>
+<text x="986" y="372" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">ProjectRequest, ScheduleRequest, …Response</text>
+<text x="554" y="398" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config, check</text>
+<rect x="1040" y="170" width="460" height="360" rx="8" fill="#161b22" stroke="#e3b341" stroke-opacity="0.7"/>
 <path d="M1040 178 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#e3b341" fill-opacity="0.14"/>
 <text x="1054" y="190" font-size="15" font-weight="700" fill="#e3b341" text-anchor="start">check/</text>
-<text x="1054" y="206" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">the cycle every minute</text>
+<text x="1054" y="206" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">the tick (every 5 min, from Cloud Scheduler)</text>
 <text x="1054" y="232" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckService</text>
-<text x="1486" y="232" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the cycle: in parallel, records only changes</text>
-<text x="1054" y="252" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertRule, Decision</text>
-<text x="1486" y="252" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">2 failures = down; back = recovered</text>
-<text x="1054" y="272" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CurrentState, ComponentState</text>
-<text x="1486" y="272" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">status of each, in memory</text>
-<text x="1054" y="292" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">MonitoredComponentCache</text>
-<text x="1486" y="292" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">what to check, in memory</text>
-<text x="1054" y="312" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Checker, HttpChecker</text>
-<text x="1486" y="312" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the GET (10 s, up to 3 redirects)</text>
-<text x="1054" y="332" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">SsrfGuard, DefaultSsrfGuard</text>
-<text x="1486" y="332" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">blocks internal addresses</text>
-<text x="1054" y="352" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckResult, ComponentStatus</text>
-<text x="1486" y="352" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">what a check says</text>
-<text x="1054" y="372" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">StatusEvent, …Repository</text>
-<text x="1486" y="372" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">history: only the changes</text>
-<text x="1054" y="392" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">StatusLookup</text>
-<text x="1486" y="392" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the status the dashboard shows</text>
-<text x="1054" y="412" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckController</text>
-<text x="1486" y="412" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">POST /internal/check (key)</text>
-<text x="1054" y="432" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ScheduledCheck, CheckConfig</text>
-<text x="1486" y="432" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">every minute (local); beans</text>
-<text x="1054" y="452" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">BlockedAddressException</text>
-<text x="1486" y="452" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">internal address</text>
-<text x="1054" y="478" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: alert, project</text>
-<rect x="540" y="400" width="460" height="260" rx="8" fill="#161b22" stroke="#ff7b72" stroke-opacity="0.7"/>
-<path d="M540 408 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#ff7b72" fill-opacity="0.14"/>
-<text x="554" y="420" font-size="15" font-weight="700" fill="#ff7b72" text-anchor="start">alert/</text>
-<text x="554" y="436" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">channels and sending the alerts</text>
-<text x="554" y="462" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertChannel  @Entity, …Repository</text>
-<text x="986" y="462" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">encrypted target</text>
-<text x="554" y="482" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ChannelService, ChannelController</text>
-<text x="986" y="482" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">…/{id}/channels</text>
-<text x="554" y="502" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertService</text>
-<text x="986" y="502" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">sends through every active channel</text>
-<text x="554" y="522" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Notifier</text>
-<text x="986" y="522" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">interface: one per channel type</text>
-<text x="554" y="542" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">EmailNotifier, DiscordNotifier</text>
-<text x="986" y="542" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">Resend; webhook with embed</text>
-<text x="554" y="562" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertText, AlertMessage</text>
-<text x="986" y="562" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the text, in the owner's language</text>
-<text x="554" y="582" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ChannelType, AlertType  enum</text>
-<text x="986" y="582" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">channel; DOWN/RECOVERED/TEST</text>
-<text x="554" y="602" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">DeliveryFailedException</text>
-<text x="986" y="602" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the channel refused (502)</text>
-<text x="554" y="622" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">dto/</text>
-<text x="986" y="622" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">ChannelRequest, ChannelResponse</text>
-<text x="554" y="648" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config, crypto, project, user, check</text>
+<text x="1486" y="232" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the tick: projects in parallel, 1 retry</text>
+<text x="1054" y="252" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">DueProjects, Run</text>
+<text x="1486" y="252" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">who runs: scheduled, saved, warm-up</text>
+<text x="1054" y="272" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">StatusRule, Outcome, Change</text>
+<text x="1486" y="272" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">2 failures = down; what changed</text>
+<text x="1054" y="292" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CurrentState, ComponentState</text>
+<text x="1486" y="292" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">status and last runs, in memory</text>
+<text x="1054" y="312" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">MonitoredComponentCache</text>
+<text x="1486" y="312" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">monitored projects, in memory</text>
+<text x="1054" y="332" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">MonitoredProject, …Component</text>
+<text x="1486" y="332" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">a project and its urls</text>
+<text x="1054" y="352" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Checker, HttpChecker</text>
+<text x="1486" y="352" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the GET (10 s, up to 3 redirects)</text>
+<text x="1054" y="372" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">SsrfGuard, DefaultSsrfGuard</text>
+<text x="1486" y="372" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">blocks internal addresses</text>
+<text x="1054" y="392" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckResult, ComponentStatus</text>
+<text x="1486" y="392" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">what a check says</text>
+<text x="1054" y="412" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">StatusEvent, …Repository</text>
+<text x="1486" y="412" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">history: only the changes</text>
+<text x="1054" y="432" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">StatusLookup</text>
+<text x="1486" y="432" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the status the dashboard shows</text>
+<text x="1054" y="452" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">CheckController</text>
+<text x="1486" y="452" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">POST /internal/check (key)</text>
+<text x="1054" y="472" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ScheduledCheck, CheckConfig</text>
+<text x="1486" y="472" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">every minute (local); beans</text>
+<text x="1054" y="492" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">BlockedAddressException</text>
+<text x="1486" y="492" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">internal address</text>
+<text x="1054" y="518" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: alert, project</text>
+<rect x="540" y="450" width="460" height="320" rx="8" fill="#161b22" stroke="#ff7b72" stroke-opacity="0.7"/>
+<path d="M540 458 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#ff7b72" fill-opacity="0.14"/>
+<text x="554" y="470" font-size="15" font-weight="700" fill="#ff7b72" text-anchor="start">alert/</text>
+<text x="554" y="486" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">channels and sending the reports</text>
+<text x="554" y="512" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertChannel  @Entity, …Repository</text>
+<text x="986" y="512" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">encrypted target</text>
+<text x="554" y="532" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ChannelService, ChannelController</text>
+<text x="986" y="532" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">…/{id}/channels</text>
+<text x="554" y="552" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertService</text>
+<text x="986" y="552" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">sends a report through every channel</text>
+<text x="554" y="572" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Report, ReportLine  record</text>
+<text x="986" y="572" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">how a project's run went</text>
+<text x="554" y="592" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ReportPolicy, RunReason</text>
+<text x="986" y="592" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">whether the report goes out</text>
+<text x="554" y="612" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">AlertText</text>
+<text x="986" y="612" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the text, in the owner's language</text>
+<text x="554" y="632" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Notice  record</text>
+<text x="986" y="632" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">title + lines + tone, for any channel</text>
+<text x="554" y="652" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Notifier</text>
+<text x="986" y="652" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">interface: one per channel type</text>
+<text x="554" y="672" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">EmailNotifier, DiscordNotifier</text>
+<text x="986" y="672" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">Resend; webhook with embed</text>
+<text x="554" y="692" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ChannelType  enum</text>
+<text x="986" y="692" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">EMAIL, DISCORD, WHATSAPP</text>
+<text x="554" y="712" font-size="12" font-weight="700" fill="#f47067" text-anchor="start">DeliveryFailedException</text>
+<text x="986" y="712" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">the channel refused (502)</text>
+<text x="554" y="732" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">dto/</text>
+<text x="986" y="732" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">ChannelRequest, ChannelResponse</text>
+<text x="554" y="758" font-size="11" font-weight="400" fill="#62f0ff" text-anchor="start">uses: auth, config, crypto, project, user, check</text>
 <rect x="40" y="570" width="460" height="100" rx="8" fill="#161b22" stroke="#79c0ff" stroke-opacity="0.7"/>
 <path d="M40 578 a8 8 0 0 1 8 -8 h444 a8 8 0 0 1 8 8 v34 h-460 z" fill="#79c0ff" fill-opacity="0.14"/>
 <text x="54" y="590" font-size="15" font-weight="700" fill="#79c0ff" text-anchor="start">crypto/</text>

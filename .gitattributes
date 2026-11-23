@@ -1,0 +1,2 @@
+# Shell scripts keep LF line endings on every system: bash fails on CRLF (e.g. google-cloud/setup.sh on Windows)
+*.sh text eol=lf

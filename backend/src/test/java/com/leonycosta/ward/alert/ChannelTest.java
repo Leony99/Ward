@@ -22,7 +22,7 @@ class ChannelTest extends IntegrationTest {
     JdbcTemplate jdbc;
 
     private String newProject(UUID user) {
-        return post("/api/projects", body("name", "Pack", "description", null,
+        return post("/api/projects", body("schedule", defaultSchedule(), "name", "Pack", "description", null,
                 "components", List.of(body("name", "Site", "providerLabel", null, "url", null))), asUser(user))
                 .expect(201).str("$.id");
     }

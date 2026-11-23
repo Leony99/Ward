@@ -10,8 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Map;
+import java.util.OptionalInt;
 
-// POST /internal/check: Cloud Scheduler calls it every minute, with WARD_INTERNAL_KEY in the X-Ward-Key header.
+// POST /internal/check: a tick. Cloud Scheduler calls it every 5 minutes, with WARD_INTERNAL_KEY in the X-Ward-Key
+// header. Answers {"ran": true, "projects": n} (how many projects ran) or {"ran": false} (a tick was already running).
 // It is a robot call, without a session or CSRF: the key is the only protection.
 //
 // The comparison uses MessageDigest.isEqual, which takes the same time whether it matches or not: a plain equals()
@@ -31,12 +33,15 @@ public class CheckController {
     }
 
     @PostMapping("/internal/check")
-    public ResponseEntity<Map<String, Boolean>> check(
+    public ResponseEntity<Map<String, Object>> check(
             @RequestHeader(name = "X-Ward-Key", required = false) String received) {
         if (received == null || !MessageDigest.isEqual(key, received.getBytes(StandardCharsets.UTF_8))) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        // false = a cycle was already running, and this request was ignored
-        return ResponseEntity.ok(Map.of("ran", service.checkAll()));
+        OptionalInt projects = service.tick();
+        // empty = a tick was already running, and this request was ignored
+        return ResponseEntity.ok(projects.isPresent()
+                ? Map.of("ran", true, "projects", projects.getAsInt())
+                : Map.of("ran", false));
     }
 }

@@ -133,7 +133,7 @@
     box-shadow: 0 0 34px rgb(98 240 255 / 0.4);
   }
 
-  /* Small label above titles ("DASHBOARD  checked 12 s ago") */
+  /* Small label above titles ("DASHBOARD") */
   .eyebrow {
     display: flex;
     align-items: center;

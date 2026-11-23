@@ -7,7 +7,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// POST /internal/check: Cloud Scheduler calls it every minute, with the key in the X-Ward-Key header.
+// POST /internal/check: Cloud Scheduler calls it every 5 minutes (a tick), with the key in the X-Ward-Key header.
 // No login or CSRF (the caller is a robot), so the key is the only protection.
 class CheckControllerTest extends IntegrationTest {
 
@@ -31,6 +31,7 @@ class CheckControllerTest extends IntegrationTest {
                 .expect(200);
 
         assertThat(r.str("$.ran")).isEqualTo("true");
+        assertThat(r.integer("$.projects")).isGreaterThanOrEqualTo(0);
     }
 
     @Test

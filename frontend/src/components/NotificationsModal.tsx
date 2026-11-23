@@ -1,10 +1,12 @@
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Channel, ChannelRequest, ChannelType, Project } from '../api/types'
+import type { Channel, ChannelRequest, ChannelType, Project, ReportMode } from '../api/types'
 import { fieldStyle, Modal } from './Modal'
 
-// Where the project sends alerts when a component goes down or comes back.
+// Where the project's report goes (the channels) and when (the report mode).
 //
+//   - Report: only when a component goes down or comes back up (CHANGES), or after every scheduled check (ALWAYS).
+//     Saved through its own call, and only when it changed.
 //   - E-mail: starts with the current target (the account's, if none was chosen). Unchanged, the saved target
 //     is kept (null target in the request); empty goes back to the account e-mail.
 //   - Discord: the screen never receives the whole webhook (it is a secret), only its end, as a hint.
@@ -17,12 +19,13 @@ interface Props {
   channels: Channel[]
   onSave: (requests: ChannelRequest[]) => Promise<void>
   onTest: (type: ChannelType) => Promise<void>
+  onSaveReportMode: (mode: ReportMode) => Promise<void>
   onClose: () => void
 }
 
 type TestResult = { ok: true } | { ok: false; message: string } | 'sending'
 
-export function NotificationsModal({ project, channels, onSave, onTest, onClose }: Props) {
+export function NotificationsModal({ project, channels, onSave, onTest, onSaveReportMode, onClose }: Props) {
   const { t } = useTranslation()
   const saved = (type: ChannelType) => channels.find((c) => c.type === type)
   const initialEmail = saved('EMAIL')?.maskedTarget ?? ''
@@ -32,6 +35,7 @@ export function NotificationsModal({ project, channels, onSave, onTest, onClose 
     DISCORD: saved('DISCORD')?.active ?? false,
     WHATSAPP: false,
   })
+  const [reportMode, setReportMode] = useState<ReportMode>(project.reportMode)
   const [email, setEmail] = useState(initialEmail)
   const [webhook, setWebhook] = useState('')
   const [tests, setTests] = useState<Partial<Record<ChannelType, TestResult>>>({})
@@ -62,6 +66,7 @@ export function NotificationsModal({ project, channels, onSave, onTest, onClose 
         { type: 'DISCORD', active: active.DISCORD, target: webhook.trim() === '' ? null : webhook.trim() },
         { type: 'WHATSAPP', active: false, target: null },
       ])
+      if (reportMode !== project.reportMode) await onSaveReportMode(reportMode)
       onClose()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t('errors.couldNotSave'))
@@ -95,6 +100,23 @@ export function NotificationsModal({ project, channels, onSave, onTest, onClose 
       width="max-w-[560px]"
     >
       <form onSubmit={submit} className="mt-5 grid">
+        <fieldset className="m-0 grid gap-2.5 border-0 border-b border-line px-0 pt-0 pb-4">
+          <legend className="text-[11px] tracking-[0.14em] text-muted uppercase">{t('report.legend')}</legend>
+          {(['CHANGES', 'ALWAYS'] as const).map((mode) => (
+            <label key={mode} className="mt-1 inline-flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="report-mode"
+                className="size-3.5 accent-[var(--color-cyan)]"
+                checked={reportMode === mode}
+                onChange={() => setReportMode(mode)}
+              />
+              {mode === 'CHANGES' ? t('report.changes') : t('report.always')}
+            </label>
+          ))}
+          <p className="text-xs text-muted">{t('report.hint')}</p>
+        </fieldset>
+
         <ChannelRow
           name={t('notifications.email')}
           hint={t('notifications.emailHint')}

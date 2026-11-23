@@ -1,6 +1,6 @@
 # Ward: backend
 
-Ward's API, sign-in, component checks and alerts, in Java 21 + Spring Boot 4.1. In production, this same app also serves the screens (the `frontend/` SPA, built into the jar).
+Ward's API, sign-in, component checks and reports, in Java 21 + Spring Boot 4.1. In production, this same app also serves the screens (the `frontend/` SPA, built into the jar).
 
 ## Contents
 
@@ -13,7 +13,7 @@ Ward's API, sign-in, component checks and alerts, in Java 21 + Spring Boot 4.1. 
 - [Packages](#packages)
 - [Alert channels](#alert-channels)
 - [The screens inside Spring](#the-screens-inside-spring)
-- [Check cycle](#check-cycle)
+- [Ticks, schedules and reports](#ticks-schedules-and-reports)
 - [HTTP check](#http-check)
 - [Database](#database)
 - [Tests](#tests)
@@ -26,7 +26,7 @@ docker compose up -d db       # PostgreSQL on port 5433
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-The `local` profile turns off the session cookie's `secure` flag (localhost is http) and turns on the automatic check every minute (in production, Cloud Scheduler triggers it).
+The `local` profile turns off the session cookie's `secure` flag (localhost is http) and makes Ward tick itself every minute (`ScheduledCheck`). In production the Cloud Scheduler job `ward-check` ticks it every 5 minutes: see [google-cloud/README.md](../google-cloud/README.md#when-the-checks-run).
 
 ## Configuration (.env)
 
@@ -39,10 +39,10 @@ The `local` profile turns off the session cookie's `secure` flag (localhost is h
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google |
 | `WARD_ALLOWED_EMAILS` | Who may sign in (e-mails or `@domain.com`, comma-separated). Empty, nobody gets in |
 | `WARD_MASTER_KEY` | 32-byte AES key in Base64 that encrypts the alert targets (`openssl rand -base64 32`). Required |
-| `WARD_INTERNAL_KEY` | Key of the `X-Ward-Key` header that Cloud Scheduler sends on `POST /internal/check`. Required |
+| `WARD_INTERNAL_KEY` | Key of the `X-Ward-Key` header on `POST /internal/check` (sent by the Cloud Scheduler job). Required |
 | `RESEND_API_KEY` | E-mail delivery through Resend. Empty, e-mail is off |
 | `WARD_EMAIL_SENDER` | Sender of the e-mails (default `Ward <onboarding@resend.dev>`) |
-| `WARD_DASHBOARD_URL` | Dashboard link at the end of every alert |
+| `WARD_DASHBOARD_URL` | Dashboard link at the end of every report |
 
 ## Sign in with GitHub and Google
 
@@ -93,7 +93,7 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | Alerts (e-mail and Discord) | The one the project owner saved in `users.locale`; none saved = English |
 
 - **Errors carry a key, not a text:** `NotFoundException`, `RuleViolationException`, `DeliveryFailedException` and the 401 for a deleted account extend `LocalizedException` (HTTP status + message key + arguments). `ErrorHandler` turns the key into the text in the request language, e.g. `error.component.blocked-url` with the component name.
-- **Alert texts:** `AlertText` builds the title and the lines from the `alert.*` keys, with the date format of the language (`Nov 19, 10:05` or `19/11 10:05`, São Paulo time). The checker's reasons (`timed out`, `host not found`…) are stored in English and translated in the alert by the `check.error.*` keys.
+- **Report texts:** `AlertText` builds the title and the lines from the `report.*` and `alert.*` keys, with the date format of the language (`Nov 21, 05:00` or `21/11 05:00`) in the project's time zone. The checker's reasons (`timed out`, `host not found`…) are stored in English and translated in the report by the `check.error.*` keys.
 - **Saving the language:** `PUT /api/me/locale` with `{"locale": "en"}` or `{"locale": "pt-BR"}`; anything else is 400. The screen saves it after sign-in (the browser's language, or the one chosen on the PT | EN switch).
 - `spring.messages.fallback-to-system-locale=false`: a language without a file falls back to English, not to the server's language.
 
@@ -105,14 +105,15 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `GET /api/me` | yes | Who is signed in: `{id, email, name, avatarUrl, locale}` |
 | `PUT /api/me/locale` | yes | Saves the language: `{"locale": "en" \| "pt-BR"}` (200 with the same body as `GET /api/me`; 400 otherwise) |
 | `POST /api/logout` | yes | Ends the session (204) |
-| `GET /api/projects` | yes | The dashboard: `{lastCheckAt, projects: [{id, name, description, components: [...]}]}` |
+| `GET /api/projects` | yes | The dashboard: `{projects: [{id, name, description, components: [...], schedule, reportMode, lastCheckAt, nextCheckAt}]}` |
 | `POST /api/projects` | yes | Creates a project with its components (201) |
-| `PUT /api/projects/{id}` | yes | Replaces name, description and components (200) |
+| `PUT /api/projects/{id}` | yes | Replaces name, description, components and schedule (200) |
+| `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
 | `DELETE /api/projects/{id}` | yes | Deletes the project, its components, history and channels (204) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
 | `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
 | `POST /api/projects/{id}/channels/{EMAIL\|DISCORD}/test` | yes | Sends a test message (204; 400 if the channel is off; 502 if the channel refuses) |
-| `POST /internal/check` | key | One check cycle. Requires the `X-Ward-Key` header; without it, 401. Answers `{"ran": true}` (or `false` if another cycle was already running) |
+| `POST /internal/check` | key | A tick: runs the due projects. Requires the `X-Ward-Key` header; without it, 401. Answers `{"ran": true, "projects": n}` (or `{"ran": false}` if another tick was still running) |
 | `GET /actuator/health/liveness` | no | Ward is up (does not query the database) |
 
 Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Unauthorized"}`), not a redirect.
@@ -126,6 +127,9 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 | More than 10 components | 400 |
 | Invalid address or blocked by the SSRF guard | 400, naming the component |
 | `PUT` with the id of another project's component | 400 |
+| Interval outside 15, 30, 60, 120, 360, 720 | 400: "Choose one of the intervals…" |
+| 0 or more than 6 daily times, a repeated one, or minutes not in steps of 5 | 400: "Choose 1 to 6 different times, in steps of 5 minutes." |
+| Unknown time zone | 400: "Unknown time zone." |
 
 **Project and components (request):**
 
@@ -136,14 +140,16 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
   "components": [
     { "id": null, "name": "Site", "providerLabel": "Cloudflare Workers", "url": "https://pack-loja.pack-frontend.workers.dev" },
     { "id": null, "name": "PostgreSQL", "providerLabel": "Neon", "url": null }
-  ]
+  ],
+  "schedule": { "type": "DAILY", "intervalMinutes": null, "dailyTimes": ["06:00", "18:00"], "timeZone": "America/Sao_Paulo" }
 }
 ```
 
 - The list order is the order of the boxes (and arrows) on the card.
 - On `PUT`, a component with an `id` stays the same one; without `id` it is new; one that is not sent is deleted.
 - Empty or null `url`: the component is "unmonitored".
-- Each component in the response carries `status` (`UP`, `DOWN`, `UNMONITORED`, `CHECKING`), `httpStatus`, `latencyMs`, `error` and `checkedAt`.
+- `schedule`: `INTERVAL` with `intervalMinutes`, or `DAILY` with `dailyTimes`; the other field is ignored. `timeZone` comes from the browser. A new or migrated project: every 60 min, `America/Sao_Paulo`.
+- Each component in the response carries `status` (`UP`, `DOWN`, `UNMONITORED`, `CHECKING`), `httpStatus`, `latencyMs`, `error` and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without any address).
 
 ## Packages
 
@@ -151,15 +157,15 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 |---|---|
 | `auth` | `SecurityConfig` (access rules), `ExternalLoginService` (who may sign in and account linking), `GithubUserService` (GitHub), `GoogleUserService` (Google), `CurrentUser` (reads the signed-in user's id), `LoginFailureHandler` (where the screen goes back to if sign-in fails) |
 | `user` | `User`, `ExternalLogin`, repositories and `MeController` (`/api/me`, `/api/me/locale`) |
-| `project` | `Project`, `Component`, `ProjectService` (rules: owner, component limit, SSRF), `ProjectController`, the DTOs and the `ProjectChanged` event |
+| `project` | `Project`, `Component`, `Schedule` (the times of a project, aligned to the clock), `ScheduleType`, `ReportMode`, `ProjectService` (rules: owner, component limit, SSRF, schedule), `ProjectController`, the DTOs and the `ProjectChanged` event |
 | `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404) and `RuleViolationException` (400), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
-| `alert` | `AlertChannel` and `ChannelService` (each project's channels), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook), `AlertText` (the message text, in the owner's language) |
+| `alert` | `AlertChannel` and `ChannelService` (each project's channels), `AlertService` (sends a project's report), `Report`/`ReportLine` (how a run went), `ReportPolicy` (whether it goes out), `AlertText` (the text, in the owner's language), `Notice` (title + lines + tone), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook) |
 | `crypto` | `Encryptor` (AES-GCM) and `CryptoConfig` (reads the master key) |
-| `check` | `CheckService` (the cycle), `AlertRule` (when it is down, when to alert), `CurrentState` (status in memory), `MonitoredComponentCache` (monitored components in memory), `Checker` and `HttpChecker` (the GET), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the minute-by-minute in the local profile) |
+| `check` | `CheckService` (the tick), `DueProjects` (who runs on a tick), `StatusRule` (up, down, what changed), `CurrentState` (status and last runs in memory), `MonitoredComponentCache` (monitored projects in memory), `Checker` and `HttpChecker` (the GET), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the local profile's own tick, every minute) |
 
 ## Alert channels
 
-Each project chooses where it sends alerts:
+Each project chooses where its report goes:
 
 | Channel | Target | Rules |
 |---|---|---|
@@ -169,7 +175,7 @@ Each project chooses where it sends alerts:
 
 - **Encrypted targets:** stored in the database with AES-GCM (`Encryptor`), with the master key outside the code. The Discord webhook works like a password (whoever has the URL can post in the channel), so the API only returns its end (`…/xyz_9`).
 - **Editing without resending the webhook:** a null `target` keeps what is already saved.
-- **Message text** (the same on both channels, in the owner's language): title `Pack API is down — Pack` (or `Pack API caiu — Pack`), address, reason (`HTTP 503` or the error), time in `America/Sao_Paulo` and the dashboard link. On "back up", also how long it was down.
+- **Report text:** see [Ticks, schedules and reports](#ticks-schedules-and-reports). The channel test sends `Alert test — Pack` (or `Teste de alerta — Pack`).
 - **Failures:** a channel that refuses or does not answer within 10 s becomes a `DeliveryFailedException`, without exposing the target.
 
 ## The screens inside Spring
@@ -178,38 +184,66 @@ In production, the frontend build lives in `src/main/resources/static/` (the [Do
 
 React routes, like `/sign-in`, are not files. On an F5 on them, `SpaController` returns `index.html` and React shows the right screen. It only applies to single-level paths without a dot. Spring's paths (`api`, `oauth2`, `login`, `internal`, `actuator`, `error`) never become a screen: a missing `/api/...` gives 401 or 404 in JSON.
 
-## Check cycle
+## Ticks, schedules and reports
 
-Every minute, Cloud Scheduler calls `POST /internal/check` (in the `local` profile, `ScheduledCheck` calls it). `CheckService.checkAll()`:
+A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-check` makes one every 5 minutes in production, and `ScheduledCheck` every minute in the `local` profile (`ward.check.scheduled=true`). `CheckService.tick()`:
 
-1. Takes the components with an address from `MonitoredComponentCache`: an in-memory list, reloaded when a project changes and, as a safety net, every 6 h.
-2. For a component not yet in memory (Ward just started), reads its last event **for the current address**, to know whether an outage had already been alerted.
-3. Checks all of them at the same time, each in a virtual thread: a slow component does not delay the others.
-4. Applies the `AlertRule`, keeps the new state in `CurrentState` and records **only the changes** in the database.
-5. Sends the alerts through the project's active channels, in the owner's language.
+1. Takes the monitored projects from `MonitoredComponentCache` (schedule, report mode and the components with an address, in box order): an in-memory list, reloaded when a project changes and, as a safety net, every 6 h.
+2. Picks the due ones (`DueProjects`):
 
-**Alert rule:**
+   | Reason | When |
+   |---|---|
+   | `SCHEDULED` | one of its times is between the previous tick and now (at most 15 min back; the first tick after a start looks 5 min back) |
+   | `SAVED` | it was created or edited since the last tick (also a change of report mode) |
+   | `WARMUP` | one of its components has no status in memory (Ward just started) |
 
-| Situation | Status | Alert | Recorded in the database |
+3. Runs them **at the same time**, each in a virtual thread. Inside a project, every component is checked at the same time; the ones that failed get **one more attempt** after `ward.check.retry-delay` (5 s), still in the same tick.
+4. Applies the `StatusRule`, keeps the new state in `CurrentState` and records **only the changes** in the database.
+5. Sends **one report per project**, if the `ReportPolicy` says so, through the project's active channels, in the owner's language.
+
+**Schedule** (`Schedule`): every 15, 30, 60, 120, 360 or 720 minutes counted from midnight in the project's time zone (all of them divide 24 h), or 1 to 6 fixed times a day, in steps of 5 minutes (the tick's step). Daylight saving: a time that does not exist that day is skipped; one that happens twice runs once. A time that falls while Ward is down is skipped.
+
+**Status rule** (`StatusRule`), per component and per run:
+
+| First attempt | Retry | Status | Change |
 |---|---|---|---|
-| 1st failure | stays what it was (it may just be a blip) | — | — |
-| 2nd failure in a row | `DOWN` | **down** | `DOWN` (with the time of the 1st failure) |
-| 3rd failure onwards | `DOWN` | — | — |
-| Good response after an alerted outage | `UP` | **back up**, with the downtime | `UP` |
-| Good response without an outage | `UP` | — | only if the component never had an event |
+| up | — | `UP` | `CAME_BACK` if the last record was `DOWN` |
+| fails | up | `UP` (a blip: nothing is reported) | same as above |
+| fails | fails | `DOWN` (`downSince` = the first failure) | `WENT_DOWN` if the last record was `UP`, or if it is the component's first record |
+
+`status_event` gets a row only on a change, or on the component's first record. After a restart, the state comes from the last event for the **current address**, so a restart during an outage does not report it again.
+
+**Reports** (`ReportPolicy`):
+
+| Run | `CHANGES` (default) | `ALWAYS` |
+|---|---|---|
+| a component went down or came back up | sends | sends |
+| scheduled, nothing changed | — | sends |
+| just saved or warming up, nothing changed | — | — |
+
+```
+Pack — API is down · check of 06:00            (pt-BR: Pack — API fora do ar · checagem das 06:00)
+✕ API · https://pack-api…/actuator/health/liveness · HTTP 503 · down since Nov 21, 05:00
+✓ Site · 200 · 180 ms
+Dashboard: https://ward-….run.app
+```
+
+- The title only states the status: one changed component is named (`API is down`, `API is up`); otherwise `all up` or `1 down`. The time is the slot's, in the project's time zone.
+- Lines: the changed components, then the down ones, then the up ones (box order inside each group). A component that came back adds `was down for 2 h 0 min`. Components without an address are left out.
+- Discord colors the card by the tone: red if something is down, mint if everything is up, cyan for the channel test.
 
 **Connection pool:** `minimum-idle=0` and a 1 min `idle-timeout` in Hikari. An idle connection is closed, so nothing keeps Neon awake between uses.
 
-**Why the status lives in memory:** writing every minute would keep Ward's Neon always awake (it only sleeps after 5 min without use) and spend the free quota. With memory, the database is only touched when something changes, when someone uses the dashboard and once when Ward starts. That is why Ward's Cloud Run runs with **at most 1 instance**: two would have different memories.
+**Why the status lives in memory:** writing on every tick would keep Ward's Neon always awake (it only sleeps after 5 min without use) and spend the free quota. With memory, the database is only touched when something changes, when a project is edited, when someone uses the dashboard and on the first tick after a start. That is why Ward's Cloud Run runs with **at most 1 instance**: two would have different memories.
 
-**Cases the cycle handles:**
+**Cases the tick handles:**
 
-- **Ward restarted during an outage:** the last event is `DOWN`, so it does not alert "down" again; when the component comes back, it alerts "back up".
+- **Ward restarted during an outage:** the last event is `DOWN`, so it does not report "down" again; when the component comes back, the report says it is up, with the downtime.
 - **Address changed:** that component's state starts over, and the new address does not inherit the old one's outage (events keep the URL).
-- **Component removed, even in the middle of a cycle:** the result is discarded and no alert goes out.
-- **Two cycles at the same time:** the second is ignored.
-- **A failing channel or the database down when recording:** goes to the log and the rest of the cycle carries on. Alerts go out even if recording the history fails.
-- **Database down when loading a component's history** (after a restart): that component sits out the cycle and is tried in the next one; the others carry on. An alert that fails (including when fetching the channels or the owner's language) does not stop the others; without the language, it goes out in English.
+- **Component or project removed, even in the middle of a tick:** the result is discarded, nothing is reported, and the project's "last check" leaves memory.
+- **Two ticks at the same time:** the second is ignored (`{"ran": false}`).
+- **One project failing** (a channel that refuses, the channels or the owner's language unreadable, the database down when recording): goes to the log, and the other projects carry on. The report goes out even if recording the history fails; without the language, it goes out in English.
+- **Database down when loading a component's history** (after a restart): that component sits out the run and is tried in the next one; the others carry on.
 
 ## HTTP check
 
@@ -230,15 +264,15 @@ Every minute, Cloud Scheduler calls `POST /internal/check` (in the `local` profi
 
 ## Database
 
-The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql). Hibernate only validates (`ddl-auto=validate`).
+The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode. Hibernate only validates (`ddl-auto=validate`).
 
 | Table | What it stores |
 |---|---|
 | `users` | Who uses Ward (lowercase e-mail, name, picture, language) |
 | `external_login` | Each way a user signs in: (`GITHUB`, GitHub id), (`GOOGLE`, Google id) |
-| `project`, `component` | The projects and their components (the boxes on the map) |
+| `project`, `component` | The projects (with their schedule and report mode) and their components (the boxes on the map) |
 | `status_event` | Only the status changes (down, back up) |
-| `alert_channel` | Where each project sends alerts, with the encrypted target |
+| `alert_channel` | Where each project's report goes, with the encrypted target |
 | `spring_session*` | The login sessions |
 
 Expired sessions are cleaned once a day, at 4 a.m. Spring's default is every minute, which would keep Neon always awake.
@@ -252,7 +286,8 @@ Expired sessions are cleaned once a day, at 4 a.m. Spring's default is every min
 - They start a disposable PostgreSQL in Docker (Testcontainers): Docker Desktop must be running.
 - They do not use `.env`: the values live in [IntegrationTest](src/test/java/com/leonycosta/ward/support/IntegrationTest.java).
 - `asUser(id)` makes the call as a signed-in user (simulated session + CSRF); `newUser()` creates one; `inPortuguese(...)` sends `Accept-Language: pt-BR`.
-- English is asserted by default; every bilingual surface (errors, validation, alerts, the locale route) also has a pt-BR test.
+- English is asserted by default; every bilingual surface (errors, validation, reports, the locale route) also has a pt-BR test.
+- `CheckServiceTest` replaces the clock with a fake one that only moves forward (`tick()` = 5 min later, `nextHour()` = the next whole hour) and the retry delay with 50 ms.
 
 ## Diagrams
 
@@ -260,7 +295,7 @@ Expired sessions are cleaned once a day, at 4 a.m. Spring's default is every min
 |---|---|
 | [docs/folder-structure.svg](docs/folder-structure.svg) | The backend folders and what each one holds |
 | [docs/package-structure.svg](docs/package-structure.svg) | The packages, the classes and who uses whom |
-| [docs/flow.svg](docs/flow.svg) | The code of one check cycle, step by step, up to the Discord alert |
+| [docs/flow.svg](docs/flow.svg) | The code of one tick, step by step, up to the Discord report |
 | [docs/routes.svg](docs/routes.svg) | Each route: file, what it does, login and data |
 | [docs/erd.svg](docs/erd.svg) | The tables, the columns and the relations |
 

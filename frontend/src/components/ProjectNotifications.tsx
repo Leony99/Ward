@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useChannels, useSaveChannels, useTestChannel } from '../api/queries'
+import { useChannels, useSaveChannels, useSaveReportMode, useTestChannel } from '../api/queries'
 import type { Project } from '../api/types'
 import { Modal } from './Modal'
 import { NotificationsModal } from './NotificationsModal'
@@ -10,6 +10,7 @@ export function ProjectNotifications({ project, onClose }: { project: Project; o
   const channels = useChannels(project.id)
   const save = useSaveChannels(project.id)
   const test = useTestChannel(project.id)
+  const saveReportMode = useSaveReportMode(project.id)
 
   if (!channels.data) {
     return (
@@ -34,6 +35,9 @@ export function ProjectNotifications({ project, onClose }: { project: Project; o
       }}
       onTest={async (type) => {
         await test.mutateAsync(type)
+      }}
+      onSaveReportMode={async (mode) => {
+        await saveReportMode.mutateAsync(mode)
       }}
       onClose={onClose}
     />

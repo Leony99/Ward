@@ -3,6 +3,8 @@ package com.leonycosta.ward.project;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -14,6 +16,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -50,7 +55,51 @@ public class Project {
     @OrderBy("position")
     private List<Component> components = new ArrayList<>();
 
+    // When the project is checked (see Schedule); kept as plain columns, read and written through getSchedule/setSchedule
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "schedule_type", nullable = false)
+    private ScheduleType scheduleType = ScheduleType.INTERVAL;
+
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    @Column(name = "interval_minutes")
+    private Integer intervalMinutes = 60;
+
+    // "06:00,18:00"
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    @Column(name = "daily_times")
+    private String dailyTimes;
+
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
+    @Column(name = "time_zone", nullable = false)
+    private String timeZone = "America/Sao_Paulo";
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "report_mode", nullable = false)
+    private ReportMode reportMode = ReportMode.CHANGES;
+
     public Project(UUID ownerId) {
         this.ownerId = ownerId;
+    }
+
+    public Schedule getSchedule() {
+        List<LocalTime> times = dailyTimes == null || dailyTimes.isBlank()
+                ? List.of()
+                : Arrays.stream(dailyTimes.split(",")).map(LocalTime::parse).toList();
+        return new Schedule(scheduleType, intervalMinutes, times, ZoneId.of(timeZone));
+    }
+
+    public void setSchedule(Schedule schedule) {
+        this.scheduleType = schedule.type();
+        boolean daily = schedule.type() == ScheduleType.DAILY;
+        this.intervalMinutes = daily ? null : schedule.intervalMinutes();
+        this.dailyTimes = daily
+                ? String.join(",", schedule.dailyTimes().stream().sorted().map(LocalTime::toString).toList())
+                : null;
+        this.timeZone = schedule.zone().getId();
     }
 }
