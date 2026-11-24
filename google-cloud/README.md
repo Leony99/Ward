@@ -58,7 +58,7 @@ Usage, from the repository root and with gcloud signed in (see [TOOLS.md](../TOO
 | `project` | Creates the Google Cloud project and links it to the billing account |
 | `apis` | Turns on Cloud Run, Artifact Registry, Secret Manager, IAM, Billing and Cloud Scheduler |
 | `images` | Creates the image repository with the cleanup policy |
-| `secrets` | Sends the database password and the GitHub secret to Secret Manager; generates the master key and the internal key (only once: a new master key would make the saved alert targets unreadable) |
+| `secrets` | Sends the database password, the GitHub secret and the optional ones to Secret Manager (a new version only when the value changed, so it can run again); generates the master key and the internal key (only once: a new master key would make the saved alert targets unreadable) |
 | `accounts` | Creates `ward-run` (Ward running; only reads its secrets) and `github-deploy` (pushes images and publishes revisions, without touching permissions) |
 | `github` | Workload Identity Federation: only `Leony99/Ward`, and only runs on `main`, can act as `github-deploy`. No key stored on GitHub. Prints the 4 variables for GitHub |
 | `deploy` | Builds the image, pushes it and makes the first deploy, with the variables and the secrets |

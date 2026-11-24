@@ -45,10 +45,15 @@ neon() {
     NEON_DB=${rest#*/}; NEON_DB=${NEON_DB%%\?*}
 }
 
-# Creates a secret, or adds a new version if it already exists
+# Creates a secret, or adds a new version if it already exists and the value changed (running "secrets" again
+# to add an optional feature must not add versions: each active one counts toward the free quota of 6)
 store_secret() {
     local name=$1 value=$2
     if gc secrets describe "$name" >/dev/null 2>&1; then
+        if [ "$(gc secrets versions access latest --secret="$name")" = "$value" ]; then
+            echo "Secret [$name] unchanged."
+            return
+        fi
         printf %s "$value" | gc secrets versions add "$name" --data-file=-
     else
         printf %s "$value" | gc secrets create "$name" --replication-policy=automatic --data-file=-
