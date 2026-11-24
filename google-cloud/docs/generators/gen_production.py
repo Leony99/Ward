@@ -28,7 +28,7 @@ s.label(340, 165, "GOOGLE CLOUD PROJECT · US-CENTRAL1")
 
 card(345, 190, 210, 100, "Budget ward", ["1, on the project", "e-mails; stops nothing"], YELLOW)
 card(575, 190, 210, 100, "Cloud Scheduler", ["ward-check, every 5 min", "no retry, 60 s deadline"], CYAN)
-card(805, 190, 230, 100, "Secret Manager", ["db password, GitHub secret,", "master key, internal key"], VIOLET)
+card(805, 190, 230, 100, "Secret Manager", ["db password, GitHub secret,", "master and internal keys,", "Resend key (optional)"], VIOLET)
 card(360, 350, 300, 170, "Cloud Run: ward", ["screens + API in one container",
                                              "1 instance (state in memory)",
                                              "1 vCPU, 1 GiB, min 0",

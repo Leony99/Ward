@@ -17,7 +17,8 @@
 <rect x="805" y="190" width="230" height="100" rx="8" fill="#161b22" stroke="#8f76ff" stroke-opacity="0.7"/>
 <text x="821" y="218" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Secret Manager</text>
 <text x="821" y="242" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">db password, GitHub secret,</text>
-<text x="821" y="260" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">master key, internal key</text>
+<text x="821" y="260" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">master and internal keys,</text>
+<text x="821" y="278" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Resend key (optional)</text>
 <rect x="360" y="350" width="300" height="170" rx="8" fill="#161b22" stroke="#3bca6d" stroke-opacity="0.7"/>
 <text x="376" y="378" font-size="15" font-weight="700" fill="#3bca6d" text-anchor="start">Cloud Run: ward</text>
 <text x="376" y="402" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">screens + API in one container</text>

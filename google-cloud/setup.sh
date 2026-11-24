@@ -5,9 +5,10 @@
 #
 # Usage (from the repository root, with gcloud signed in):  bash google-cloud/setup.sh <step>
 # Steps, in this order: project apis images secrets accounts github deploy scheduler budget
+# Later, to turn on an optional feature on the running service: secrets accounts options
 #
 # Needs backend/.env.prod (not in git; template in backend/.env.prod.example) with GCP_PROJECT_ID, NEON_URL,
-# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and WARD_ALLOWED_EMAILS.
+# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and WARD_ALLOWED_EMAILS. Optional (empty = off): RESEND_API_KEY.
 # No step prints a secret: values go from the file straight to Secret Manager.
 
 set -euo pipefail
@@ -53,6 +54,13 @@ store_secret() {
     fi
 }
 
+# The optional features that are filled in backend/.env.prod, as Cloud Run's NAME=secret:latest list (may be empty)
+optional_secrets() {
+    local list=()
+    [ -z "$(prod RESEND_API_KEY)" ] || list+=("RESEND_API_KEY=ward-resend-api-key:latest")
+    (IFS=,; echo "${list[*]}")
+}
+
 # Creates a secret with a random value only if it does not exist yet (never replaces it)
 random_secret_once() {
     local name=$1 value=$2
@@ -89,6 +97,10 @@ step_secrets() {
     neon
     store_secret ward-db-password "$NEON_PASSWORD"
     store_secret ward-github-client-secret "$(prod GITHUB_CLIENT_SECRET)"
+    # optional: e-mail through Resend (without it, only Discord sends reports)
+    if [ -n "$(prod RESEND_API_KEY)" ]; then
+        store_secret ward-resend-api-key "$(prod RESEND_API_KEY)"
+    fi
     # Generated here, random; nobody needs to know them. Created only once:
     #   - the master key encrypts the alert targets in the database: a new one would make them unreadable;
     #   - the internal key protects POST /internal/check (for a Cloud Scheduler job later; Ward does not start without it).
@@ -100,8 +112,9 @@ step_accounts() {
     gc iam service-accounts create "$RUN_ACCOUNT" --display-name="Ward (Cloud Run)" || true
     gc iam service-accounts create "$DEPLOY_ACCOUNT" --display-name="GitHub Actions (deploy)" || true
 
-    # Ward only reads its own secrets
-    for s in ward-db-password ward-github-client-secret ward-master-key ward-internal-key; do
+    # Ward only reads its own secrets (the optional ones only exist when their feature is on)
+    for s in ward-db-password ward-github-client-secret ward-master-key ward-internal-key ward-resend-api-key; do
+        gc secrets describe "$s" >/dev/null 2>&1 || continue
         gc secrets add-iam-policy-binding "$s" --member="serviceAccount:$(sa $RUN_ACCOUNT)" \
             --role=roles/secretmanager.secretAccessor >/dev/null
     done
@@ -147,8 +160,9 @@ step_github() {
 
 step_deploy() {
     # First deploy, made from here; the next ones are made by GitHub Actions (they only swap the image)
-    local image="$IMAGE_BASE:initial" number url
+    local image="$IMAGE_BASE:initial" number url extra
     neon
+    extra=$(optional_secrets)
     number=$(gc projects describe "$PROJECT" --format='value(projectNumber)')
     # Cloud Run's address is known before the first deploy: https://<service>-<project number>.<region>.run.app
     url="https://$SERVICE-$number.$REGION.run.app"
@@ -168,7 +182,7 @@ step_deploy() {
         --min-instances=0 --max-instances=1 --memory=1Gi --cpu=1 --cpu-boost \
         --timeout=60 --concurrency=80 \
         --set-env-vars="^|^DB_URL=jdbc:postgresql://$NEON_HOST/$NEON_DB?sslmode=require|DB_USERNAME=$NEON_USER|GITHUB_CLIENT_ID=$(prod GITHUB_CLIENT_ID)|GOOGLE_CLIENT_ID=not-configured|GOOGLE_CLIENT_SECRET=not-configured|WARD_ALLOWED_EMAILS=$(prod WARD_ALLOWED_EMAILS)|WARD_DASHBOARD_URL=$url" \
-        --set-secrets="DB_PASSWORD=ward-db-password:latest,GITHUB_CLIENT_SECRET=ward-github-client-secret:latest,WARD_MASTER_KEY=ward-master-key:latest,WARD_INTERNAL_KEY=ward-internal-key:latest" \
+        --set-secrets="DB_PASSWORD=ward-db-password:latest,GITHUB_CLIENT_SECRET=ward-github-client-secret:latest,WARD_MASTER_KEY=ward-master-key:latest,WARD_INTERNAL_KEY=ward-internal-key:latest${extra:+,$extra}" \
         --allow-unauthenticated
 
     echo
@@ -198,6 +212,19 @@ step_scheduler() {
     echo "Cloud Scheduler job $CHECK_JOB calls $url every 5 minutes"
 }
 
+step_options() {
+    # Turns on, on the running service, the optional features filled in backend/.env.prod, without a new image:
+    # e-mail through Resend (RESEND_API_KEY). Run "secrets" and "accounts" first, so the secret exists and Ward
+    # can read it. The CI deploys only swap the image, so what this step sets stays.
+    local extra
+    extra=$(optional_secrets)
+    if [ -z "$extra" ]; then
+        echo "Nothing to turn on: the optional values in backend/.env.prod are empty"
+        return
+    fi
+    gc run services update "$SERVICE" --region="$REGION" --update-secrets="$extra"
+}
+
 step_budget() {
     # Budget on the project: it measures money charged (use inside the free quota costs zero).
     # E-mails to the billing account's admins at 50%, 90% and 100%. It does NOT turn Ward off: on Google Cloud
@@ -220,6 +247,6 @@ step_budget() {
 
 step=${1:-}
 case "$step" in
-    project|apis|images|secrets|accounts|github|deploy|scheduler|budget) "step_$step" ;;
-    *) echo "Usage: bash google-cloud/setup.sh <project|apis|images|secrets|accounts|github|deploy|scheduler|budget>"; exit 1 ;;
+    project|apis|images|secrets|accounts|github|deploy|scheduler|budget|options) "step_$step" ;;
+    *) echo "Usage: bash google-cloud/setup.sh <project|apis|images|secrets|accounts|github|deploy|scheduler|budget|options>"; exit 1 ;;
 esac

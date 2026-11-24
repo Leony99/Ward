@@ -34,7 +34,7 @@ docker compose stop           # turns it off, keeping the container and the data
 
 **What it is:** Google Cloud's command line.
 
-**What Ward needs it for:** setting up and changing production, through [google-cloud/setup.sh](google-cloud/setup.sh), step by step (`project apis images secrets accounts github deploy scheduler budget`; what each one does is in [google-cloud/README.md](google-cloud/README.md#what-setupsh-creates)):
+**What Ward needs it for:** setting up and changing production, through [google-cloud/setup.sh](google-cloud/setup.sh), step by step (`project apis images secrets accounts github deploy scheduler budget`, and `options` later; what each one does is in [google-cloud/README.md](google-cloud/README.md#what-setupsh-creates)):
 
 - the project, the secrets in **Secret Manager** and the accounts;
 - the first deploy to **Cloud Run** (`us-central1`, at most 1 instance);

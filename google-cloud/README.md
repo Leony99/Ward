@@ -28,7 +28,7 @@ GitHub Actions ── push to main: new image ──► Artifact Registry
 |---|---|---|
 | Cloud Run `ward` | `us-central1` | A single container with the screens and the API ([Dockerfile](../Dockerfile)). At most **1 instance**, because the ticks keep the components' state in memory |
 | Cloud Scheduler `ward-check` | `us-central1` | The tick: `POST /internal/check` every 5 minutes, with `ward-internal-key` in the `X-Ward-Key` header. No retry: a failed tick is covered by the next one |
-| Secret Manager | project `ward` | `ward-db-password`, `ward-github-client-secret`, `ward-master-key` (encrypts the alert targets), `ward-internal-key` (protects `POST /internal/check`) |
+| Secret Manager | project `ward` | `ward-db-password`, `ward-github-client-secret`, `ward-master-key` (encrypts the alert targets), `ward-internal-key` (protects `POST /internal/check`); optional: `ward-resend-api-key` (e-mail) |
 | Artifact Registry `ward` | `us-central1` | The images, one per commit; only the 2 most recent are kept ([config/cleanup-images.json](config/cleanup-images.json)) |
 | Neon `ward` | AWS `us-east-2` | The PostgreSQL. It sleeps when idle: a tick only writes when a status changes, and the connection pool closes idle connections after 1 min |
 | Budget `ward` | billing account | 1 (in the account's currency) on the project, with e-mails at 50%, 90% and 100% |
@@ -64,6 +64,7 @@ Usage, from the repository root and with gcloud signed in (see [TOOLS.md](../TOO
 | `deploy` | Builds the image, pushes it and makes the first deploy, with the variables and the secrets |
 | `scheduler` | Creates (or updates) the `ward-check` job: `*/5 * * * *` in UTC, `POST /internal/check` with the internal key read from Secret Manager, 60 s deadline, no retry |
 | `budget` | Budget of 1 (in the account's currency) on the project, with e-mails at 50%, 90% and 100% |
+| `options` | Later, on the running service: turns on the optional features filled in `backend/.env.prod` (e-mail through Resend), without a new image. Run `secrets` and `accounts` before it |
 
 No step prints a secret: the values go from `backend/.env.prod` straight to Secret Manager.
 
@@ -89,7 +90,7 @@ Google's free quota is **per billing account**, shared by all its projects: Ward
 |---|---|---|
 | Cloud Run | 2 million requests, 180,000 vCPU-s, 360,000 GiB-s | ~8,600 ticks a month (one every 5 min); a tick with nothing due takes milliseconds, plus the dashboard visits |
 | Cloud Scheduler | 3 jobs | 1 (`ward-check`); Pack already uses 2, so this is the account's third and last free job |
-| Secret Manager | 6 active secret versions | 4 |
+| Secret Manager | 6 active secret versions | 4, or 5 with e-mail on (a new version of a secret counts until the old one is destroyed) |
 | Artifact Registry | 0.5 GB | 2 images |
 
 Protection: **only the budget**. On Google Cloud a budget **does not stop anything**: it measures money already charged and sends e-mails, and the billing data arrives hours late, so a charge comes before the e-mail. The ceiling is the single instance: even if Ward were busy all month long, it could not use more than one machine. Neon stays asleep most of the time: a tick only touches the database when a status changes, when a project was edited, or on the first tick after a start.
@@ -99,4 +100,4 @@ Protection: **only the budget**. On Google Cloud a budget **does not stop anythi
 Neither is on in production yet.
 
 - **Google sign-in:** today the service starts with `GOOGLE_CLIENT_ID=not-configured`, because Spring needs some value, and the Google button fails when clicked. To turn it on, create the OAuth credential (console.cloud.google.com → APIs & Services → Credentials, redirect `https://<url>/login/oauth2/code/google`), store the secret as `ward-google-client-secret`, give `ward-run` access to it and update the service: `--update-env-vars GOOGLE_CLIENT_ID=…` and `--update-secrets GOOGLE_CLIENT_SECRET=ward-google-client-secret:latest`. Then record it in `setup.sh`.
-- **E-mail (Resend):** create the API key at resend.com, store it as `ward-resend-api-key` and update the service with `--update-secrets RESEND_API_KEY=ward-resend-api-key:latest`. Without it, only Discord sends alerts.
+- **E-mail (Resend):** at resend.com → API Keys → Create (permission "Sending access"), put the key in `RESEND_API_KEY` in `backend/.env.prod` and run the steps `secrets`, `accounts` and `options`. The key goes to Secret Manager as `ward-resend-api-key` and the service gets `RESEND_API_KEY` from it, without a new image. Without a verified domain, Resend sends from `onboarding@resend.dev` and only delivers to the e-mail of the Resend account; with the key empty, only Discord sends reports.
