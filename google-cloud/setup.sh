@@ -8,7 +8,8 @@
 # Later, to turn on an optional feature on the running service: secrets accounts options
 #
 # Needs backend/.env.prod (not in git; template in backend/.env.prod.example) with GCP_PROJECT_ID, NEON_URL,
-# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and WARD_ALLOWED_EMAILS. Optional (empty = off): RESEND_API_KEY.
+# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and WARD_ALLOWED_EMAILS. Optional (empty = off): RESEND_API_KEY, and
+# GOOGLE_CLIENT_ID with GOOGLE_CLIENT_SECRET (both, or Google sign-in stays off).
 # No step prints a secret: values go from the file straight to Secret Manager.
 
 set -euo pipefail
@@ -54,10 +55,14 @@ store_secret() {
     fi
 }
 
+# Google sign-in is on when both of its values are filled
+google_on() { [ -n "$(prod GOOGLE_CLIENT_ID)" ] && [ -n "$(prod GOOGLE_CLIENT_SECRET)" ]; }
+
 # The optional features that are filled in backend/.env.prod, as Cloud Run's NAME=secret:latest list (may be empty)
 optional_secrets() {
     local list=()
     [ -z "$(prod RESEND_API_KEY)" ] || list+=("RESEND_API_KEY=ward-resend-api-key:latest")
+    if google_on; then list+=("GOOGLE_CLIENT_SECRET=ward-google-client-secret:latest"); fi
     (IFS=,; echo "${list[*]}")
 }
 
@@ -101,6 +106,10 @@ step_secrets() {
     if [ -n "$(prod RESEND_API_KEY)" ]; then
         store_secret ward-resend-api-key "$(prod RESEND_API_KEY)"
     fi
+    # optional: sign in with Google
+    if google_on; then
+        store_secret ward-google-client-secret "$(prod GOOGLE_CLIENT_SECRET)"
+    fi
     # Generated here, random; nobody needs to know them. Created only once:
     #   - the master key encrypts the alert targets in the database: a new one would make them unreadable;
     #   - the internal key protects POST /internal/check (for a Cloud Scheduler job later; Ward does not start without it).
@@ -113,7 +122,7 @@ step_accounts() {
     gc iam service-accounts create "$DEPLOY_ACCOUNT" --display-name="GitHub Actions (deploy)" || true
 
     # Ward only reads its own secrets (the optional ones only exist when their feature is on)
-    for s in ward-db-password ward-github-client-secret ward-master-key ward-internal-key ward-resend-api-key; do
+    for s in ward-db-password ward-github-client-secret ward-master-key ward-internal-key ward-resend-api-key \n             ward-google-client-secret; do
         gc secrets describe "$s" >/dev/null 2>&1 || continue
         gc secrets add-iam-policy-binding "$s" --member="serviceAccount:$(sa $RUN_ACCOUNT)" \
             --role=roles/secretmanager.secretAccessor >/dev/null
@@ -160,9 +169,12 @@ step_github() {
 
 step_deploy() {
     # First deploy, made from here; the next ones are made by GitHub Actions (they only swap the image)
-    local image="$IMAGE_BASE:initial" number url extra
+    local image="$IMAGE_BASE:initial" number url extra google
     neon
     extra=$(optional_secrets)
+    # Without Google sign-in Spring still needs some value to start; the Google button then fails when clicked
+    google="GOOGLE_CLIENT_ID=not-configured|GOOGLE_CLIENT_SECRET=not-configured"
+    if google_on; then google="GOOGLE_CLIENT_ID=$(prod GOOGLE_CLIENT_ID)"; fi
     number=$(gc projects describe "$PROJECT" --format='value(projectNumber)')
     # Cloud Run's address is known before the first deploy: https://<service>-<project number>.<region>.run.app
     url="https://$SERVICE-$number.$REGION.run.app"
@@ -173,15 +185,13 @@ step_deploy() {
     docker logout "https://$REGION-docker.pkg.dev"
 
     # "^|^" switches gcloud's separator from "," to "|": WARD_ALLOWED_EMAILS may have commas.
-    # Google sign-in is not set up yet: Spring needs some value to start, and the Google button only fails
-    # when clicked. To turn it on, see google-cloud/README.md.
     # At most 1 instance: the ticks keep the components' state in memory.
     # The checks are triggered by the "scheduler" step (Cloud Scheduler), not by Ward itself.
     gc run deploy "$SERVICE" --image="$image" --region="$REGION" \
         --service-account="$(sa $RUN_ACCOUNT)" \
         --min-instances=0 --max-instances=1 --memory=1Gi --cpu=1 --cpu-boost \
         --timeout=60 --concurrency=80 \
-        --set-env-vars="^|^DB_URL=jdbc:postgresql://$NEON_HOST/$NEON_DB?sslmode=require|DB_USERNAME=$NEON_USER|GITHUB_CLIENT_ID=$(prod GITHUB_CLIENT_ID)|GOOGLE_CLIENT_ID=not-configured|GOOGLE_CLIENT_SECRET=not-configured|WARD_ALLOWED_EMAILS=$(prod WARD_ALLOWED_EMAILS)|WARD_DASHBOARD_URL=$url" \
+        --set-env-vars="^|^DB_URL=jdbc:postgresql://$NEON_HOST/$NEON_DB?sslmode=require|DB_USERNAME=$NEON_USER|GITHUB_CLIENT_ID=$(prod GITHUB_CLIENT_ID)|$google|WARD_ALLOWED_EMAILS=$(prod WARD_ALLOWED_EMAILS)|WARD_DASHBOARD_URL=$url" \
         --set-secrets="DB_PASSWORD=ward-db-password:latest,GITHUB_CLIENT_SECRET=ward-github-client-secret:latest,WARD_MASTER_KEY=ward-master-key:latest,WARD_INTERNAL_KEY=ward-internal-key:latest${extra:+,$extra}" \
         --allow-unauthenticated
 
@@ -214,15 +224,20 @@ step_scheduler() {
 
 step_options() {
     # Turns on, on the running service, the optional features filled in backend/.env.prod, without a new image:
-    # e-mail through Resend (RESEND_API_KEY). Run "secrets" and "accounts" first, so the secret exists and Ward
-    # can read it. The CI deploys only swap the image, so what this step sets stays.
-    local extra
+    # e-mail through Resend (RESEND_API_KEY) and sign in with Google (GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET).
+    # Run "secrets" and "accounts" first, so the secrets exist and Ward can read them. The CI deploys only swap
+    # the image, so what this step sets stays.
+    local extra args=()
     extra=$(optional_secrets)
     if [ -z "$extra" ]; then
         echo "Nothing to turn on: the optional values in backend/.env.prod are empty"
         return
     fi
-    gc run services update "$SERVICE" --region="$REGION" --update-secrets="$extra"
+    # Google: the real client id, and the secret comes from Secret Manager instead of the "not-configured" variable
+    if google_on; then
+        args+=(--update-env-vars="GOOGLE_CLIENT_ID=$(prod GOOGLE_CLIENT_ID)" --remove-env-vars=GOOGLE_CLIENT_SECRET)
+    fi
+    gc run services update "$SERVICE" --region="$REGION" --update-secrets="$extra" "${args[@]}"
 }
 
 step_budget() {
