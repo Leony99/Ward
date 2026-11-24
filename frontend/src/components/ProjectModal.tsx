@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Project, ProjectRequest, Schedule } from '../api/types'
-import { fieldStyle, labelStyle, Modal } from './Modal'
+import { fieldStyle, labelStyle, legendStyle, Modal, panelStyle } from './Modal'
 import { ScheduleField } from './ScheduleField'
 
 // Create or edit a project: name, description, the components (in the order a request goes through them) and when
@@ -96,36 +96,41 @@ export function ProjectModal({ project, onSave, onClose }: Props) {
       description={t('projectModal.description')}
       onClose={onClose}
     >
-      <form onSubmit={submit} className="mt-5 grid gap-5">
-        <label className={labelStyle}>
-          {t('projectModal.name')}
-          <input className={fieldStyle} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required />
-        </label>
-        <label className={labelStyle}>
-          {t('projectModal.descriptionLabel')}
-          <input
-            className={fieldStyle}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={160}
-            placeholder={t('projectModal.optional')}
-          />
-        </label>
+      <form onSubmit={submit} className="mt-5 grid gap-4">
+        <div className={`${panelStyle} grid gap-5`}>
+          <label className={labelStyle}>
+            {t('projectModal.name')}
+            <input className={fieldStyle} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required />
+          </label>
+          <label className={labelStyle}>
+            {t('projectModal.descriptionLabel')}
+            <input
+              className={fieldStyle}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={160}
+              placeholder={t('projectModal.optional')}
+            />
+          </label>
+        </div>
 
-        <fieldset className="m-0 border-0 p-0">
-          <legend className="text-[11px] tracking-[0.14em] text-muted uppercase">{t('projectModal.components')}</legend>
+        <fieldset className={`m-0 ${panelStyle}`}>
+          <legend className={`${legendStyle} float-left w-full`}>{t('projectModal.components')}</legend>
           <datalist id="providers">
             {PROVIDERS.map((p) => (
               <option key={p} value={p} />
             ))}
           </datalist>
 
-          <ol className="mt-2">
+          <ol className="clear-both grid gap-2.5">
             {rows.map((r, i) => {
               const n = i + 1
               return (
-                <li key={r.key} className="grid grid-cols-[22px_1fr_auto] items-start gap-3 border-b border-line py-3">
-                  <span className="pt-1 text-xs text-cyan">{String(n).padStart(2, '0')}</span>
+                <li
+                  key={r.key}
+                  className="grid grid-cols-[22px_1fr_auto] items-start gap-3 rounded-lg border border-line/70 bg-night/50 py-3 pr-2 pl-3"
+                >
+                  <span className="pt-1 font-display text-xs font-bold text-cyan">{String(n).padStart(2, '0')}</span>
                   <div className="grid gap-3 sm:grid-cols-[1fr_1fr]">
                     <label className={labelStyle}>
                       <span aria-hidden="true">{t('projectModal.componentName')}</span>
@@ -206,7 +211,7 @@ export function ProjectModal({ project, onSave, onClose }: Props) {
         <ScheduleField value={schedule} onChange={setSchedule} />
 
         {error && (
-          <p role="alert" className="border border-down/45 bg-down/10 px-3 py-2 text-sm text-down">
+          <p role="alert" className="rounded-lg border border-down/45 bg-down/10 px-3 py-2 text-sm text-down">
             {error}
           </p>
         )}

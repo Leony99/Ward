@@ -89,7 +89,7 @@ frontend/
     │   ├── LanguageSwitch.tsx  the PT | EN switch
     │   ├── status.ts         pure rules: arrow style, card summary, totals, "12 s ago", next check, check reasons
     │   ├── useNow.ts         the current time every second (so the "12 s ago" moves)
-    │   ├── Modal.tsx         base of the modals (Esc, click outside, trapped focus, animation)
+    │   ├── Modal.tsx         base of the modals (Esc, click outside, trapped focus, animation) and the form styles
     │   ├── ProjectModal.tsx  create and edit: name, description, components (↑ ↓ ×, up to 10) and the schedule
     │   ├── ConfirmDelete.tsx deletes only after typing the project name
     │   ├── NotificationsModal.tsx  the report choice; e-mail, Discord and WhatsApp (soon), with "Send test"
@@ -170,6 +170,7 @@ Based on the Tesseract project (`Projects/Ideas/(Frontend)Tesseract`), following
 | `idle` | `#8b88a0` | Component unmonitored |
 
 - Glass cards (`.glass`), pill buttons (`.btn`, `.btn-solid`), the thin background grid (`.grid-bg`), the title label (`.eyebrow`) and the gradient text (`.gradient-text`).
+- **Forms** (`Modal.tsx`): a field is a line (`fieldStyle`, cyan while focused); a section is a soft rounded panel (`panelStyle`) with a small title marked by a cyan dot (`legendStyle`), so a section never looks like a field. In the project modal each component is its own numbered panel; in the notifications modal each channel is a panel whose border turns cyan while it is on.
 - Everything clickable shows the hand cursor (a rule in `@layer base`: Tailwind 4 leaves buttons with the arrow).
 - These classes live in `@layer components`, and the base styles in `@layer base`. That way, a Tailwind class on the element (e.g. `text-down` on a `.btn`) can change them. Outside a layer, they would always win.
 - No Tesseract 3D scene: on a dashboard, it would get in the way of reading.

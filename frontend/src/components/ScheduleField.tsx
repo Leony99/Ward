@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Schedule } from '../api/types'
-import { fieldStyle } from './Modal'
+import { fieldStyle, legendStyle, panelStyle } from './Modal'
 
 // When the project is checked (the "Check" section of the project modal):
 //
@@ -40,10 +40,10 @@ export function ScheduleField({ value, onChange }: Props) {
   const row = 'flex flex-wrap items-center gap-3 text-sm'
 
   return (
-    <fieldset className="m-0 grid gap-3 border-0 p-0">
-      <legend className="text-[11px] tracking-[0.14em] text-muted uppercase">{t('schedule.legend')}</legend>
+    <fieldset className={`m-0 grid gap-3 ${panelStyle}`}>
+      <legend className={`${legendStyle} float-left w-full`}>{t('schedule.legend')}</legend>
 
-      <div className={`${row} mt-2`}>
+      <div className={row}>
         <label className="inline-flex items-center gap-2">
           <input type="radio" name="schedule-type" className={radio} checked={!daily} onChange={chooseInterval} />
           {t('schedule.every')}

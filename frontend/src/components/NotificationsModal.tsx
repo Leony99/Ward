@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Channel, ChannelRequest, ChannelType, Project, ReportMode } from '../api/types'
-import { fieldStyle, Modal } from './Modal'
+import { fieldStyle, legendStyle, Modal, panelStyle } from './Modal'
 
 // Where the project's report goes (the channels) and when (the report mode).
 //
@@ -99,11 +99,11 @@ export function NotificationsModal({ project, channels, onSave, onTest, onSaveRe
       onClose={onClose}
       width="max-w-[560px]"
     >
-      <form onSubmit={submit} className="mt-5 grid">
-        <fieldset className="m-0 grid gap-2.5 border-0 border-b border-line px-0 pt-0 pb-4">
-          <legend className="text-[11px] tracking-[0.14em] text-muted uppercase">{t('report.legend')}</legend>
+      <form onSubmit={submit} className="mt-5 grid gap-3">
+        <fieldset className={`m-0 grid gap-2.5 ${panelStyle}`}>
+          <legend className={`${legendStyle} float-left w-full`}>{t('report.legend')}</legend>
           {(['CHANGES', 'ALWAYS'] as const).map((mode) => (
-            <label key={mode} className="mt-1 inline-flex items-center gap-2 text-sm">
+            <label key={mode} className="inline-flex items-center gap-2 text-sm">
               <input
                 type="radio"
                 name="report-mode"
@@ -156,12 +156,12 @@ export function NotificationsModal({ project, channels, onSave, onTest, onSaveRe
         <ChannelRow name={t('notifications.whatsapp')} hint={t('notifications.whatsappHint')} on={false} disabled soon />
 
         {error && (
-          <p role="alert" className="mt-4 border border-down/45 bg-down/10 px-3 py-2 text-sm text-down">
+          <p role="alert" className="mt-1 rounded-lg border border-down/45 bg-down/10 px-3 py-2 text-sm text-down">
             {error}
           </p>
         )}
 
-        <div className="mt-6 flex justify-end gap-2.5">
+        <div className="mt-3 flex justify-end gap-2.5">
           <button type="button" className="btn" onClick={onClose}>
             {t('common.cancel')}
           </button>
@@ -188,7 +188,12 @@ interface RowProps {
 function ChannelRow({ name, hint, on, onToggle, disabled, soon, children }: RowProps) {
   const { t } = useTranslation()
   return (
-    <fieldset aria-label={name} className={`m-0 grid gap-3 border-0 border-b border-line px-0 py-4 ${disabled ? 'opacity-55' : ''}`}>
+    <fieldset
+      aria-label={name}
+      className={`m-0 grid gap-3 rounded-xl border p-4 transition-colors sm:p-5 ${
+        on ? 'border-cyan/40 bg-cyan/[0.035]' : 'border-line bg-ink/[0.025]'
+      } ${disabled ? 'opacity-55' : ''}`}
+    >
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="flex items-center gap-2 font-semibold">

@@ -82,6 +82,13 @@ export function Modal({ title, description, onClose, children, width = 'max-w-[6
   )
 }
 
+// A form section: a soft panel instead of a dividing line, so sections never look like the fields (which are lines).
+// (A channel in NotificationsModal uses the same shape, with a cyan border while it is on.)
+export const panelStyle = 'rounded-xl border border-line bg-ink/[0.025] p-4 sm:p-5'
+// The section's title, marked by a cyan dot
+export const legendStyle =
+  "mb-3 flex items-center gap-2 p-0 text-[11px] font-semibold tracking-[0.14em] text-soft uppercase before:size-1.5 before:rounded-full before:bg-cyan before:content-['']"
+
 // Small uppercase label above a field with a line underneath (as in the sketch).
 // On the field, focus shows as the line turning cyan (hence no default outline).
 export const labelStyle = 'grid gap-1.5 text-[11px] tracking-[0.14em] text-muted uppercase'
