@@ -82,6 +82,10 @@ public class Project {
     @Column(name = "report_mode", nullable = false)
     private ReportMode reportMode = ReportMode.CHANGES;
 
+    // the card's place on the dashboard (0 = first), chosen by dragging
+    @Column(nullable = false)
+    private int position;
+
     public Project(UUID ownerId) {
         this.ownerId = ownerId;
     }

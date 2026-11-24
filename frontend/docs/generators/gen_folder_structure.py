@@ -34,6 +34,7 @@ ITEMS = [
     (2, "pages/", "SignIn and Dashboard", C),
     (2, "components/", "the pieces of the screens", C),
     (3, "ProjectCard, ComponentNode, Arrow", "a project's card, each box and the links", C),
+    (3, "SortableProjects, reorder", "dragging the cards to change their order (@dnd-kit)", C),
     (3, "StatusMark, Totals, TopBar", "the status diamond, the totals and the top bar", C),
     (3, "LanguageSwitch", "the PT | EN switch (sign-in and top bar)", C),
     (3, "Modal, ProjectModal, …", "modals: create/edit, notifications, confirm delete", C),

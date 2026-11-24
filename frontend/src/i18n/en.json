@@ -164,5 +164,15 @@
     "changes": "Only when something goes down or comes back up",
     "always": "After every scheduled check",
     "hint": "The report lists every component of the project and goes to the channels below."
+  },
+  "order": {
+    "role": "draggable project",
+    "label": "{{name}} (drag to change the order)",
+    "instructions": "To change the order, press Space to pick the project up, the arrow keys to move it, Space again to drop it, or Esc to cancel.",
+    "picked": "Picked up {{name}}.",
+    "over": "{{name}} is at position {{position}} of {{total}}.",
+    "dropped": "{{name}} dropped at position {{position}} of {{total}}.",
+    "cancelled": "Move of {{name}} cancelled.",
+    "error": "Could not save the new order: {{message}}"
   }
 }

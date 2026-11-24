@@ -1,12 +1,20 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useCheckingProjects, useCheckProject, useDashboard, useDeleteProject, useSaveProject } from '../api/queries'
+import {
+  useCheckingProjects,
+  useCheckProject,
+  useDashboard,
+  useDeleteProject,
+  useSaveOrder,
+  useSaveProject,
+} from '../api/queries'
 import type { Project } from '../api/types'
 import { ConfirmDelete } from '../components/ConfirmDelete'
 import { ProjectCard } from '../components/ProjectCard'
 import { ProjectModal } from '../components/ProjectModal'
 import { ProjectNotifications } from '../components/ProjectNotifications'
+import { SortableProjects } from '../components/SortableProjects'
 import { StatusMark } from '../components/StatusMark'
 import { TopBar } from '../components/TopBar'
 import { Totals } from '../components/Totals'
@@ -37,6 +45,8 @@ export function Dashboard() {
     setCheckErrors((errors) => Object.fromEntries(Object.entries(errors).filter(([key]) => key !== id)))
     check.mutate(id)
   }
+  const [orderError, setOrderError] = useState<string | null>(null)
+  const saveOrder = useSaveOrder(setOrderError)
   const projects = dashboard.data?.projects ?? []
   const close = () => setOpen(null)
   useAccountLanguage()
@@ -69,26 +79,38 @@ export function Dashboard() {
         {dashboard.data && (
           <>
             {projects.length === 0 && <p className="mb-5 text-soft">{t('dashboard.empty')}</p>}
+            {orderError && (
+              <p role="alert" className="mb-4 text-sm text-down">
+                {t('order.error', { message: orderError })}
+              </p>
+            )}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] items-start gap-4">
-              {projects.map((project, i) => (
-                <motion.div
-                  key={project.id}
-                  initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  transition={{ duration: 0.6, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  <ProjectCard
-                    project={project}
-                    now={now}
-                    onEdit={() => setOpen({ kind: 'edit', project })}
-                    onNotifications={() => setOpen({ kind: 'notifications', project })}
-                    onDelete={() => setOpen({ kind: 'delete', project })}
-                    onCheck={() => checkNow(project.id)}
-                    checking={checking.includes(project.id)}
-                    checkError={checkErrors[project.id]}
-                  />
-                </motion.div>
-              ))}
+              <SortableProjects
+                projects={projects}
+                onReorder={(ids) => {
+                  setOrderError(null)
+                  saveOrder.mutate(ids)
+                }}
+              >
+                {(project, i) => (
+                  <motion.div
+                    initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    transition={{ duration: 0.6, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <ProjectCard
+                      project={project}
+                      now={now}
+                      onEdit={() => setOpen({ kind: 'edit', project })}
+                      onNotifications={() => setOpen({ kind: 'notifications', project })}
+                      onDelete={() => setOpen({ kind: 'delete', project })}
+                      onCheck={() => checkNow(project.id)}
+                      checking={checking.includes(project.id)}
+                      checkError={checkErrors[project.id]}
+                    />
+                  </motion.div>
+                )}
+              </SortableProjects>
               <AddCard onClick={() => setOpen({ kind: 'create' })} />
             </div>
             <Legend />

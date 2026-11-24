@@ -30,7 +30,7 @@ PACKAGES = {
         ("Schedule  record", "the times, aligned to the clock, in a zone"),
         ("ScheduleType, ReportMode  enum", "INTERVAL/DAILY; CHANGES/ALWAYS"),
         ("ProjectService", "owner (404), 10 components, SSRF, schedule"),
-        ("ProjectController", "/api/projects, …/report-mode, …/check"),
+        ("ProjectController", "/api/projects, …/order, …/report-mode, …/check"),
         ("Project/ComponentRepository", "queries; monitored list"),
         ("ProjectChanged  record", "event: tells the ticks"),
         ("dto/", "ProjectRequest, ScheduleRequest, …Response"),

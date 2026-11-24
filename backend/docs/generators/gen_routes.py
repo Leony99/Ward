@@ -20,6 +20,7 @@ GROUPS = [
     ("Projects and components", [
         ("GET", "/api/projects", "project/ProjectController", "The dashboard: projects, status, last and next check", "yes", "project, component + memory"),
         ("POST", "/api/projects", "project/ProjectController", "Creates a project with its components (201)", "yes", "project, component"),
+        ("PUT", "/api/projects/order", "project/ProjectController", "The order of the cards, after a drag (204, 400)", "yes", "project.position"),
         ("PUT", "/api/projects/{id}", "project/ProjectController", "Replaces name, description, components, schedule", "yes", "project, component"),
         ("PUT", "/api/projects/{id}/report-mode", "project/ProjectController", "When the report goes out (CHANGES or ALWAYS)", "yes", "project"),
         ("POST", "/api/projects/{id}/check", "project/ProjectController", "Check now: runs the project right away (204, 400, 409)", "yes", "memory; status_event"),

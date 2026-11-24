@@ -24,6 +24,7 @@ Ward's screens: sign-in and the dashboard with the project cards. It is a SPA (R
 | Languages | i18next + react-i18next (`src/i18n/en.json` and `pt-BR.json`) |
 | Style | Tailwind CSS 4, with Ward's colors in `@theme` (`src/styles.css`) |
 | Animation | Motion (cards coming in and status changes) |
+| Drag and drop | @dnd-kit (changing the order of the cards; mouse, touch and keyboard) |
 | Fonts | Syne (titles) and Manrope (text), via `@fontsource` |
 | Tests | Vitest, Testing Library, jsdom |
 
@@ -72,7 +73,7 @@ frontend/
     │   ├── client.ts         every API call (CSRF, Accept-Language, 401, errors)
     │   ├── types.ts          the API shapes (they mirror the backend DTOs)
     │   └── queries.ts        queries and actions (useDashboard every 30 s, useMe, useSaveLanguage, useSaveProject,
-    │                         useDeleteProject, useCheckProject, useCheckingProjects, useSaveReportMode,
+    │                         useDeleteProject, useSaveOrder, useCheckProject, useCheckingProjects, useSaveReportMode,
     │                         useChannels, useSaveChannels, useTestChannel)
     ├── i18n/
     │   ├── en.json, pt-BR.json   every screen text
@@ -81,6 +82,7 @@ frontend/
     │   └── useAccountLanguage.ts  after sign-in, puts the screen and the account on the same language
     ├── components/
     │   ├── ProjectCard.tsx   the card: summary, ↻ check now, components linked by arrows, ⋯ menu (Edit, Notifications, Delete)
+    │   ├── SortableProjects.tsx  makes the cards draggable; reorder.ts computes the new order
     │   ├── ComponentNode.tsx a box on the map (status, provider, name, latency or error)
     │   ├── Arrow.tsx         the link between two components (flow, broken or neutral)
     │   ├── StatusMark.tsx    the status diamond
@@ -130,6 +132,7 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
 ## The dashboard
 
 - One card per project, plus the "Add project" card. Without projects, an invitation shows.
+- **Order:** drag a card to another place (mouse or touch on the whole card, after 8 px of movement, so clicks on its buttons still work; keyboard: Tab to the card, Space, arrows, Space, or Esc to cancel). The dashboard changes right away and the order is saved in the account (`PUT /api/projects/order`); if the API refuses, the cards go back and a message shows. A new project goes to the end.
 - **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `unmonitored`). With a component down, the border turns red. The footer shows the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without any address. The next time is in the project's time zone.
 - **Check now** (↻ next to the ⋯, only when some component has an address): `POST /api/projects/{id}/check`. The icon spins while the API checks (up to ~15 s), then the dashboard is fetched again. It only sends a report if something went down or came back up. An error (e.g. another check still running) shows under the card's footer until the next try.
 - **Components:** stacked in order, each with the status diamond:

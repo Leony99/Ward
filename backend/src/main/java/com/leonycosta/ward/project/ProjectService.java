@@ -46,6 +46,7 @@ import java.util.stream.Collectors;
 //     (the tick comes every 5 minutes), and a known time zone;
 //   - updating replaces the list of components: the ones sent with an id stay (same id), the ones without an id are
 //     new, the ones not sent are deleted.
+// The order of the cards (reorder) does not touch the checks, so it publishes nothing.
 // After every change, publishes ProjectChanged so the check cycle updates itself.
 // "Check now" runs the project right away, through CheckService.
 @Service
@@ -75,7 +76,7 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public DashboardResponse dashboard(UUID ownerId) {
-        List<ProjectResponse> list = projects.findAllByOwnerIdOrderByCreatedAt(ownerId).stream()
+        List<ProjectResponse> list = projects.findAllByOwnerIdOrderByPositionAscCreatedAtAsc(ownerId).stream()
                 .map(this::response)
                 .toList();
         return new DashboardResponse(list);
@@ -85,6 +86,7 @@ public class ProjectService {
     public ProjectResponse create(UUID ownerId, ProjectRequest request) {
         Schedule schedule = validate(request);
         Project project = new Project(ownerId);
+        project.setPosition(projects.lastPosition(ownerId) + 1);
         apply(project, request, schedule);
         projects.save(project);
         events.publishEvent(new ProjectChanged(project.getId(), Set.of(), Set.of()));
@@ -132,6 +134,19 @@ public class ProjectService {
         projects.saveAndFlush(project);
         events.publishEvent(new ProjectChanged(project.getId(), Set.of(), Set.of()));
         return response(project);
+    }
+
+    // The order of the cards after a drag: the list must have each of the user's projects exactly once
+    @Transactional
+    public void reorder(UUID ownerId, List<UUID> ids) {
+        Map<UUID, Project> mine = projects.findAllByOwnerId(ownerId).stream()
+                .collect(Collectors.toMap(Project::getId, Function.identity()));
+        if (ids.size() != mine.size() || !mine.keySet().equals(new HashSet<>(ids))) {
+            throw new RuleViolationException("error.project.order-mismatch");
+        }
+        for (int i = 0; i < ids.size(); i++) {
+            mine.get(ids.get(i)).setPosition(i);
+        }
     }
 
     @Transactional

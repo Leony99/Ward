@@ -164,5 +164,15 @@
     "changes": "Só quando algo ficar fora do ar ou voltar ao ar",
     "always": "A cada checagem no horário",
     "hint": "O relatório lista todas as partes do projeto e vai para os canais abaixo."
+  },
+  "order": {
+    "role": "projeto arrastável",
+    "label": "{{name}} (arraste para mudar a ordem)",
+    "instructions": "Para mudar a ordem, aperte Espaço para pegar o projeto, as setas para movê-lo, Espaço de novo para soltar, ou Esc para cancelar.",
+    "picked": "{{name}} selecionado.",
+    "over": "{{name}} está na posição {{position}} de {{total}}.",
+    "dropped": "{{name}} solto na posição {{position}} de {{total}}.",
+    "cancelled": "Movimento de {{name}} cancelado.",
+    "error": "Não foi possível salvar a nova ordem: {{message}}"
   }
 }

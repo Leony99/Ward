@@ -57,6 +57,32 @@ export function useCheckingProjects(): string[] {
   })
 }
 
+// The order of the cards, after a drag. The dashboard changes right away; if the API refuses, it goes back and
+// onError gets the message.
+export function useSaveOrder(onError: (message: string) => void) {
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: string[]) => call<void>('PUT', '/api/projects/order', { ids }),
+    onMutate: async (ids) => {
+      await queries.cancelQueries({ queryKey: ['dashboard'] })
+      const before = queries.getQueryData<Dashboard>(['dashboard'])
+      if (before) {
+        const byId = new Map(before.projects.map((p) => [p.id, p]))
+        queries.setQueryData<Dashboard>(['dashboard'], {
+          ...before,
+          projects: ids.map((id) => byId.get(id)).filter((p) => p !== undefined),
+        })
+      }
+      return { before }
+    },
+    onError: (error, _ids, context) => {
+      if (context?.before) queries.setQueryData(['dashboard'], context.before)
+      onError(error.message)
+    },
+    onSettled: () => queries.invalidateQueries({ queryKey: ['dashboard'] }),
+  })
+}
+
 export function useDeleteProject() {
   const queries = useQueryClient()
   return useMutation({

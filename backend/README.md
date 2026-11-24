@@ -107,6 +107,7 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `POST /api/logout` | yes | Ends the session (204) |
 | `GET /api/projects` | yes | The dashboard: `{projects: [{id, name, description, components: [...], schedule, reportMode, lastCheckAt, nextCheckAt}]}` |
 | `POST /api/projects` | yes | Creates a project with its components (201) |
+| `PUT /api/projects/order` | yes | The order of the cards, after a drag: `{"ids": [...]}` with each of the user's projects exactly once (204; 400 otherwise). A new project goes to the end |
 | `PUT /api/projects/{id}` | yes | Replaces name, description, components and schedule (200) |
 | `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
 | `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no component has an address; 409 if a tick kept running for over 60 s; 404 for someone else's project |
@@ -267,7 +268,7 @@ Dashboard: https://ward-….run.app
 
 ## Database
 
-The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode. Hibernate only validates (`ddl-auto=validate`).
+The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, and [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards. Hibernate only validates (`ddl-auto=validate`).
 
 | Table | What it stores |
 |---|---|

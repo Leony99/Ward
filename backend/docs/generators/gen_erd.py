@@ -23,8 +23,8 @@ TABLES = {
         ("id", "UUID", "PK"), ("owner_id", "UUID", "FK"), ("name", "VARCHAR(60)", ""),
         ("description", "VARCHAR(160)", ""), ("created_at", "TIMESTAMPTZ", ""), ("updated_at", "TIMESTAMPTZ", ""),
         ("schedule_type", "VARCHAR(20)", ""), ("interval_minutes", "INT", ""), ("daily_times", "VARCHAR(40)", ""),
-        ("time_zone", "VARCHAR(60)", ""), ("report_mode", "VARCHAR(20)", "")]),
-    "alert_channel": (540, 490, YELLOW, "where the project's report goes", [
+        ("time_zone", "VARCHAR(60)", ""), ("report_mode", "VARCHAR(20)", ""), ("position", "INT", "")]),
+    "alert_channel": (540, 520, YELLOW, "where the project's report goes", [
         ("id", "UUID", "PK"), ("project_id", "UUID", "FK"), ("type", "VARCHAR(20)", "UK"),
         ("active", "BOOLEAN", ""), ("encrypted_target", "BYTEA", "")]),
     "component": (1040, 170, MINT, "a box on the map", [
@@ -68,7 +68,7 @@ def height(table):
 W, H = 1500, 1110
 s = Svg(W)
 s.text(40, 52, "Ward: database tables (ERD)", 24, TITLE, "700")
-s.text(40, 80, "PostgreSQL 18, created by Flyway (V1__init.sql; V2 adds the project's schedule). Cascading deletes: deleting a project", 13, MUTED)
+s.text(40, 80, "PostgreSQL 18, created by Flyway (V1__init.sql; V2 adds the schedule, V3 the order of the cards). Cascading deletes: deleting a project", 13, MUTED)
 s.text(40, 100, "removes its components, the history (status_event) and the channels; deleting a user removes their logins and projects.", 13, MUTED)
 s.text(40, 120, "users.locale: the screen and report language (\"en\", \"pt-BR\"; null = not chosen). project: INTERVAL every interval_minutes, or DAILY at daily_times.", 13, MUTED)
 x = 40
@@ -115,7 +115,7 @@ s.text(1040, 920, "Unique as a pair:", 12, VIOLET, "700")
 s.text(1040, 942, "external_login (provider, external_id)", 12, TEXT)
 s.text(1040, 964, "alert_channel (project_id, type)", 12, TEXT)
 s.text(1040, 1000, "Indexes:", 12, YELLOW, "700")
-s.text(1040, 1022, "project (owner_id, created_at)", 12, TEXT)
+s.text(1040, 1022, "project (owner_id, position)", 12, TEXT)
 s.text(1040, 1044, "component (project_id, position)", 12, TEXT)
 s.text(1040, 1066, "status_event (component_id, occurred_at DESC)", 12, TEXT)
 s.save(Path(__file__).resolve().parent.parent / "erd.svg", H)

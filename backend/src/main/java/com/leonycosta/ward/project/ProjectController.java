@@ -2,6 +2,7 @@ package com.leonycosta.ward.project;
 
 import com.leonycosta.ward.auth.CurrentUser;
 import com.leonycosta.ward.project.dto.DashboardResponse;
+import com.leonycosta.ward.project.dto.OrderRequest;
 import com.leonycosta.ward.project.dto.ProjectRequest;
 import com.leonycosta.ward.project.dto.ProjectResponse;
 import com.leonycosta.ward.project.dto.ReportModeRequest;
@@ -39,6 +40,13 @@ public class ProjectController {
     @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse create(Authentication auth, @Valid @RequestBody ProjectRequest request) {
         return service.create(CurrentUser.id(auth), request);
+    }
+
+    // the order of the cards, after a drag (a fixed path wins over /{id})
+    @PutMapping("/order")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reorder(Authentication auth, @Valid @RequestBody OrderRequest request) {
+        service.reorder(CurrentUser.id(auth), request.ids());
     }
 
     @PutMapping("/{id}")

@@ -111,6 +111,52 @@ class ProjectTest extends IntegrationTest {
         assertThat(get("/api/projects", asUser(owner)).list("$.projects[*].name")).containsExactly("Private");
     }
 
+    // ------------------------------------------------------------------ order (dragging the cards)
+
+    private List<String> dashboardNames(UUID user) {
+        return get("/api/projects", asUser(user)).expect(200).list("$.projects[*].name");
+    }
+
+    @Test
+    void newProjectsGoToTheEnd() {
+        UUID user = newUser();
+        create(user, "A", threeComponents()).expect(201);
+        create(user, "B", threeComponents()).expect(201);
+        create(user, "C", threeComponents()).expect(201);
+
+        assertThat(dashboardNames(user)).containsExactly("A", "B", "C");
+    }
+
+    @Test
+    void savedOrderIsTheDashboardOrder() {
+        UUID user = newUser();
+        String a = create(user, "A", threeComponents()).expect(201).str("$.id");
+        String b = create(user, "B", threeComponents()).expect(201).str("$.id");
+        String c = create(user, "C", threeComponents()).expect(201).str("$.id");
+
+        put("/api/projects/order", body("ids", List.of(c, a, b)), asUser(user)).expect(204);
+        create(user, "D", threeComponents()).expect(201);
+
+        assertThat(dashboardNames(user)).containsExactly("C", "A", "B", "D");
+    }
+
+    @Test
+    void orderMustListExactlyTheUsersProjects() {
+        UUID user = newUser();
+        String a = create(user, "A", threeComponents()).expect(201).str("$.id");
+        String b = create(user, "B", threeComponents()).expect(201).str("$.id");
+        UUID other = newUser();
+        String foreign = create(other, "X", threeComponents()).expect(201).str("$.id");
+
+        ApiResponse missing = put("/api/projects/order", body("ids", List.of(b)), asUser(user)).expect(400);
+        put("/api/projects/order", body("ids", List.of(b, a, foreign)), asUser(user)).expect(400);
+        put("/api/projects/order", body("ids", List.of(b, b)), asUser(user)).expect(400);
+
+        assertThat(missing.str("$.detail")).isEqualTo("The new order must list each of your projects once.");
+        assertThat(dashboardNames(user)).containsExactly("A", "B");
+        assertThat(dashboardNames(other)).containsExactly("X");
+    }
+
     @Test
     void missingProjectGives404() {
         put("/api/projects/" + UUID.randomUUID(), project("X", threeComponents()), asUser(newUser())).expect(404);
