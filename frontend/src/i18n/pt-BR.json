@@ -68,6 +68,8 @@
     "components_other": "{{count}} partes",
     "waiting": "aguardando a primeira checagem",
     "options": "Opções de {{name}}",
+    "check": "Checar {{name}} agora",
+    "checking": "Checando {{name}}…",
     "edit": "Editar",
     "notifications": "Notificações",
     "delete": "Excluir",

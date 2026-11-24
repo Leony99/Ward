@@ -52,6 +52,13 @@ public class ProjectController {
         return service.setReportMode(CurrentUser.id(auth), id, request.reportMode());
     }
 
+    // "Check now": runs the project's checks right away (with the usual retry) and answers when they are done
+    @PostMapping("/{id}/check")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void checkNow(Authentication auth, @PathVariable UUID id) {
+        service.checkNow(CurrentUser.id(auth), id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(Authentication auth, @PathVariable UUID id) {

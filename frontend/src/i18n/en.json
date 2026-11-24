@@ -68,6 +68,8 @@
     "components_other": "{{count}} components",
     "waiting": "waiting for the first check",
     "options": "Options for {{name}}",
+    "check": "Check {{name}} now",
+    "checking": "Checking {{name}}…",
     "edit": "Edit",
     "notifications": "Notifications",
     "delete": "Delete",

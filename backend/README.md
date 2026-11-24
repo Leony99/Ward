@@ -92,7 +92,7 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | API error messages (the ProblemDetail `detail`, including Bean Validation) | The request's `Accept-Language` (the screen sends its own). `Languages.localeResolver` turns any Portuguese into `pt-BR` and anything else into English |
 | Alerts (e-mail and Discord) | The one the project owner saved in `users.locale`; none saved = English |
 
-- **Errors carry a key, not a text:** `NotFoundException`, `RuleViolationException`, `DeliveryFailedException` and the 401 for a deleted account extend `LocalizedException` (HTTP status + message key + arguments). `ErrorHandler` turns the key into the text in the request language, e.g. `error.component.blocked-url` with the component name.
+- **Errors carry a key, not a text:** `NotFoundException`, `RuleViolationException`, `ConflictException`, `DeliveryFailedException` and the 401 for a deleted account extend `LocalizedException` (HTTP status + message key + arguments). `ErrorHandler` turns the key into the text in the request language, e.g. `error.component.blocked-url` with the component name.
 - **Report texts:** `AlertText` builds the title and the lines from the `report.*` and `alert.*` keys, with the date format of the language (`Nov 21, 05:00` or `21/11 05:00`) in the project's time zone. The checker's reasons (`timed out`, `host not found`…) are stored in English and translated in the report by the `check.error.*` keys.
 - **Saving the language:** `PUT /api/me/locale` with `{"locale": "en"}` or `{"locale": "pt-BR"}`; anything else is 400. The screen saves it after sign-in (the browser's language, or the one chosen on the PT | EN switch).
 - `spring.messages.fallback-to-system-locale=false`: a language without a file falls back to English, not to the server's language.
@@ -109,6 +109,7 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `POST /api/projects` | yes | Creates a project with its components (201) |
 | `PUT /api/projects/{id}` | yes | Replaces name, description, components and schedule (200) |
 | `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
+| `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no component has an address; 409 if a tick kept running for over 60 s; 404 for someone else's project |
 | `DELETE /api/projects/{id}` | yes | Deletes the project, its components, history and channels (204) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
 | `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
@@ -158,7 +159,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 | `auth` | `SecurityConfig` (access rules), `ExternalLoginService` (who may sign in and account linking), `GithubUserService` (GitHub), `GoogleUserService` (Google), `CurrentUser` (reads the signed-in user's id), `LoginFailureHandler` (where the screen goes back to if sign-in fails) |
 | `user` | `User`, `ExternalLogin`, repositories and `MeController` (`/api/me`, `/api/me/locale`) |
 | `project` | `Project`, `Component`, `Schedule` (the times of a project, aligned to the clock), `ScheduleType`, `ReportMode`, `ProjectService` (rules: owner, component limit, SSRF, schedule), `ProjectController`, the DTOs and the `ProjectChanged` event |
-| `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404) and `RuleViolationException` (400), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
+| `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404), `RuleViolationException` (400) and `ConflictException` (409), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
 | `alert` | `AlertChannel` and `ChannelService` (each project's channels), `AlertService` (sends a project's report), `Report`/`ReportLine` (how a run went), `ReportPolicy` (whether it goes out), `AlertText` (the text, in the owner's language), `Notice` (title + lines + tone), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook) |
 | `crypto` | `Encryptor` (AES-GCM) and `CryptoConfig` (reads the master key) |
 | `check` | `CheckService` (the tick), `DueProjects` (who runs on a tick), `StatusRule` (up, down, what changed), `CurrentState` (status and last runs in memory), `MonitoredComponentCache` (monitored projects in memory), `Checker` and `HttpChecker` (the GET), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the local profile's own tick, every minute) |
@@ -197,6 +198,8 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
    | `SAVED` | it was created or edited since the last tick (also a change of report mode) |
    | `WARMUP` | one of its components has no status in memory (Ward just started) |
 
+   Outside the ticks, the card's "check now" button (`POST /api/projects/{id}/check`) runs one project right away with the reason `MANUAL`. It shares the tick's lock: it waits for a running tick, and a tick that arrives meanwhile is ignored (the next tick's window reaches back, so no time is lost).
+
 3. Runs them **at the same time**, each in a virtual thread. Inside a project, every component is checked at the same time; the ones that failed get **one more attempt** after `ward.check.retry-delay` (5 s), still in the same tick.
 4. Applies the `StatusRule`, keeps the new state in `CurrentState` and records **only the changes** in the database.
 5. Sends **one report per project**, if the `ReportPolicy` says so, through the project's active channels, in the owner's language.
@@ -219,7 +222,7 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
 |---|---|---|
 | a component went down or came back up | sends | sends |
 | scheduled, nothing changed | — | sends |
-| just saved or warming up, nothing changed | — | — |
+| just saved, warming up or "check now", nothing changed | — | — |
 
 ```
 Pack — API is down · check of 06:00            (pt-BR: Pack — API fora do ar · checagem das 06:00)

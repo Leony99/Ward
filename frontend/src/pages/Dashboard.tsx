@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useDashboard, useDeleteProject, useSaveProject } from '../api/queries'
+import { useCheckingProjects, useCheckProject, useDashboard, useDeleteProject, useSaveProject } from '../api/queries'
 import type { Project } from '../api/types'
 import { ConfirmDelete } from '../components/ConfirmDelete'
 import { ProjectCard } from '../components/ProjectCard'
@@ -29,6 +29,14 @@ export function Dashboard() {
   const remove = useDeleteProject()
   const now = useNow()
   const [open, setOpen] = useState<Open>(null)
+  // the last "check now" error of each project, until it is checked again
+  const [checkErrors, setCheckErrors] = useState<Record<string, string>>({})
+  const check = useCheckProject((id, message) => setCheckErrors((errors) => ({ ...errors, [id]: message })))
+  const checking = useCheckingProjects()
+  const checkNow = (id: string) => {
+    setCheckErrors((errors) => Object.fromEntries(Object.entries(errors).filter(([key]) => key !== id)))
+    check.mutate(id)
+  }
   const projects = dashboard.data?.projects ?? []
   const close = () => setOpen(null)
   useAccountLanguage()
@@ -75,6 +83,9 @@ export function Dashboard() {
                     onEdit={() => setOpen({ kind: 'edit', project })}
                     onNotifications={() => setOpen({ kind: 'notifications', project })}
                     onDelete={() => setOpen({ kind: 'delete', project })}
+                    onCheck={() => checkNow(project.id)}
+                    checking={checking.includes(project.id)}
+                    checkError={checkErrors[project.id]}
                   />
                 </motion.div>
               ))}

@@ -229,7 +229,12 @@ class CheckServiceTest extends IntegrationTest {
         assertThat(received.getFirst().title()).startsWith(c.name() + " — API is down · check of ");
         assertThat(received.getFirst().lines().getFirst()).contains("HTTP 503", "down since");
         assertThat(received.getFirst().tone()).isEqualTo(Notice.Tone.BAD);
-        verify(discord).send(eq(WEBHOOK), any());
+        // only this project's sends: projects left down by other tests may come back on the same hour
+        assertThat(mockingDetails(discord).getInvocations().stream()
+                .filter(i -> i.getMethod().getName().equals("send"))
+                .filter(i -> ((Notice) i.getArgument(1)).title().startsWith(c.name() + " — "))
+                .map(i -> (String) i.getArgument(0)))
+                .containsExactly(WEBHOOK);
     }
 
     @Test
@@ -427,6 +432,101 @@ class CheckServiceTest extends IntegrationTest {
             release.countDown();
         }
         assertThat(first.get(10, TimeUnit.SECONDS)).isPresent();
+        assertThat(discordReceived(c.name())).hasSize(1);
+    }
+
+    // ------------------------------------------------------------------ checking now (the card's button)
+
+    private ApiResponse checkNow(Scenario c) {
+        return post("/api/projects/" + c.projectId() + "/check", null, asUser(c.user()));
+    }
+
+    @Test
+    void checkNowRunsRightAwayAndReportsAChange() {
+        Scenario c = watchedProject();
+        answer(c.url(), CheckServiceTest::failure);
+        long before = checksOf(c.url());
+        NOW.updateAndGet(t -> t.plus(Duration.ofMinutes(1)));
+
+        checkNow(c).expect(204);
+
+        assertThat(checksOf(c.url()) - before).isEqualTo(2);
+        assertThat(statusOf(c.componentId())).isEqualTo(ComponentStatus.DOWN);
+        assertThat(discordReceived(c.name())).singleElement()
+                .extracting(Notice::title).asString().contains("API is down");
+        assertThat(Instant.parse(get("/api/projects", asUser(c.user())).str("$.projects[0].lastCheckAt")))
+                .isEqualTo(NOW.get());
+    }
+
+    @Test
+    void checkNowWithoutAChangeSendsNothingEvenWhenAlways() {
+        Scenario c = watchedProject();
+        put("/api/projects/" + c.projectId() + "/report-mode", body("reportMode", "ALWAYS"), asUser(c.user()))
+                .expect(200);
+        long before = checksOf(c.url());
+
+        checkNow(c).expect(204);
+
+        assertThat(checksOf(c.url())).isGreaterThan(before);
+        assertThat(discordReceived(c.name())).isEmpty();
+    }
+
+    @Test
+    void checkNowOfSomeoneElsesProjectIsNotFound() {
+        Scenario c = watchedProject();
+        long before = checksOf(c.url());
+
+        post("/api/projects/" + c.projectId() + "/check", null, asUser(newUser())).expect(404);
+
+        assertThat(checksOf(c.url())).isEqualTo(before);
+    }
+
+    @Test
+    void checkNowOfAProjectWithoutAddressesIsRefused() {
+        UUID user = newUser();
+        String id = post("/api/projects", body("schedule", defaultSchedule(), "name", "No url", "description", null,
+                "components", List.of(body("name", "Database", "providerLabel", "Neon", "url", null))), asUser(user))
+                .expect(201).str("$.id");
+
+        ApiResponse r = post("/api/projects/" + id + "/check", null, asUser(user)).expect(400);
+
+        assertThat(r.str("$.detail")).isEqualTo("This project has no address to check.");
+    }
+
+    @Test
+    void checkNowWaitsForARunningTick() throws Exception {
+        Scenario c = watchedProject();
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger atTheSameTime = new AtomicInteger();
+        AtomicInteger most = new AtomicInteger();
+        answer(c.url(), () -> {
+            most.accumulateAndGet(atTheSameTime.incrementAndGet(), Math::max);
+            started.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            atTheSameTime.decrementAndGet();
+            return failure();
+        });
+        NOW.updateAndGet(t -> t.truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(1)));
+
+        CompletableFuture<OptionalInt> tick = CompletableFuture.supplyAsync(service::tick);
+        CompletableFuture<ApiResponse> manual;
+        try {
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            manual = CompletableFuture.supplyAsync(() -> checkNow(c));
+            Thread.sleep(200);
+            assertThat(manual).isNotDone();
+        } finally {
+            release.countDown();
+        }
+        assertThat(tick.get(10, TimeUnit.SECONDS)).isPresent();
+        manual.get(10, TimeUnit.SECONDS).expect(204);
+        assertThat(most.get()).isEqualTo(1);
+        // the tick reported the outage; the manual run that followed saw no change
         assertThat(discordReceived(c.name())).hasSize(1);
     }
 

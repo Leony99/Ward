@@ -5,10 +5,14 @@ import { Arrow } from './Arrow'
 import { ComponentNode } from './ComponentNode'
 import { arrowStyle, nextCheckText, projectSummary, relativeTime } from './status'
 
-// A project's card: name, summary, the components stacked and linked by arrows, and an actions menu.
+// A project's card: name, summary, the "check now" button, the components stacked and linked by arrows, and an
+// actions menu.
 interface Props {
   project: Project
   now: Date
+  checking: boolean
+  checkError?: string
+  onCheck: () => void
   onEdit: () => void
   onNotifications: () => void
   onDelete: () => void
@@ -20,12 +24,13 @@ const BADGE = {
   neutral: 'border-line text-soft',
 } as const
 
-export function ProjectCard({ project, now, onEdit, onNotifications, onDelete }: Props) {
+export function ProjectCard({ project, now, checking, checkError, onCheck, onEdit, onNotifications, onDelete }: Props) {
   const { t, i18n } = useTranslation()
   const titleId = useId()
   const components = [...project.components].sort((a, b) => a.position - b.position)
   const summary = projectSummary(components, t)
   const hasDown = components.some((c) => c.status === 'DOWN')
+  const canCheck = components.some((c) => c.url)
   // "last check 4 min ago · next at 07:00"; a project without addresses has nothing to check
   const checks = project.nextCheckAt
     ? [
@@ -55,6 +60,7 @@ export function ProjectCard({ project, now, onEdit, onNotifications, onDelete }:
           <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${BADGE[summary.tone]}`}>
             {summary.text}
           </span>
+          {canCheck && <CheckButton name={project.name} checking={checking} onCheck={onCheck} />}
           <Menu name={project.name} onEdit={onEdit} onNotifications={onNotifications} onDelete={onDelete} />
         </div>
       </header>
@@ -72,12 +78,49 @@ export function ProjectCard({ project, now, onEdit, onNotifications, onDelete }:
         <span>{t('card.components', { count: components.length })}</span>
         <span className="text-right">{checks}</span>
       </footer>
+      {checkError && (
+        <p role="alert" className="mt-2 text-right text-xs text-down">
+          {checkError}
+        </p>
+      )}
     </article>
   )
 }
 
+// "Check now": a ↻ that spins while the project's checks run (the API answers when they are done)
+function CheckButton({ name, checking, onCheck }: { name: string; checking: boolean; onCheck: () => void }) {
+  const { t } = useTranslation()
+  const label = checking ? t('card.checking', { name }) : t('card.check', { name })
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-busy={checking}
+      disabled={checking}
+      onClick={onCheck}
+      className="grid size-7 place-items-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink disabled:cursor-progress disabled:hover:bg-transparent"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className={`size-4 ${checking ? 'motion-safe:animate-spin text-cyan' : ''}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <path d="M21 3v6h-6" />
+      </svg>
+    </button>
+  )
+}
+
 // The card's "⋯" menu: Edit, Notifications, Delete. Closes on choosing, with Esc or by clicking outside.
-function Menu({ name, onEdit, onNotifications, onDelete }: Omit<Props, 'project' | 'now'> & { name: string }) {
+function Menu({ name, onEdit, onNotifications, onDelete }: Pick<Props, 'onEdit' | 'onNotifications' | 'onDelete'> & { name: string }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)

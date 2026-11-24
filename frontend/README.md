@@ -72,14 +72,15 @@ frontend/
     │   ├── client.ts         every API call (CSRF, Accept-Language, 401, errors)
     │   ├── types.ts          the API shapes (they mirror the backend DTOs)
     │   └── queries.ts        queries and actions (useDashboard every 30 s, useMe, useSaveLanguage, useSaveProject,
-    │                         useDeleteProject, useSaveReportMode, useChannels, useSaveChannels, useTestChannel)
+    │                         useDeleteProject, useCheckProject, useCheckingProjects, useSaveReportMode,
+    │                         useChannels, useSaveChannels, useTestChannel)
     ├── i18n/
     │   ├── en.json, pt-BR.json   every screen text
     │   ├── index.ts          starts i18next; chooseLanguage, adoptLanguage
     │   ├── language.ts       browser detection and the choice kept in localStorage
     │   └── useAccountLanguage.ts  after sign-in, puts the screen and the account on the same language
     ├── components/
-    │   ├── ProjectCard.tsx   the card: summary, components linked by arrows, ⋯ menu (Edit, Notifications, Delete)
+    │   ├── ProjectCard.tsx   the card: summary, ↻ check now, components linked by arrows, ⋯ menu (Edit, Notifications, Delete)
     │   ├── ComponentNode.tsx a box on the map (status, provider, name, latency or error)
     │   ├── Arrow.tsx         the link between two components (flow, broken or neutral)
     │   ├── StatusMark.tsx    the status diamond
@@ -130,6 +131,7 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
 
 - One card per project, plus the "Add project" card. Without projects, an invitation shows.
 - **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `unmonitored`). With a component down, the border turns red. The footer shows the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without any address. The next time is in the project's time zone.
+- **Check now** (↻ next to the ⋯, only when some component has an address): `POST /api/projects/{id}/check`. The icon spins while the API checks (up to ~15 s), then the dashboard is fetched again. It only sends a report if something went down or came back up. An error (e.g. another check still running) shows under the card's footer until the next try.
 - **Components:** stacked in order, each with the status diamond:
 
   | Status | Diamond | On the right |
@@ -168,6 +170,7 @@ Based on the Tesseract project (`Projects/Ideas/(Frontend)Tesseract`), following
 | `idle` | `#8b88a0` | Component unmonitored |
 
 - Glass cards (`.glass`), pill buttons (`.btn`, `.btn-solid`), the thin background grid (`.grid-bg`), the title label (`.eyebrow`) and the gradient text (`.gradient-text`).
+- Everything clickable shows the hand cursor (a rule in `@layer base`: Tailwind 4 leaves buttons with the arrow).
 - These classes live in `@layer components`, and the base styles in `@layer base`. That way, a Tailwind class on the element (e.g. `text-down` on a `.btn`) can change them. Outside a layer, they would always win.
 - No Tesseract 3D scene: on a dashboard, it would get in the way of reading.
 - Respects `prefers-reduced-motion`.

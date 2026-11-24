@@ -27,6 +27,7 @@ ROUTES = [
                "PUT /api/me/locale  (language: chosen or detected)",
                "GET /api/projects  (dashboard, every 30 s)",
                "POST, PUT, DELETE /api/projects[/{id}]  (project modals)",
+               "POST /api/projects/{id}/check  (the card's ↻ button)",
                "PUT /api/projects/{id}/report-mode  (notifications modal)",
                "GET, PUT /api/projects/{id}/channels  and  POST …/{type}/test",
                "No session (401): back to /sign-in."]),

@@ -8,13 +8,41 @@ import { ProjectCard } from './ProjectCard'
 // A project's card: the components stacked, linked by arrows, each with its status.
 const now = new Date('2026-11-19T13:00:00Z')
 
-function renderCard(p = pack()) {
-  const actions = { onEdit: vi.fn(), onNotifications: vi.fn(), onDelete: vi.fn() }
-  const r = render(<ProjectCard project={p} now={now} {...actions} />)
+function renderCard(p = pack(), check: { checking?: boolean; checkError?: string } = {}) {
+  const actions = { onEdit: vi.fn(), onNotifications: vi.fn(), onDelete: vi.fn(), onCheck: vi.fn() }
+  const r = render(<ProjectCard project={p} now={now} checking={check.checking ?? false} checkError={check.checkError} {...actions} />)
   return { ...r, actions }
 }
 
 describe('ProjectCard', () => {
+  it('the check button runs the check', async () => {
+    const { actions } = renderCard()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check Pack now' }))
+
+    expect(actions.onCheck).toHaveBeenCalledOnce()
+  })
+
+  it('while checking, the button is disabled and says so', () => {
+    renderCard(pack(), { checking: true })
+
+    const button = screen.getByRole('button', { name: 'Checking Pack…' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('a project without addresses has no check button', () => {
+    renderCard(project('Docs', [component('Database', 'UNMONITORED')]))
+
+    expect(screen.queryByRole('button', { name: /check docs now/i })).not.toBeInTheDocument()
+  })
+
+  it('a failed check shows its message on the card', () => {
+    renderCard(pack(), { checkError: 'Another check is still running.' })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Another check is still running.')
+  })
+
   it('shows the name, the description and the summary', () => {
     renderCard()
 

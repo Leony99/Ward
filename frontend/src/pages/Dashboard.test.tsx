@@ -23,7 +23,7 @@ function answerWith(dashboard: DashboardData, me: Me = ME) {
   const fakeFetch = vi.fn(async (url: string, options?: RequestInit) => {
     const method = options?.method ?? 'GET'
     if (method === 'DELETE') return new Response(null, { status: 204 })
-    if (url.endsWith('/test')) return new Response(null, { status: 204 })
+    if (url.endsWith('/test') || url.endsWith('/check')) return new Response(null, { status: 204 })
     const body =
       url === '/api/me/locale'
         ? { ...me, locale: JSON.parse(options!.body as string).locale }
@@ -171,6 +171,19 @@ describe('Dashboard', () => {
 
     await waitFor(() => expect(calls(fakeFetch, 'DELETE')).toHaveLength(1))
     expect(calls(fakeFetch, 'DELETE')[0][0]).toBe('/api/projects/' + p.id)
+  })
+
+  it('the check button runs the project via POST and reloads the dashboard', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const p = pack()
+    const fakeFetch = answerWith({ projects: [p] })
+    renderDashboard()
+
+    await user.click(await screen.findByRole('button', { name: 'Check Pack now' }))
+
+    await waitFor(() => expect(calls(fakeFetch, 'POST')).toHaveLength(1))
+    expect(calls(fakeFetch, 'POST')[0][0]).toBe('/api/projects/' + p.id + '/check')
+    await waitFor(() => expect(calls(fakeFetch, 'GET').filter(([url]) => url === '/api/projects')).toHaveLength(2))
   })
 
   it('Notifications from the menu loads the channels, saves via PUT and tests via POST', async () => {

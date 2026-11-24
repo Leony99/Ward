@@ -4,6 +4,7 @@ import com.leonycosta.ward.alert.AlertService;
 import com.leonycosta.ward.alert.Report;
 import com.leonycosta.ward.alert.ReportLine;
 import com.leonycosta.ward.alert.ReportPolicy;
+import com.leonycosta.ward.alert.RunReason;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +16,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -25,7 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.ReentrantLock;
 
 // A tick (POST /internal/check, called every 5 minutes by Cloud Scheduler, or every minute by @Scheduled in the
 // local profile):
@@ -39,6 +41,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 //
 // A component not yet in memory (Ward just started) first reads its last event from the database, to know whether
 // its outage was already reported. If a tick is still running when another one arrives, the second is ignored.
+//
+// "Check now" (checkNow, the card's button) runs one project right away, under the same lock as the tick: it waits
+// for a running tick to finish, and a tick that arrives meanwhile is ignored (its window reaches back, so the next
+// tick still runs the slots it would have run). One run at a time keeps the "forgotten" bookkeeping of CurrentState
+// simple: no run can still be using a generation that another one already cleared.
 @Service
 public class CheckService {
 
@@ -46,6 +53,11 @@ public class CheckService {
     // the window of the first tick after a start, and the most a window looks back after a pause
     static final Duration FIRST_WINDOW = Duration.ofMinutes(5);
     static final Duration LONGEST_WINDOW = Duration.ofMinutes(15);
+    // how long "check now" waits for a running tick (a tick takes at most ~45 s: 20 s, the retry delay and 20 s)
+    static final Duration MANUAL_WAIT = Duration.ofSeconds(60);
+
+    // What "check now" did
+    public enum Manual { RAN, NOTHING_TO_CHECK, BUSY }
 
     private final MonitoredComponentCache cache;
     private final CurrentState state;
@@ -54,7 +66,7 @@ public class CheckService {
     private final StatusEventRepository events;
     private final AlertService alerts;
     private final Clock clock;
-    private final AtomicBoolean running = new AtomicBoolean(false);
+    private final ReentrantLock running = new ReentrantLock();
     // ceiling for each check: HttpChecker already stops at 10 s; this protects against a checker that hangs
     private final Duration perComponentTimeout;
     private final Duration retryDelay;
@@ -77,7 +89,7 @@ public class CheckService {
 
     // The number of projects that ran, or empty if another tick was still running
     public OptionalInt tick() {
-        if (!running.compareAndSet(false, true)) {
+        if (!running.tryLock()) {
             return OptionalInt.empty();
         }
         try {
@@ -94,7 +106,35 @@ public class CheckService {
             state.clearForgottenUpTo(generation);
             return OptionalInt.of(runs.size());
         } finally {
-            running.set(false);
+            running.unlock();
+        }
+    }
+
+    // Runs one project now (its owner was already checked by ProjectService). NOTHING_TO_CHECK: no component with an
+    // address. BUSY: a tick kept running for longer than MANUAL_WAIT.
+    public Manual checkNow(UUID projectId) {
+        try {
+            if (!running.tryLock(MANUAL_WAIT.toMillis(), TimeUnit.MILLISECONDS)) {
+                return Manual.BUSY;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Manual.BUSY;
+        }
+        try {
+            Optional<MonitoredProject> project = cache.projects().stream()
+                    .filter(p -> p.projectId().equals(projectId))
+                    .findFirst();
+            if (project.isEmpty()) {
+                return Manual.NOTHING_TO_CHECK;
+            }
+            Instant now = clock.instant();
+            long generation = state.generation();
+            runSafely(new Run(project.get(), RunReason.MANUAL, now), generation, now);
+            state.clearForgottenUpTo(generation);
+            return Manual.RAN;
+        } finally {
+            running.unlock();
         }
     }
 

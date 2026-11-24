@@ -1,8 +1,10 @@
 package com.leonycosta.ward.project;
 
 import com.leonycosta.ward.check.BlockedAddressException;
+import com.leonycosta.ward.check.CheckService;
 import com.leonycosta.ward.check.SsrfGuard;
 import com.leonycosta.ward.check.StatusLookup;
+import com.leonycosta.ward.config.ConflictException;
 import com.leonycosta.ward.config.NotFoundException;
 import com.leonycosta.ward.config.RuleViolationException;
 import com.leonycosta.ward.project.dto.ComponentRequest;
@@ -45,6 +47,7 @@ import java.util.stream.Collectors;
 //   - updating replaces the list of components: the ones sent with an id stay (same id), the ones without an id are
 //     new, the ones not sent are deleted.
 // After every change, publishes ProjectChanged so the check cycle updates itself.
+// "Check now" runs the project right away, through CheckService.
 @Service
 public class ProjectService {
 
@@ -52,17 +55,20 @@ public class ProjectService {
     private final SsrfGuard ssrfGuard;
     private final ApplicationEventPublisher events;
     private final StatusLookup status;
+    private final CheckService checks;
     private final Clock clock;
     private final int maxComponents;
 
     private static final Pattern HH_MM = Pattern.compile("\\d{2}:\\d{2}");
 
     public ProjectService(ProjectRepository projects, SsrfGuard ssrfGuard, ApplicationEventPublisher events,
-                          StatusLookup status, Clock clock, @Value("${ward.components.max}") int maxComponents) {
+                          StatusLookup status, CheckService checks, Clock clock,
+                          @Value("${ward.components.max}") int maxComponents) {
         this.projects = projects;
         this.ssrfGuard = ssrfGuard;
         this.events = events;
         this.status = status;
+        this.checks = checks;
         this.clock = clock;
         this.maxComponents = maxComponents;
     }
@@ -134,6 +140,17 @@ public class ProjectService {
         Set<UUID> components = project.getComponents().stream().map(Component::getId).collect(Collectors.toSet());
         projects.delete(project);
         events.publishEvent(new ProjectChanged(projectId, components, Set.of()));
+    }
+
+    // Not @Transactional: the checks take up to ~15 s, and a transaction would hold a database connection all that
+    // time. The new status is in memory; the screen fetches the dashboard again afterwards.
+    public void checkNow(UUID ownerId, UUID projectId) {
+        ownedBy(ownerId, projectId);
+        switch (checks.checkNow(projectId)) {
+            case RAN -> { }
+            case NOTHING_TO_CHECK -> throw new RuleViolationException("error.check.nothing-to-check");
+            case BUSY -> throw new ConflictException("error.check.busy");
+        }
     }
 
     private Project ownedBy(UUID ownerId, UUID projectId) {

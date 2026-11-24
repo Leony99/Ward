@@ -56,6 +56,18 @@
     outline: 2px solid var(--color-cyan);
     outline-offset: 3px;
   }
+
+  /* Tailwind 4 leaves buttons with the default arrow cursor: everything clickable shows the hand */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary,
+  input[type='radio']:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  label:has(input[type='radio']:not(:disabled)),
+  label:has(input[type='checkbox']:not(:disabled)) {
+    cursor: pointer;
+  }
 }
 
 /* Ward's own classes. They live in Tailwind's "components" layer: that way a utility class

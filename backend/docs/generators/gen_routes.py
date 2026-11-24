@@ -22,6 +22,7 @@ GROUPS = [
         ("POST", "/api/projects", "project/ProjectController", "Creates a project with its components (201)", "yes", "project, component"),
         ("PUT", "/api/projects/{id}", "project/ProjectController", "Replaces name, description, components, schedule", "yes", "project, component"),
         ("PUT", "/api/projects/{id}/report-mode", "project/ProjectController", "When the report goes out (CHANGES or ALWAYS)", "yes", "project"),
+        ("POST", "/api/projects/{id}/check", "project/ProjectController", "Check now: runs the project right away (204, 400, 409)", "yes", "memory; status_event"),
         ("DELETE", "/api/projects/{id}", "project/ProjectController", "Deletes everything of the project (204)", "yes", "project (cascade)"),
     ]),
     ("Report channels", [

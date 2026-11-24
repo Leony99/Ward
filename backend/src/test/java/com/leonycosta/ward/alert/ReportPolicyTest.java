@@ -7,7 +7,8 @@ import static com.leonycosta.ward.project.ReportMode.CHANGES;
 import static org.assertj.core.api.Assertions.assertThat;
 
 // Whether a run's report goes out: ALWAYS on every scheduled run; CHANGES only when something went down or came
-// back. Right after saving and on the warm-up after a restart, only a change goes out, whatever the mode.
+// back. Right after saving, on the warm-up after a restart and on "check now", only a change goes out, whatever the
+// mode.
 class ReportPolicyTest {
 
     @Test
@@ -23,6 +24,11 @@ class ReportPolicyTest {
     @Test
     void warmUpWithoutChangeSendsNothingEvenInAlways() {
         assertThat(ReportPolicy.shouldSend(ALWAYS, RunReason.WARMUP, false)).isFalse();
+    }
+
+    @Test
+    void checkingNowWithoutChangeSendsNothingEvenInAlways() {
+        assertThat(ReportPolicy.shouldSend(ALWAYS, RunReason.MANUAL, false)).isFalse();
     }
 
     @Test

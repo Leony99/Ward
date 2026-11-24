@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Language } from '../i18n/language'
 import { call } from './client'
 import type { Channel, ChannelRequest, ChannelType, Dashboard, Me, Project, ProjectRequest, ReportMode } from './types'
@@ -34,6 +34,26 @@ export function useSaveProject() {
     mutationFn: ({ id, request }: { id?: string; request: ProjectRequest }) =>
       id ? call<Project>('PUT', `/api/projects/${id}`, request) : call<Project>('POST', '/api/projects', request),
     onSuccess: () => queries.invalidateQueries({ queryKey: ['dashboard'] }),
+  })
+}
+
+// "Check now": the API answers when the project's checks are done (up to ~15 s); then the dashboard is fetched
+// again. Errors go to onError with the project's id, because several cards can be checking at the same time.
+export function useCheckProject(onError: (projectId: string, message: string) => void) {
+  const queries = useQueryClient()
+  return useMutation({
+    mutationKey: ['check'],
+    mutationFn: (projectId: string) => call<void>('POST', `/api/projects/${projectId}/check`),
+    onError: (error, projectId) => onError(projectId, error.message),
+    onSettled: () => queries.invalidateQueries({ queryKey: ['dashboard'] }),
+  })
+}
+
+// The ids of the projects being checked right now
+export function useCheckingProjects(): string[] {
+  return useMutationState({
+    filters: { mutationKey: ['check'], status: 'pending' },
+    select: (mutation) => mutation.state.variables as string,
   })
 }
 
