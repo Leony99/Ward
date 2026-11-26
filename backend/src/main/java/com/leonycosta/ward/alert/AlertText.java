@@ -52,7 +52,9 @@ public class AlertText {
 
         boolean anyDown = lines.stream().anyMatch(l -> l.status().down())
                 || report.unreachable().stream().anyMatch(u -> u.change() != Change.CAME_BACK);
-        return new Notice(title(report, lines, locale), text, anyDown ? Notice.Tone.BAD : Notice.Tone.GOOD);
+        boolean anyWarning = lines.stream().anyMatch(l -> l.status().warning());
+        Notice.Tone tone = anyDown ? Notice.Tone.BAD : anyWarning ? Notice.Tone.WARN : Notice.Tone.GOOD;
+        return new Notice(title(report, lines, locale), text, tone);
     }
 
     public Notice test(String project, Locale locale, String dashboardUrl) {
@@ -66,6 +68,7 @@ public class AlertText {
         List<UnreachableLine> boxes = report.unreachable().stream().filter(u -> u.change() != Change.NONE).toList();
         long down = lines.stream().filter(l -> l.status().down()).count()
                 + report.unreachable().stream().filter(u -> u.change() != Change.CAME_BACK).count();
+        long warnings = lines.stream().filter(l -> l.status().warning()).count();
         String head;
         // the title only states the status ("Google Cloud Run is down"), never "went down" / "came back"
         if (boxes.size() == 1 && changed.isEmpty()) {
@@ -74,8 +77,14 @@ public class AlertText {
             head = text(locale, code, report.project(), only.provider());
         } else if (changed.size() == 1 && boxes.isEmpty()) {
             ReportLine only = changed.getFirst();
-            String code = only.status().down() ? "report.title.component-down" : "report.title.component-up";
+            String code = switch (only.change()) {
+                case WARNED -> "report.title.component-warning";
+                case CLEARED -> "report.title.component-cleared";
+                default -> only.status().down() ? "report.title.component-down" : "report.title.component-up";
+            };
             head = text(locale, code, report.project(), only.product());
+        } else if (down == 0 && warnings > 0) {
+            head = text(locale, "report.title.warnings", report.project(), warnings);
         } else if (down == 0) {
             head = text(locale, "report.title.all-up", report.project());
         } else {
@@ -89,16 +98,15 @@ public class AlertText {
         if (line.change() != Change.NONE) {
             return 0;
         }
-        return line.status().down() ? 1 : 2;
+        return line.status().down() ? 1 : line.status().warning() ? 2 : 3;
     }
 
     // "✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00"
     private String line(ReportLine line, ZoneId zone, Locale locale) {
         String code = switch (line.status()) {
             case DOWN -> "report.line.down";
+            case WARNING -> "report.line.warning";
             case UP -> "report.line.up";
-            case SLEEPING -> "report.line.sleeping";
-            case PRESENT -> "report.line.present";
         };
         String text = text(locale, code, line.product(), line.provider());
         if (line.detail() != null) {

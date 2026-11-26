@@ -40,10 +40,6 @@ class AlertTextTest {
         return new ReportLine(name, "Google Cloud", ProductStatus.DOWN, detail, DOWN_SINCE, change, null);
     }
 
-    private static ReportLine quiet(String name, String provider, ProductStatus status) {
-        return new ReportLine(name, provider, status, null, null, Change.NONE, null);
-    }
-
     private static Report report(Locale locale, ReportLine... lines) {
         return new Report("Pack", SLOT, SAO_PAULO, locale, List.of(lines));
     }
@@ -139,16 +135,54 @@ class AlertTextTest {
         assertThat(pt(up("Site")).lines().getLast()).isEqualTo("Painel: https://ward.test");
     }
 
+    private static ReportLine warning(String name, Change change, Detail detail) {
+        return new ReportLine(name, "Google Cloud", ProductStatus.WARNING, detail, null, change, null);
+    }
+
+    private static final Detail NOTICE = Detail.of("detail.provider-notice", "slow deploys");
+
     @Test
-    void sleepingAndExistingLines() {
-        assertThat(en(quiet("Neon Postgres", "Neon", ProductStatus.SLEEPING)).lines().getFirst())
-                .isEqualTo("◇ Neon Postgres · Neon · sleeping");
-        assertThat(pt(quiet("Neon Postgres", "Neon", ProductStatus.SLEEPING)).lines().getFirst())
-                .isEqualTo("◇ Neon Postgres · Neon · dormindo");
-        assertThat(en(quiet("Secret Manager", "Google Cloud", ProductStatus.PRESENT)).lines().getFirst())
-                .isEqualTo("○ Secret Manager · Google Cloud · exists");
-        assertThat(pt(quiet("Secret Manager", "Google Cloud", ProductStatus.PRESENT)).lines().getFirst())
-                .isEqualTo("○ Secret Manager · Google Cloud · existe");
+    void warningLine() {
+        assertThat(en(warning("Google Cloud Run", Change.WARNED, NOTICE)).lines().getFirst())
+                .isEqualTo("⚠ Google Cloud Run · Google Cloud · notice from the provider: slow deploys");
+        assertThat(pt(warning("Google Cloud Run", Change.WARNED, NOTICE)).lines().getFirst())
+                .isEqualTo("⚠ Google Cloud Run · Google Cloud · aviso do provedor: slow deploys");
+    }
+
+    @Test
+    void titleWhenOneProductGotOrLostAWarning() {
+        assertThat(en(warning("Cloud Run", Change.WARNED, NOTICE)).title())
+                .isEqualTo("Pack — Cloud Run has a warning · check of 06:00");
+        assertThat(pt(warning("Cloud Run", Change.WARNED, NOTICE)).title())
+                .isEqualTo("Pack — Cloud Run com aviso · checagem das 06:00");
+        assertThat(en(up("Cloud Run", Change.CLEARED, null)).title())
+                .isEqualTo("Pack — Cloud Run: warning cleared · check of 06:00");
+        assertThat(pt(up("Cloud Run", Change.CLEARED, null)).title())
+                .isEqualTo("Pack — Cloud Run: aviso resolvido · checagem das 06:00");
+    }
+
+    @Test
+    void titleCountsWarningsWhenNothingIsDown() {
+        ReportLine run = warning("Cloud Run", Change.WARNED, NOTICE);
+        ReportLine jobs = warning("Cloud Scheduler", Change.WARNED, NOTICE);
+
+        assertThat(en(run, jobs).title()).isEqualTo("Pack — 2 warnings · check of 06:00");
+        assertThat(pt(run, jobs).title()).isEqualTo("Pack — 2 avisos · checagem das 06:00");
+        assertThat(en(run, down("API", Change.WENT_DOWN, HTTP_503)).title()).isEqualTo("Pack — 1 down · check of 06:00");
+    }
+
+    @Test
+    void linesGoDownThenWarningThenUp() {
+        Notice n = en(up("Site"), warning("Jobs", Change.NONE, NOTICE), down("API", Change.NONE, HTTP_503));
+
+        assertThat(n.lines().get(0)).startsWith("✕ API");
+        assertThat(n.lines().get(1)).startsWith("⚠ Jobs");
+        assertThat(n.lines().get(2)).startsWith("✓ Site");
+    }
+
+    @Test
+    void aReportWithWarningsAndNothingDownHasTheWarningTone() {
+        assertThat(en(up("Site"), warning("Jobs", Change.WARNED, NOTICE)).tone()).isEqualTo(Notice.Tone.WARN);
     }
 
     private Notice withUnreachable(Locale locale, UnreachableLine line, ReportLine... lines) {

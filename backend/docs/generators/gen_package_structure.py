@@ -85,7 +85,7 @@ PACKAGES = {
         ("Provider  interface", "key, name, inspect (discover + status)"),
         ("ProviderConnection  record", "a provider connected to a project"),
         ("Inspection, ProductReport", "what a provider found on one run"),
-        ("ProductStatus  enum", "UP, DOWN, SLEEPING, PRESENT"),
+        ("ProductStatus  enum", "UP, WARNING, DOWN"),
         ("Detail  record", "message key + arguments (translated)"),
         ("ProviderRegistry", "every Provider bean, by key"),
         ("ProviderController", "GET /api/providers, …/validate"),

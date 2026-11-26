@@ -19,6 +19,7 @@ interface Props {
 
 const BADGE = {
   ok: 'border-up/35 text-up',
+  warn: 'border-warn/45 text-warn',
   bad: 'border-down/45 text-down',
   neutral: 'border-line text-soft',
 } as const

@@ -5,11 +5,11 @@ import type { Detail, Project, Provider } from '../api/types'
 
 export interface Summary {
   text: string
-  tone: 'ok' | 'bad' | 'neutral'
+  tone: 'ok' | 'warn' | 'bad' | 'neutral'
 }
 
-// The badge in the card's corner: "2 down", "all up", "checking" or "nothing to check".
-// Down = products down plus boxes that could not be read; sleeping and existing products count as fine.
+// The badge in the card's corner: "2 down", else "1 warning", else "checking" or "all up" ("nothing to check" without
+// providers). Down = products down plus boxes that could not be read.
 export function projectSummary(providers: Provider[], t: TFunction): Summary {
   if (providers.length === 0) return { text: t('summary.nothing'), tone: 'neutral' }
 
@@ -17,24 +17,28 @@ export function projectSummary(providers: Provider[], t: TFunction): Summary {
   const down = products.filter((p) => p.status === 'DOWN').length + providers.filter((p) => p.unreachable).length
   if (down > 0) return { text: t('summary.down', { count: down }), tone: 'bad' }
 
+  const warnings = products.filter((p) => p.status === 'WARNING').length
+  if (warnings > 0) return { text: t('summary.warning', { count: warnings }), tone: 'warn' }
+
   const checking = providers.some((p) => p.inspectedAt === null) || products.some((p) => p.status === 'CHECKING')
   if (checking) return { text: t('summary.checking'), tone: 'neutral' }
   return { text: t('summary.allUp'), tone: 'ok' }
 }
 
-// A provider box shows as up (green) when it was read, has products and every one of them is fine: up, sleeping or
-// existing. Down, still checking, no access or nothing found keep the box neutral (the rows say what is wrong).
-export function providerUp(provider: Provider): boolean {
-  return (
-    !provider.unreachable &&
-    provider.inspectedAt !== null &&
-    provider.products.length > 0 &&
-    provider.products.every((p) => p.status === 'UP' || p.status === 'SLEEPING' || p.status === 'PRESENT')
-  )
+// The colour of a provider's box: 'up' (green) when it was read, has products and every one is UP; 'warn' (yellow) when
+// one has a WARNING and none is DOWN; otherwise 'neutral' (still checking, a product down, no access, nothing found:
+// the rows say what is wrong).
+export function providerTone(provider: Provider): 'up' | 'warn' | 'neutral' {
+  if (provider.unreachable || provider.inspectedAt === null || provider.products.length === 0) return 'neutral'
+  const statuses = provider.products.map((p) => p.status)
+  if (statuses.every((s) => s === 'UP')) return 'up'
+  if (statuses.includes('WARNING') && statuses.every((s) => s === 'UP' || s === 'WARNING')) return 'warn'
+  return 'neutral'
 }
 
 export interface Totals {
   up: number
+  warning: number
   down: number
 }
 
@@ -42,7 +46,8 @@ export interface Totals {
 export function totals(projects: Project[]): Totals {
   const products = projects.flatMap((p) => p.providers).flatMap((p) => p.products)
   return {
-    up: products.filter((p) => p.status === 'UP' || p.status === 'SLEEPING' || p.status === 'PRESENT').length,
+    up: products.filter((p) => p.status === 'UP').length,
+    warning: products.filter((p) => p.status === 'WARNING').length,
     down: products.filter((p) => p.status === 'DOWN').length,
   }
 }

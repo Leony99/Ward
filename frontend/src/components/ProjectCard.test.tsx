@@ -71,7 +71,7 @@ describe('ProjectCard', () => {
     const { container } = renderCard()
 
     const rows = container.querySelectorAll('[data-status]')
-    expect([...rows].map((r) => r.getAttribute('data-status'))).toEqual(['UP', 'DOWN', 'UP', 'SLEEPING'])
+    expect([...rows].map((r) => r.getAttribute('data-status'))).toEqual(['UP', 'DOWN', 'UP', 'UP', 'WARNING'])
     expect(screen.getByText('Google Cloud Run')).toBeInTheDocument()
     expect(screen.queryByText('pack-api')).not.toBeInTheDocument()
   })
@@ -102,7 +102,8 @@ describe('ProjectCard', () => {
     renderCard()
 
     expect(screen.getByText('HTTP 503')).toBeInTheDocument()
-    expect(screen.getByText('sleeping')).toBeInTheDocument()
+    const neon = screen.getByRole('list', { name: 'Products of Neon' })
+    expect(within(neon).getByText('warning')).toHaveAttribute('title', 'notice from the provider: slow queries')
   })
 
   it('a row up shows the status, with the detail only on hover', () => {
@@ -113,59 +114,32 @@ describe('ProjectCard', () => {
     expect(screen.queryByText('HTTP 200')).not.toBeInTheDocument()
   })
 
-  it('products without a status are folded into one line at the end of the box, which opens them', async () => {
-    const user = userEvent.setup()
-    renderCard(
-      project('X', [
-        provider('Google Cloud', [
-          product('Google Cloud Run', 'UP'),
-          product('Cloud Storage', 'PRESENT', { resources: ['fotos', 'sources', 'uploads'] }),
-          product('Secret Manager', 'PRESENT'),
-        ]),
-      ]),
-    )
-    const box = screen.getByRole('region', { name: 'Google Cloud' })
-    const others = within(box).getByRole('button', { name: '+ 2 more: Cloud Storage, Secret Manager' })
-
-    expect(others).toHaveAttribute('aria-expanded', 'false')
-    expect(within(box).queryByText('exists')).not.toBeInTheDocument()
-    // the box still counts every product
-    expect(within(box).getByText('3')).toBeInTheDocument()
-
-    await user.click(others)
-    expect(others).toHaveAttribute('aria-expanded', 'true')
-    const opened = within(box).getByRole('list', { name: 'Other products of Google Cloud' })
-    expect(within(opened).getAllByText('exists')).toHaveLength(2)
-    await user.click(within(opened).getByRole('button', { name: /Cloud Storage/ }))
-    expect(within(opened).getByText('fotos')).toBeInTheDocument()
-
-    await user.click(others)
-    expect(within(box).queryByText('exists')).not.toBeInTheDocument()
-  })
-
-  it('a box with only products without a status shows just the folded line', () => {
-    renderCard(project('X', [provider('Google Cloud', [product('Secret Manager', 'PRESENT')])]))
+  it('every product is a row, with its status: nothing is folded', () => {
+    renderCard(project('X', [provider('Google Cloud', [product('Google Cloud Run', 'UP'), product('Secret Manager', 'UP')])]))
 
     const box = screen.getByRole('region', { name: 'Google Cloud' })
-    expect(within(box).getByRole('button', { name: '+ 1 more: Secret Manager' })).toBeInTheDocument()
-    expect(within(box).queryByRole('list', { name: 'Products of Google Cloud' })).not.toBeInTheDocument()
-    expect(within(box).queryByText('no products found')).not.toBeInTheDocument()
+    const list = within(box).getByRole('list', { name: 'Products of Google Cloud' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument()
   })
 
-  it('a box with every product fine shows as up, in green; one with a product down does not', () => {
+  it('a box all up is green; one with a warning and nothing down is yellow; one with a product down is neutral', () => {
     renderCard(
       project('X', [
-        provider('Google Cloud', [product('Google Cloud Run', 'UP'), product('Secret Manager', 'PRESENT')]),
+        provider('Google Cloud', [product('Google Cloud Run', 'UP'), product('Secret Manager', 'UP')]),
+        provider('Cloudflare', [product('Workers', 'UP'), product('R2', 'WARNING')]),
         provider('Neon', [product('Neon', 'DOWN')]),
       ]),
     )
 
-    const google = screen.getByRole('region', { name: 'Google Cloud' })
-    expect(google).toHaveAttribute('data-up', 'true')
-    expect(within(google).getByRole('heading', { name: 'Google Cloud' }).parentElement).toHaveTextContent('up')
-    const neon = screen.getByRole('region', { name: 'Neon' })
-    expect(neon).toHaveAttribute('data-up', 'false')
-    expect(within(neon).getByRole('heading', { name: 'Neon' }).parentElement).not.toHaveTextContent('up')
+    const header = (name: string) =>
+      within(screen.getByRole('region', { name })).getByRole('heading', { name }).parentElement
+    expect(screen.getByRole('region', { name: 'Google Cloud' })).toHaveAttribute('data-tone', 'up')
+    expect(header('Google Cloud')).toHaveTextContent('up')
+    expect(screen.getByRole('region', { name: 'Cloudflare' })).toHaveAttribute('data-tone', 'warn')
+    expect(header('Cloudflare')).toHaveTextContent('warning')
+    expect(screen.getByRole('region', { name: 'Neon' })).toHaveAttribute('data-tone', 'neutral')
+    expect(header('Neon')).not.toHaveTextContent(/up|warning/)
   })
 
   it('a box not read yet says checking; one read without products says so', () => {
@@ -233,8 +207,7 @@ describe('ProjectCard', () => {
     renderCard({ ...pack(), lastCheckAt: '2026-11-19T12:59:48Z', nextCheckAt: '2026-11-20T09:00:00Z' })
 
     expect(screen.getByText('1 fora')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '+ 1 outro: Secret Manager' })).toBeInTheDocument()
-    expect(screen.getByText('dormindo')).toBeInTheDocument()
+    expect(screen.getAllByText('aviso').length).toBeGreaterThan(0)
     expect(screen.getByText('3 provedores · 5 produtos')).toBeInTheDocument()
     expect(screen.getByText('última checagem há 12 s · próxima em 20 nov, 06:00')).toBeInTheDocument()
   })

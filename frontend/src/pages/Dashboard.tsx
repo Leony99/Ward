@@ -172,13 +172,10 @@ function Legend() {
         <StatusMark status="UP" /> {t('dashboard.legendUp')}
       </li>
       <li className="inline-flex items-center gap-2">
+        <StatusMark status="WARNING" /> {t('dashboard.legendWarning')}
+      </li>
+      <li className="inline-flex items-center gap-2">
         <StatusMark status="DOWN" /> {t('dashboard.legendDown')}
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <StatusMark status="SLEEPING" /> {t('dashboard.legendSleeping')}
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <StatusMark status="PRESENT" /> {t('dashboard.legendPresent')}
       </li>
       <li className="inline-flex items-center gap-2">
         <StatusMark status="CHECKING" /> {t('dashboard.legendChecking')}

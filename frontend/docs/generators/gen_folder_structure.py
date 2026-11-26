@@ -33,7 +33,7 @@ ITEMS = [
     (3, "useAccountLanguage.ts", "after sign-in, puts the screen and the account on the same language", L),
     (2, "pages/", "SignIn, Dashboard (projects), HowItWorks and GetAKey", C),
     (2, "components/", "the pieces of the screens", C),
-    (3, "ProjectCard, ProviderBox, ProductRow", "a project's card, each provider box, its product rows and the folded \"+ N more\"", C),
+    (3, "ProjectCard, ProviderBox, ProductRow", "a project's card, each provider box (green, yellow or neutral) and its product rows", C),
     (3, "SortableProjects, reorder", "dragging the cards to change their order (@dnd-kit)", C),
     (3, "StatusMark, Totals, Profile", "the status diamond, the totals, the photo and profile menu", C),
     (3, "Shell, SideMenu", "the side panel (logo, menu, PT | EN, photo; collapsible) and the page", C),

@@ -9,13 +9,13 @@ import java.time.Instant;
 //
 //   status, detail, checkedAt: what the dashboard shows (status null = not checked yet since Ward started)
 //   downSince:        when the outage started; used to tell how long it was down
-//   lastRecordedDown: whether the last event written to the database was an outage; null = no event yet
+//   lastRecorded:     the status of the last event written to the database; null = no event yet
 public record ProductState(ProductStatus status, Detail detail, Instant checkedAt, Instant downSince,
-                           Boolean lastRecordedDown) {
+                           ProductStatus lastRecorded) {
 
     // Before the first run since Ward started. Both values come from the last recorded event: if it was an
     // outage, its report already went out and must not go out again.
-    public static ProductState initial(Boolean lastRecordedDown, Instant downSince) {
-        return new ProductState(null, null, null, downSince, lastRecordedDown);
+    public static ProductState initial(ProductStatus lastRecorded, Instant downSince) {
+        return new ProductState(null, null, null, downSince, lastRecorded);
     }
 }

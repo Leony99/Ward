@@ -1,8 +1,8 @@
 // The shapes Ward's API returns and receives (they mirror the backend DTOs).
 
-// A product's status. SLEEPING (stopped on purpose, e.g. a Neon database) and PRESENT (exists, Ward reads no status
-// for it) are never "down". CHECKING: no status yet since Ward started.
-export type ProductStatus = 'UP' | 'DOWN' | 'SLEEPING' | 'PRESENT' | 'CHECKING'
+// A product's status, the same rule for every provider: UP (green, all fine), WARNING (yellow, a warning but it still
+// works), DOWN (red, something keeps the project from working normally). CHECKING: no status yet since Ward started.
+export type ProductStatus = 'UP' | 'WARNING' | 'DOWN' | 'CHECKING'
 
 // A short explanation to translate: a key of the screen's JSON (the same keys as the backend) and its arguments
 export interface Detail {

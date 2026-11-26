@@ -10,7 +10,7 @@ import java.util.UUID;
 @Component
 public class StatusLookup {
 
-    // status: UP, DOWN, SLEEPING, PRESENT, or CHECKING before the product's first status since Ward started
+    // status: UP, WARNING, DOWN, or CHECKING before the product's first status since Ward started
     public record Snapshot(String status, Detail detail, Instant checkedAt) {
     }
 

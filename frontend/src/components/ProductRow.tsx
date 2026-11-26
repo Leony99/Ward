@@ -55,8 +55,7 @@ export function ProductRow({ product, now, dimmed }: { product: Product; now: Da
 const BORDER = {
   UP: 'border-up/30',
   DOWN: 'border-down/55 bg-down/[0.07]',
-  SLEEPING: 'border-line',
-  PRESENT: 'border-line',
+  WARNING: 'border-warn/45 bg-warn/[0.05]',
   CHECKING: 'border-line',
 } as const
 
@@ -79,10 +78,13 @@ function RowDetail({ product, now }: { product: Product; now: Date }) {
           {t('product.up')}
         </span>
       )
-    case 'SLEEPING':
-      return <span className={`${base} text-muted`}>{t('product.sleeping')}</span>
-    case 'PRESENT':
-      return <span className={`${base} text-muted`}>{t('product.present')}</span>
+    case 'WARNING':
+      // the status; the warning itself (from the provider) on hover
+      return (
+        <span className={`${base} text-warn`} title={detail}>
+          {t('product.warning')}
+        </span>
+      )
     case 'CHECKING':
       return <span className={`${base} text-cyan`}>{t('product.checking')}</span>
   }

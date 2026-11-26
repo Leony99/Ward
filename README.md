@@ -23,38 +23,50 @@ The screens and the reports speak **English and Brazilian Portuguese**: the brow
 
 ## How a provider is checked
 
-Ward answers one question for each product a project uses at a provider: **is it working right now for this
-project?** It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by
-everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status. Design:
-[two-layer check](docs/superpowers/specs/2026-11-25-two-layer-check-design.md).
+Ward answers one question for each product a project uses at a provider: **can the project work normally right now
+because of it?** It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by
+everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status. The same rule for every
+provider ([status rule](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md); the layers:
+[two-layer check](docs/superpowers/specs/2026-11-25-two-layer-check-design.md)):
+
+| Status | Colour | Means |
+|---|---|---|
+| `UP` | green | everything is fine — including a product Ward has nothing of its own to read for: it exists and nothing stops it |
+| `WARNING` | yellow | there is a warning, but it still works |
+| `DOWN` | red | anything that keeps the project from working normally |
 
 ```
 connect the key ─► inventory: which products the project uses, and in which regions
                         │
-each check ──────► layer 1 · the provider: an open incident on the provider's public status page,
-                        │                  for this product, in one of its regions?  ── yes ─► down ("incident at the provider: …")
-                        │ no
+each check ──────► layer 1 · the provider: an incident on its public status page, for this product, in one of its regions?
+                        │      outage or disruption ─► red ("incident at the provider: …"), layer 2 not read
+                        │      only informative     ─► yellow ("notice from the provider: …"), unless layer 2 finds worse
                         ▼
-                   layer 2 · the project, with the read-only key: billing on?        ── no ──► every product down ("billing is off")
-                        │                                     the resource ready?   ── no ──► down (the provider's reason)
-                        │ yes
+                   layer 2 · the project, with the read-only key:
+                        │      billing off ─► every product red ("billing is off")
+                        │      the resource stopped (not ready, last run failed…) ─► red (the provider's reason)
+                        │      working, with something to look at (a failed new revision, the old one serving) ─► yellow
                         ▼
-                       up
+                     green
 ```
 
-| Step | Where it comes from | What makes a row red |
-|---|---|---|
-| Inventory | the provider's API, with the read-only key (Google: Cloud Asset Inventory) | — (it only says which products to check, and where) |
-| Layer 1: the provider | the provider's **public status page**, no key (Google: `status.cloud.google.com/incidents.json`) | an open incident of impact *disruption* or *outage* on the product, in the same region as a resource, global, or any region for a multi-region resource (`US`, `EU`) |
-| Layer 2: the project | the provider's API, with the read-only key | billing off (every product); a Cloud Run service not ready; a Scheduler job whose last run failed; the service a function runs on not ready. A product without a state of its own (Storage, Secret Manager, Artifact Registry, Pub/Sub…) passes by being in the inventory with billing on |
+| Step | Where it comes from | Red | Yellow |
+|---|---|---|---|
+| Inventory | the provider's API, with the read-only key (Google: Cloud Asset Inventory) | — (it only says which products to check, and where) | — |
+| Layer 1: the provider | the provider's **public status page**, no key (Google: `status.cloud.google.com/incidents.json`) | an open incident of impact *disruption* or *outage* on the product, in the same region as a resource, global, or any region for a multi-region resource (`US`, `EU`) | an open *informative* incident there |
+| Layer 2: the project | the provider's API, with the read-only key | billing off (every product); a Cloud Run service not ready; a Scheduler job whose last run failed; the service a function runs on not ready | a Cloud Run service whose newest revision failed while an older one still serves (not while a deploy is in progress) |
 
+- **Errors in the app's own code never count** (Leony's rule for every provider): an exception in its code, a failing
+  build. When such an error keeps a new revision from getting ready, Ward shows the revision, not the code.
+- A product without a state of its own (Storage, Secret Manager, Artifact Registry, Pub/Sub…) is **green** while it is
+  in the inventory, its provider has no incident on it and billing is on.
 - **The order matters:** layer 1 comes first, and a product red there is not read in layer 2. The row says which layer
   failed, because a provider incident and a project problem call for different actions.
 - **The status page does not answer:** layer 1 is skipped for that check (and logged), keeping its last answer; a
   status page down never turns projects red. It is read at most once a minute, shared by every project.
-- **Not checked:** the app's own code (a wrong key or connection inside it). An error there keeps a new revision from
-  getting ready, which layer 2 shows. The HTTP check of a URL still exists.
-- **Today:** Google Cloud. Cloudflare and Neon will follow the same two layers (both have a public status page).
+- **History and reports:** every change of colour is recorded and, in the `CHANGES` mode, reported (a warning and its
+  end too); only red counts as downtime ("was down for …").
+- **Today:** Google Cloud. Cloudflare and Neon will follow the same two layers and colours (both have a public status page).
 - **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same, and
   **How to get a key** (`/how-to-get-a-key`) shows how to create each provider's read-only key, in its console or with
   its CLI.

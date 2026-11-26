@@ -44,11 +44,12 @@ import java.util.concurrent.ConcurrentHashMap;
 //   inspect:  a token (reused while it lasts) → the products of the project, and the regions of their resources, from
 //             Cloud Asset Inventory → for each product, in this order:
 //               layer 1, the provider: an open incident on Google's public status page for this product, in one of
-//                        its regions (GoogleStatusPage) = down, and layer 2 is not read;
+//                        its regions (GoogleStatusPage): a disruption or outage = down, and layer 2 is not read; an
+//                        informative one = a warning, unless layer 2 finds worse;
 //               layer 2, the project:  billing off = every product down; then the resource's own state where Google
-//                        gives one (Cloud Run services ready, Scheduler jobs' last run, the services functions run on).
-//                        A product without its own state (Storage, Secret Manager…) passes layer 2 by being in the
-//                        inventory with billing on.
+//                        gives one (Cloud Run services ready — ready but with a failed newest revision = a warning —,
+//                        Scheduler jobs' last run, the services functions run on). A product without its own state
+//                        (Storage, Secret Manager…) is up by being in the inventory with billing on.
 //             A function (2nd gen) runs on a Cloud Run service of the same name: that service shows only under Cloud
 //             Functions, whose status is its own.
 //   The app's own code is not checked (Leony's call): an error there keeps a revision from getting ready, which
@@ -277,7 +278,7 @@ public class GoogleCloudProvider implements Provider {
             // layer 1: the provider
             List<String> where = paths.stream().map(locations::get).toList();
             var incident = statusPage.incident(product.statusTitle(), where);
-            if (incident.isPresent()) {
+            if (incident.isPresent() && incident.get().outage()) {
                 products.add(new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
                         Detail.of("detail.provider-incident", incident.get().description())));
                 continue;
@@ -292,14 +293,20 @@ public class GoogleCloudProvider implements Provider {
                         Detail.of("detail.billing-off")));
                 continue;
             }
-            products.add(switch (product.key()) {
+            ProductReport report = switch (product.key()) {
                 case GoogleProducts.CLOUD_RUN -> cloudRun(product, paths, names, token);
                 case GoogleProducts.CLOUD_FUNCTIONS -> functionServices.isEmpty()
                         ? up(product, names)
                         : cloudRun(product, functionServices, names, token);
                 case GoogleProducts.CLOUD_SCHEDULER -> scheduler(product, paths, names, token);
                 default -> up(product, names);
-            });
+            };
+            // a notice on the status page (an informative incident) is a warning, unless layer 2 found worse
+            if (incident.isPresent() && report.status() == ProductStatus.UP) {
+                report = new ProductReport(product.key(), product.name(), names, ProductStatus.WARNING,
+                        Detail.of("detail.provider-notice", incident.get().description()));
+            }
+            products.add(report);
         }
         return new Inspection(products);
     }
@@ -317,10 +324,12 @@ public class GoogleCloudProvider implements Provider {
         return enabled != null && enabled.asBoolean();
     }
 
-    // Each service: its Ready condition. One not ready = the product is down (the detail names the first one).
+    // Each service: its Ready condition. One not ready = the product is down (the detail names the first one). Ready
+    // but its newest revision failed (an older one still serves, not mid-deploy) = a warning.
     // Also the status of Cloud Functions, from the services their functions run on.
     private ProductReport cloudRun(GoogleProducts.Product product, List<String> paths, List<String> names, String token) {
         String revision = null;
+        Detail warning = null;
         for (String path : paths) {
             JsonNode service = get(endpoints.run() + "/v2/" + path, token);
             JsonNode condition = service.get("terminalCondition");
@@ -331,7 +340,17 @@ public class GoogleCloudProvider implements Provider {
                         Detail.of("detail.run-not-ready", lastSegment(path), message));
             }
             JsonNode ready = service.get("latestReadyRevision");
+            JsonNode created = service.get("latestCreatedRevision");
+            JsonNode reconciling = service.get("reconciling");
             revision = ready == null ? null : lastSegment(ready.asString());
+            boolean deploying = reconciling != null && reconciling.asBoolean();
+            if (warning == null && !deploying && ready != null && created != null
+                    && !created.asString().equals(ready.asString())) {
+                warning = Detail.of("detail.run-revision-failed", lastSegment(path), lastSegment(created.asString()));
+            }
+        }
+        if (warning != null) {
+            return new ProductReport(product.key(), product.name(), names, ProductStatus.WARNING, warning);
         }
         Detail detail = paths.size() == 1 && revision != null ? Detail.of("detail.run-revision", revision) : null;
         return new ProductReport(product.key(), product.name(), names, ProductStatus.UP, detail);

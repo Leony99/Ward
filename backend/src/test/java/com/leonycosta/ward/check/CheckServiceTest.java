@@ -277,17 +277,21 @@ class CheckServiceTest extends IntegrationTest {
     }
 
     @Test
-    void sleepingAndPresentAreNeverReported() {
-        Scenario c = projectWithDiscord();
-        answer(c, finds(product("db", "Neon Postgres", ProductStatus.SLEEPING),
-                product("secrets", "Secret Manager", ProductStatus.PRESENT)));
-        tick();
+    void aWarningAndItsEndAreEachReportedOnce() {
+        Scenario c = watchedProject();
 
+        answer(c, finds(run(ProductStatus.WARNING)));
+        nextHour();
+        nextHour();
+        answer(c, finds(run(ProductStatus.UP)));
         nextHour();
 
-        assertThat(discordReceived(c.name())).isEmpty();
-        assertThat(statusOf(c, "db")).isEqualTo(ProductStatus.SLEEPING);
-        assertThat(statusOf(c, "secrets")).isEqualTo(ProductStatus.PRESENT);
+        List<Notice> received = discordReceived(c.name());
+        assertThat(received).hasSize(2);
+        assertThat(received.getFirst().title()).contains("Google Cloud Run has a warning");
+        assertThat(received.getFirst().tone()).isEqualTo(Notice.Tone.WARN);
+        assertThat(received.getLast().title()).contains("Google Cloud Run: warning cleared");
+        assertThat(statusOf(c, "cloud-run")).isEqualTo(ProductStatus.UP);
     }
 
     @Test

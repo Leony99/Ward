@@ -149,7 +149,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 - `providers`: the connected providers (`GET /api/providers` lists them), in the order of the boxes on the card. On `PUT`, a provider that stays keeps its connection, products and history; one that leaves is deleted with them.
 - `credentials`: only for a provider that needs a key, and only when it is new or replaced; `null` keeps the stored key. The provider checks it again on save (400 "The key for Google Cloud was not accepted: …" or "Google Cloud needs a key."). It is stored encrypted and never comes back: the response has only `account`.
 - `schedule`: `INTERVAL` with `intervalMinutes`, or `DAILY` with `dailyTimes`; the other field is ignored. `timeZone` comes from the browser. A new project: every 60 min, `America/Sao_Paulo`.
-- In the response, each provider (box) carries its `name`, `inspectedAt` (its last successful read since Ward started; null = not yet) and its products (rows) in order; each product carries `name`, `resources` (the names of its resources), `status` (`UP`, `DOWN`, `SLEEPING`, `PRESENT` or `CHECKING`), `detail` (`{code, args}`, translated by the screen) and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without providers).
+- In the response, each provider (box) carries its `name`, `inspectedAt` (its last successful read since Ward started; null = not yet) and its products (rows) in order; each product carries `name`, `resources` (the names of its resources), `status` (`UP`, `WARNING`, `DOWN` or `CHECKING`), `detail` (`{code, args}`, translated by the screen) and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without providers).
 
 ## Packages
 
@@ -178,8 +178,8 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 - **Storing it:** `project_provider.credentials`, encrypted with AES-GCM (`Encryptor`, the master key outside the database), and `account` (`project · client e-mail`) to show. Decrypted only for the length of an inspection; never logged (`toString` hides it).
 - **Reading, on each run** (the two layers of [How a provider is checked](../README.md#how-a-provider-is-checked)):
   1. **Inventory:** a token (reused until a minute before it expires) → Cloud Asset Inventory (`searchAllResources`, every page, only the known product types) → the products in a fixed order, with the `location` of each resource.
-  2. **Layer 1, Google:** `GoogleStatusPage` reads `ward.google.status-url` + `/incidents.json` (public, no token), at most once a minute for every project. An incident counts for a product when it has no `end`, its `status_impact` is `SERVICE_DISRUPTION` or `SERVICE_OUTAGE`, it names the product (`GoogleProducts`' status-page title, e.g. "Cloud Run", "Google Cloud Storage") and `currently_affected_locations` holds a region of the product's resources, `global`, or nothing; a multi-region resource (`US`, `EU`, no digit) counts any region. Then the product is **down** with `detail.provider-incident` (the incident's text) and layer 2 is not read for it. If the page does not answer, layer 1 is skipped for that run (logged; the last answer is kept).
-  3. **Layer 2, the project:** billing first, read once (`cloudbilling` `v1/projects/{p}/billingInfo`; no `billingEnabled` = off): off = **every** remaining product down with `detail.billing-off`. Then **Google Cloud Run:** each service's `terminalCondition` (`CONDITION_SUCCEEDED` = up; otherwise down, with the message). **Cloud Scheduler:** each job's last attempt (`status.code` ≠ 0 = down; paused = up, said). **Cloud Functions:** a 2nd gen function runs on a Cloud Run service with its name; that service shows only under Cloud Functions, whose status is the service's (Cloud Run with only functions does not show). The others (Cloud Run Jobs, Cloud SQL, Storage, Secret Manager, Artifact Registry, Pub/Sub, Tasks, Firestore, Compute Engine, BigQuery, and a 1st gen function) have no state of their own: in the inventory with billing on = **up**. Google no longer reports `PRESENT`.
+  2. **Layer 1, Google:** `GoogleStatusPage` reads `ward.google.status-url` + `/incidents.json` (public, no token), at most once a minute for every project. An incident counts for a product when it has no `end`, its `status_impact` is `SERVICE_DISRUPTION` or `SERVICE_OUTAGE` (or `SERVICE_INFORMATION`, see below), it names the product (`GoogleProducts`' status-page title, e.g. "Cloud Run", "Google Cloud Storage") and `currently_affected_locations` holds a region of the product's resources, `global`, or nothing; a multi-region resource (`US`, `EU`, no digit) counts any region. Then the product is **down** with `detail.provider-incident` (the incident's text) and layer 2 is not read for it. An informative incident (`SERVICE_INFORMATION`) makes it a **warning** with `detail.provider-notice` instead, layer 2 still read (a red there wins); an outage wins over a notice. If the page does not answer, layer 1 is skipped for that run (logged; the last answer is kept).
+  3. **Layer 2, the project:** billing first, read once (`cloudbilling` `v1/projects/{p}/billingInfo`; no `billingEnabled` = off): off = **every** remaining product down with `detail.billing-off`. Then **Google Cloud Run:** each service's `terminalCondition` (`CONDITION_SUCCEEDED` = up; otherwise down, with the message); ready but `latestCreatedRevision` ≠ `latestReadyRevision` while not `reconciling` (the newest revision failed, an older one serves) = **warning** with `detail.run-revision-failed`. **Cloud Scheduler:** each job's last attempt (`status.code` ≠ 0 = down; paused = up, said). **Cloud Functions:** a 2nd gen function runs on a Cloud Run service with its name; that service shows only under Cloud Functions, whose status is the service's (Cloud Run with only functions does not show). The others (Cloud Run Jobs, Cloud SQL, Storage, Secret Manager, Artifact Registry, Pub/Sub, Tasks, Firestore, Compute Engine, BigQuery, and a 1st gen function) have no state of their own: in the inventory with billing on = **up**.
   - A refused call (401/403/5xx) makes the box "no access". A key saved before the Browser role and the Cloud Billing API were needed shows the box "no access" with Google's message until they are added.
 - **Addresses:** `ward.google.*` in `application.properties` (Google's); the tests point them to a fake Google (`MockWebServer`) with a real RSA key made in the test.
 
@@ -225,21 +225,23 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
 
 **Schedule** (`Schedule`): every 15, 30, 60, 120, 360 or 720 minutes counted from midnight in the project's time zone (all of them divide 24 h), or 1 to 6 fixed times a day, in steps of 5 minutes (the tick's step). Daylight saving: a time that does not exist that day is skipped; one that happens twice runs once. A time that falls while Ward is down is skipped.
 
-**Status rule** (`StatusRule`), per product and per run. Only "down" or "not down" matters: `UP`, `SLEEPING` (stopped on purpose, e.g. a Neon database) and `PRESENT` (exists, no status read for it) are all "not down".
+**Status rule** (`StatusRule`), per product and per run. A product is `UP` (green), `WARNING` (yellow: a warning, still working) or `DOWN` (red: something keeps the project from working normally); see [How a provider is checked](../README.md#how-a-provider-is-checked). Every change of status is recorded; only `DOWN` is downtime.
 
 | Last answer (the retry's, if there was one) | Change |
 |---|---|
 | down | `WENT_DOWN` if the last record was not down, or it is the product's first record |
-| not down | `CAME_BACK` (with the downtime) if the last record was down |
-| the same as the last record | nothing |
+| up or warning, after a recorded down | `CAME_BACK` (with the downtime) |
+| warning, after a recorded up | `WARNED` |
+| up, after a recorded warning | `CLEARED` |
+| the same as the last record, or the first record (not down) | nothing (the first record is written, it is not news) |
 
-`status_event` gets a row only on a change, or on the product's first record. After a restart, the state comes from the product's last event, so a restart during an outage does not report it again.
+`status_event` gets a row only on a change, or on the product's first record (migration V7 turned the old `SLEEPING` / `PRESENT` rows into `UP`). After a restart, the state comes from the product's last event, so a restart during an outage does not report it again.
 
 **Reports** (`ReportPolicy`):
 
 | Run | `CHANGES` (default) | `ALWAYS` |
 |---|---|---|
-| a product went down or came back | sends | sends |
+| a product went down or came back, got a warning or lost it | sends | sends |
 | scheduled, nothing changed | — | sends |
 | just saved, warming up or "check now", nothing changed | — | — |
 
@@ -247,14 +249,14 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
 Pack — Google Cloud Run is down · check of 06:00      (pt-BR: … Google Cloud Run fora do ar · checagem das 06:00)
 ✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00
 ✓ Cloud Scheduler · Google Cloud
+⚠ Cloud Scheduler · Google Cloud · notice from the provider: delayed jobs
 ✓ Secret Manager · Google Cloud
-◇ Neon Postgres · Neon · sleeping
 Dashboard: https://ward-….run.app
 ```
 
-- The title only states the status: one changed product is named (`Google Cloud Run is down`, `… is up`); otherwise `all up` or `1 down`. The time is the slot's, in the project's time zone.
-- Lines: first the providers that could not be read (or can be read again), then `<product> · <provider> · <detail>`. The changed products first, then the down ones, then the rest (box and row order inside each group). The detail is a message key from the provider (e.g. `detail.http-status`), translated; a product that came back adds `was down for 2 h 0 min`.
-- Discord colors the card by the tone: red if something is down, mint if everything is up, cyan for the channel test.
+- The title only states the status: one changed product is named (`Google Cloud Run is down`, `… is up`, `… has a warning`, `…: warning cleared`); otherwise `1 down`, else `2 warnings`, else `all up`. The time is the slot's, in the project's time zone.
+- Lines: first the providers that could not be read (or can be read again), then `<product> · <provider> · <detail>`. The changed products first, then the down ones, then the warnings, then the rest (box and row order inside each group). The detail is a message key from the provider (e.g. `detail.http-status`), translated; a product that came back adds `was down for 2 h 0 min`.
+- Discord colors the card by the tone: red if something is down, yellow if nothing is down but something has a warning, mint if everything is up, cyan for the channel test.
 
 **Connection pool:** `minimum-idle=0` and a 1 min `idle-timeout` in Hikari. An idle connection is closed, so nothing keeps Neon awake between uses.
 

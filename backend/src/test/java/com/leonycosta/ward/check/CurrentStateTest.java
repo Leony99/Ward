@@ -1,5 +1,6 @@
 package com.leonycosta.ward.check;
 
+import com.leonycosta.ward.provider.ProductStatus;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -43,7 +44,7 @@ class CurrentStateTest {
         // the provider is removed from the project while the cycle was still checking it
         state.forget(List.of(product));
 
-        boolean saved = state.saveUnlessForgotten(product, ProductState.initial(true, null), cycleStart);
+        boolean saved = state.saveUnlessForgotten(product, ProductState.initial(ProductStatus.DOWN, null), cycleStart);
 
         assertThat(saved).isFalse();
         assertThat(state.of(product)).isEmpty();
@@ -69,7 +70,7 @@ class CurrentStateTest {
             UUID product = UUID.randomUUID();
             long cycleStart = state.generation();
             Thread edit = Thread.ofVirtual().start(() -> state.forget(List.of(product)));
-            state.saveUnlessForgotten(product, ProductState.initial(true, null), cycleStart);
+            state.saveUnlessForgotten(product, ProductState.initial(ProductStatus.DOWN, null), cycleStart);
             edit.join();
 
             // after both, the product was forgotten: no state of it may remain

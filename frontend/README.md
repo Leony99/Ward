@@ -87,7 +87,7 @@ frontend/
     ├── components/
     │   ├── ProjectCard.tsx   the card: summary, ↻ check now, one box per provider, ⋯ menu (Edit, Notifications, Delete)
     │   ├── SortableProjects.tsx  makes the cards draggable; reorder.ts computes the new order
-    │   ├── ProviderBox.tsx   a box: the provider's name, its products with a status as rows, those that only exist folded into "+ 2 more: …" (opens them), "checking…", "no products found", "no access" or, with every product fine, "up"
+    │   ├── ProviderBox.tsx   a box: the provider's name, every product as a row, "checking…", "no products found", "no access", or its colour: green "up" (all up) or yellow "warning"
     │   ├── ProductRow.tsx    a row: status mark, product name, cyan resource count, detail; opens the resources on click
     │   ├── StatusMark.tsx    the status mark (diamond, or a circle for "exists")
     │   ├── Totals.tsx        "6 up · 1 down"
@@ -167,17 +167,16 @@ Every signed-in page sits in the **shell** (`Shell`): a **side panel** on the le
 
 - One card per project, plus the "Add project" card. Without projects, an invitation shows.
 - **Order:** drag a card to another place (mouse or touch on the whole card, after 8 px of movement, so clicks on its buttons still work; keyboard: Tab to the card, Space, arrows, Space, or Esc to cancel). The dashboard changes right away and the order is saved in the account (`PUT /api/projects/order`); if the API refuses, the cards go back and a message shows. A new project goes to the end.
-- **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `nothing to check`). Down = products down plus boxes that could not be read; sleeping and existing products count as fine. With something down, the border turns red. The footer shows `3 providers · 7 products` and the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without providers. The next time is in the project's time zone.
+- **Card:** name, description and a badge with the summary (`2 down`, else `1 warning` in yellow, else `checking` or `all up`; `nothing to check` without providers). Down = products down plus boxes that could not be read. With something down, the border turns red. The footer shows `3 providers · 7 products` and the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without providers. The next time is in the project's time zone.
 - **Check now** (↻ next to the ⋯, only when the project has providers): `POST /api/projects/{id}/check`. The icon spins while the API checks (up to ~15 s), then the dashboard is fetched again. It only sends a report if something went down or came back up. An error (e.g. another check still running) shows under the card's footer until the next try.
-- **Boxes** (one per connected provider, stacked in the project's order): only the provider's name ("Google Cloud") and how many products. Before its first read: "checking…"; read without products: "no products found". A provider that could not be read: red border, "no access", the reason, and its products dimmed with their last status. A provider read with every product fine (up, sleeping or existing): green border and "up" beside the count (`providerUp` in `status.ts`); with a product down or still checking it stays neutral, and the rows say what is wrong.
+- **Boxes** (one per connected provider, stacked in the project's order): only the provider's name ("Google Cloud") and how many products. Before its first read: "checking…"; read without products: "no products found". A provider that could not be read: red border, "no access", the reason, and its products dimmed with their last status. Otherwise its colour follows its products (`providerTone` in `status.ts`): every product up = green border and "up" beside the count; a warning and nothing down = yellow border and "warning"; a product down or still checking = neutral (the rows say what is wrong). Every product is a row: nothing is folded.
 - **Rows** (one per product): the status mark, only the product's name ("Google Cloud Run", never a resource such as "pack-api"), the number of resources in cyan next to the name when there are several, and on the right the status in a word (or, when down, the reason). A row with resources opens their names on click (and closes on a second click).
 
   | Status | Mark | On the right |
   |---|---|---|
   | `UP` | solid mint diamond | "up" in mint; the provider's detail, or "ok 4 min ago", on hover |
+  | `WARNING` | solid yellow diamond | "warning" in yellow; the warning itself (from the provider) on hover |
   | `DOWN` | red diamond, pulsing | the provider's detail (`HTTP 503`) |
-  | `SLEEPING` | grey diamond, half filled | "sleeping" |
-  | `PRESENT` | grey circle | "exists" (for a provider that cannot say more; Google Cloud no longer uses it, see [How a provider is checked](../README.md#how-a-provider-is-checked)) |
   | `CHECKING` | cyan outline | "checking…" |
 
 - **No arrows** for now (decided with Leony).
@@ -206,7 +205,7 @@ Based on the Tesseract project (`Projects/Ideas/(Frontend)Tesseract`), following
 | `violet` | `#8f76ff` | Title gradient |
 | `up` | `#9cffc8` | Product up |
 | `down` | `#ff6b81` | Product down, box without access |
-| `idle` | `#8b88a0` | Product sleeping or that only exists |
+| `warn` | `#ffd166` | Product with a warning, yellow box and badge |
 
 - **Symbol** (`Logo` in `Brand.tsx`, `public/favicon.svg`): a watchtower seen from above, a square guarding a diamond (from Tesseract). Shown at 26 px; on its 24 grid the square and the diamond have 1.4 px lines and the dot is small, all with the same weight; the tab icon has its own 16 px drawing (1 px lines on whole pixels, the same weight at that size) instead of the 24 px one shrunk, its square, one pixel in from the edge, holds the dark background, and outside it the icon is transparent, so no background shows around it. The first drawing and the eye option are kept in [docs/brand](docs/brand).
 - Glass cards (`.glass`), pill buttons (`.btn`, `.btn-solid`), the thin background grid (`.grid-bg`), the title label (`.eyebrow`) and the gradient text (`.gradient-text`).

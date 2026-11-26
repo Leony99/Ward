@@ -10,6 +10,8 @@ public record Notice(String title, List<String> lines, Tone tone) {
         BAD,
         // everything is up
         GOOD,
+        // nothing is down, but something has a warning
+        WARN,
         // the channel test
         INFO
     }

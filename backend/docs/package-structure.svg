@@ -163,7 +163,7 @@
 <text x="1054" y="842" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Inspection, ProductReport</text>
 <text x="1486" y="842" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">what a provider found on one run</text>
 <text x="1054" y="862" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProductStatus  enum</text>
-<text x="1486" y="862" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">UP, DOWN, SLEEPING, PRESENT</text>
+<text x="1486" y="862" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">UP, WARNING, DOWN</text>
 <text x="1054" y="882" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">Detail  record</text>
 <text x="1486" y="882" font-size="11" font-weight="400" fill="#8b949e" text-anchor="end">message key + arguments (translated)</text>
 <text x="1054" y="902" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">ProviderRegistry</text>

@@ -350,7 +350,7 @@ public class CheckService {
     // already reported)
     private ProductState load(UUID productId) {
         return events.findFirstByProductIdOrderByOccurredAtDesc(productId)
-                .map(e -> ProductState.initial(e.getStatus().down(), e.getStatus().down() ? e.getOccurredAt() : null))
+                .map(e -> ProductState.initial(e.getStatus(), e.getStatus().down() ? e.getOccurredAt() : null))
                 .orElseGet(() -> ProductState.initial(null, null));
     }
 

@@ -12,7 +12,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 // One run of a product: what its provider said and, if it said "down", what it said a moment later. The second
-// answer wins. Only "down" vs "not down" is a change: UP, SLEEPING and PRESENT are all "not down".
+// answer wins. Every change of status (UP, WARNING, DOWN) is recorded; only DOWN counts as downtime.
 class StatusRuleTest {
 
     private static final Instant T0 = Instant.parse("2026-11-21T08:00:00Z");
@@ -35,7 +35,7 @@ class StatusRuleTest {
 
     @Test
     void aBlipThatRecoveredOnTheRetryIsNotReported() {
-        Outcome o = rule.decide(ProductState.initial(false, null), report(ProductStatus.DOWN),
+        Outcome o = rule.decide(ProductState.initial(ProductStatus.UP, null), report(ProductStatus.DOWN),
                 report(ProductStatus.UP), T0);
 
         assertThat(o.next().status()).isEqualTo(ProductStatus.UP);
@@ -45,7 +45,7 @@ class StatusRuleTest {
 
     @Test
     void downOnBothAnswersWentDown() {
-        Outcome o = rule.decide(ProductState.initial(false, null), report(ProductStatus.DOWN),
+        Outcome o = rule.decide(ProductState.initial(ProductStatus.UP, null), report(ProductStatus.DOWN),
                 report(ProductStatus.DOWN), T0);
 
         assertThat(o.next().status()).isEqualTo(ProductStatus.DOWN);
@@ -64,7 +64,7 @@ class StatusRuleTest {
 
     @Test
     void stillDownKeepsWhenItStarted() {
-        ProductState down = new ProductState(ProductStatus.DOWN, null, T0, T0, true);
+        ProductState down = new ProductState(ProductStatus.DOWN, null, T0, T0, ProductStatus.DOWN);
 
         Outcome o = rule.decide(down, report(ProductStatus.DOWN), report(ProductStatus.DOWN), T0.plusSeconds(3600));
 
@@ -75,7 +75,7 @@ class StatusRuleTest {
 
     @Test
     void cameBackWithTheDowntime() {
-        ProductState down = new ProductState(ProductStatus.DOWN, null, T0, T0, true);
+        ProductState down = new ProductState(ProductStatus.DOWN, null, T0, T0, ProductStatus.DOWN);
 
         Outcome o = rule.decide(down, report(ProductStatus.UP), null, T0.plus(Duration.ofMinutes(65)));
 
@@ -86,21 +86,64 @@ class StatusRuleTest {
     }
 
     @Test
-    void sleepingAfterDownCountsAsBack() {
-        ProductState down = new ProductState(ProductStatus.DOWN, null, T0, T0, true);
+    void upToWarningIsWarnedAndRecorded() {
+        ProductState up = new ProductState(ProductStatus.UP, null, T0, null, ProductStatus.UP);
 
-        Outcome o = rule.decide(down, report(ProductStatus.SLEEPING), null, T0.plusSeconds(600));
+        Outcome o = rule.decide(up, report(ProductStatus.WARNING), null, T0);
 
-        assertThat(o.change()).isEqualTo(Change.CAME_BACK);
-        assertThat(o.next().status()).isEqualTo(ProductStatus.SLEEPING);
+        assertThat(o.change()).isEqualTo(Change.WARNED);
+        assertThat(o.record()).contains(ProductStatus.WARNING);
+        assertThat(o.next().status()).isEqualTo(ProductStatus.WARNING);
+        assertThat(o.next().downSince()).isNull();
     }
 
     @Test
-    void sleepingAndPresentAreNeverAChange() {
-        ProductState up = new ProductState(ProductStatus.UP, null, T0, null, false);
+    void warningToUpIsCleared() {
+        ProductState warning = new ProductState(ProductStatus.WARNING, null, T0, null, ProductStatus.WARNING);
 
-        assertThat(rule.decide(up, report(ProductStatus.SLEEPING), null, T0).change()).isEqualTo(Change.NONE);
-        assertThat(rule.decide(up, report(ProductStatus.PRESENT), null, T0).change()).isEqualTo(Change.NONE);
-        assertThat(rule.decide(up, report(ProductStatus.SLEEPING), null, T0).record()).isEmpty();
+        Outcome o = rule.decide(warning, report(ProductStatus.UP), null, T0);
+
+        assertThat(o.change()).isEqualTo(Change.CLEARED);
+        assertThat(o.record()).contains(ProductStatus.UP);
+    }
+
+    @Test
+    void downToWarningCameBackWithTheDowntime() {
+        ProductState down = new ProductState(ProductStatus.DOWN, null, T0, T0, ProductStatus.DOWN);
+
+        Outcome o = rule.decide(down, report(ProductStatus.WARNING), null, T0.plus(Duration.ofMinutes(30)));
+
+        assertThat(o.change()).isEqualTo(Change.CAME_BACK);
+        assertThat(o.record()).contains(ProductStatus.WARNING);
+        assertThat(o.downFor()).isEqualTo(Duration.ofMinutes(30));
+        assertThat(o.next().downSince()).isNull();
+    }
+
+    @Test
+    void warningToDownWentDown() {
+        ProductState warning = new ProductState(ProductStatus.WARNING, null, T0, null, ProductStatus.WARNING);
+
+        Outcome o = rule.decide(warning, report(ProductStatus.DOWN), report(ProductStatus.DOWN), T0);
+
+        assertThat(o.change()).isEqualTo(Change.WENT_DOWN);
+        assertThat(o.next().downSince()).isEqualTo(T0);
+    }
+
+    @Test
+    void theSameWarningRecordsNothing() {
+        ProductState warning = new ProductState(ProductStatus.WARNING, null, T0, null, ProductStatus.WARNING);
+
+        Outcome o = rule.decide(warning, report(ProductStatus.WARNING), null, T0);
+
+        assertThat(o.change()).isEqualTo(Change.NONE);
+        assertThat(o.record()).isEmpty();
+    }
+
+    @Test
+    void aFirstStatusThatIsAWarningIsRecordedButIsNoChange() {
+        Outcome o = rule.decide(ProductState.initial(null, null), report(ProductStatus.WARNING), null, T0);
+
+        assertThat(o.change()).isEqualTo(Change.NONE);
+        assertThat(o.record()).contains(ProductStatus.WARNING);
     }
 }
