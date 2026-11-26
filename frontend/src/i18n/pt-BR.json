@@ -282,6 +282,7 @@
   "keys": {
     "console": "No console do {{name}}",
     "cli": "Pelo {{tool}}",
+    "step5Page": "Guarde o arquivo: ele é enviado na janela do projeto (veja abaixo).",
     "google": {
       "cli": {
         "where": "Rode no Cloud Shell (o botão >_ no topo do console), onde o gcloud já está pronto, ou num computador com o gcloud. Troque PROJECT pelo id do seu projeto (gcloud projects list mostra). Os comandos não têm como errar o papel.",

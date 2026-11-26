@@ -281,6 +281,7 @@
   "keys": {
     "console": "In the {{name}} console",
     "cli": "With {{tool}}",
+    "step5Page": "Keep the file: you send it in the project's window (see below).",
     "google": {
       "cli": {
         "where": "Run these in the Cloud Shell (the >_ button at the top of the console), where gcloud is ready, or on a computer with gcloud. Replace PROJECT with your project id (gcloud projects list shows it). The commands cannot pick a wrong role.",

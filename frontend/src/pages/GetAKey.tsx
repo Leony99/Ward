@@ -51,7 +51,7 @@ export function GetAKey() {
         <div className="mt-8 grid gap-8 md:grid-cols-2">
           <div className="grid content-start gap-3">
             <h2 className="font-body text-[15px] font-bold tracking-normal">{t('keys.console', { name: current.name })}</h2>
-            <KeySteps provider={current.key} name={current.name} />
+            <KeySteps provider={current.key} name={current.name} onPage />
           </div>
           <div className="grid content-start gap-3">
             <h2 className="font-body text-[15px] font-bold tracking-normal">{t('keys.cli', { tool: 'gcloud' })}</h2>

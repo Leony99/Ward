@@ -48,6 +48,8 @@ describe('GetAKey', () => {
     const consoleSteps = within(main).getByRole('list', { name: 'In the Google Cloud console' })
     expect(within(consoleSteps).getAllByRole('listitem')).toHaveLength(5)
     expect(within(consoleSteps).getByRole('link', { name: 'Open the Cloud Billing API' })).toBeInTheDocument()
+    // there is nowhere to send the key on this page: the last step says where it goes
+    expect(within(consoleSteps).getAllByRole('listitem')[4]).toHaveTextContent("Keep the file: you send it in the project's window")
 
     const cli = within(main).getByRole('list', { name: 'With gcloud' })
     expect(within(cli).getAllByRole('listitem')).toHaveLength(4)

@@ -3,10 +3,11 @@ import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 // The side menu: the pages in groups, each with an icon. The current page is marked (aria-current, a cyan bar on the
-// left). Collapsed, only the icons show: the page's name stays for screen readers and shows on hover.
+// left). The icons have 1 px lines, the straight ones on whole pixels (thin and sharp). Collapsed, only the icons
+// show: the page's name stays for screen readers and shows on hover.
 
 const icon = (path: ReactNode) => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" className="shrink-0">
+  <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true" className="shrink-0">
     {path}
   </svg>
 )
@@ -19,9 +20,9 @@ const GROUPS = [
         to: '/',
         label: 'menu.projects',
         exact: true,
-        // four boxes: the projects' cards. 1 px lines on whole pixels, so the straight lines stay thin and sharp
+        // four boxes: the projects' cards
         icon: icon(
-          <g strokeWidth="1" shapeRendering="crispEdges">
+          <g shapeRendering="crispEdges">
             <rect x="2.5" y="2.5" width="4" height="4" />
             <rect x="9.5" y="2.5" width="4" height="4" />
             <rect x="2.5" y="9.5" width="4" height="4" />
@@ -41,9 +42,12 @@ const GROUPS = [
         // boxes joined by arrows: the steps of a check
         icon: icon(
           <>
-            <rect x="1.5" y="5.5" width="4" height="5" />
-            <rect x="10.5" y="5.5" width="4" height="5" />
-            <path d="M5.5 8h5M8.5 6l2 2-2 2" />
+            <g shapeRendering="crispEdges">
+              <rect x="1.5" y="5.5" width="4" height="5" />
+              <rect x="10.5" y="5.5" width="4" height="5" />
+              <path d="M5.5 8.5h5" />
+            </g>
+            <path d="M8.5 6.5l2 2-2 2" />
           </>,
         ),
       },
@@ -54,8 +58,8 @@ const GROUPS = [
         // a key
         icon: icon(
           <>
-            <circle cx="5" cy="8" r="2.8" />
-            <path d="M7.8 8h6.7M12 8v2.5M14.5 8v2" />
+            <circle cx="5" cy="8.5" r="2.5" />
+            <path d="M7.5 8.5h7M12.5 8.5v2M14.5 8.5v2.5" shapeRendering="crispEdges" />
           </>,
         ),
       },

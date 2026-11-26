@@ -33,8 +33,9 @@ const BILLING_API = 'https://console.cloud.google.com/apis/library/cloudbilling.
 const link = 'text-cyan underline underline-offset-2'
 const code = 'rounded bg-night/70 px-1 font-mono text-[12px] text-soft'
 
-// The steps in the provider's console
-export function KeySteps({ provider, name }: { provider: string; name: string }) {
+// The steps in the provider's console. onPage: on the "How to get a key" page, where there is nowhere to send the key,
+// the last step says where it goes instead of "send it here".
+export function KeySteps({ provider, name, onPage = false }: { provider: string; name: string; onPage?: boolean }) {
   const { t } = useTranslation()
   if (provider !== 'google-cloud') return null
   return (
@@ -60,7 +61,7 @@ export function KeySteps({ provider, name }: { provider: string; name: string })
         <Trans i18nKey="guide.step3" components={{ b: <strong className="font-semibold text-ink" /> }} />
       </li>
       <li>{t('guide.step4')}</li>
-      <li>{t('guide.step5')}</li>
+      <li>{t(onPage ? 'keys.step5Page' : 'guide.step5')}</li>
     </ol>
   )
 }

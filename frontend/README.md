@@ -160,7 +160,7 @@ Every signed-in page sits in the **shell** (`Shell`): a **side panel** on the le
 
 `/how-to-get-a-key` (`GetAKey`) shows how to create each provider's read-only key:
 
-- A button per provider with key instructions (`GET /api/providers`, kept by `keys.ts`); Cloudflare and Neon show as "soon", disabled. The chosen one shows its console steps and its CLI (Google: `gcloud`), where to run it and each command with what it does, plus how to send the key (in the project's window, which checks it). The key itself is never typed on this page.
+- A button per provider with key instructions (`GET /api/providers`, kept by `keys.ts`); Cloudflare and Neon show as "soon", disabled. The chosen one shows its console steps and its CLI (Google: `gcloud`), where to run it and each command with what it does, plus how to send the key (in the project's window, which checks it). The console's last step says to keep the file for that window (`KeySteps onPage`), not "send it here" as in the project's guide. The key itself is never typed on this page.
 - The steps come from `KeyInstructions`, the same component as the project modal's guide, so both always say the same.
 
 ## The dashboard
