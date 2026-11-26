@@ -16,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 // Which projects run on a tick, and why: a slot between the previous tick and now (SCHEDULED), just saved (SAVED),
-// or a component without status since Ward started (WARMUP).
+// or not run yet since Ward started (WARMUP).
 class DueProjectsTest {
 
     private static final ZoneId SAO_PAULO = ZoneId.of("America/Sao_Paulo");
@@ -27,15 +27,14 @@ class DueProjectsTest {
     private static MonitoredProject daily(String time) {
         UUID projectId = UUID.randomUUID();
         Schedule schedule = new Schedule(ScheduleType.DAILY, null, List.of(LocalTime.parse(time)), SAO_PAULO);
-        MonitoredComponent component = new MonitoredComponent(UUID.randomUUID(), "API", "https://8.8.8.8/", projectId,
-                "Pack", UUID.randomUUID());
+        MonitoredConnection connection = new MonitoredConnection(UUID.randomUUID(), "fake", "Fake Cloud", null, List.of());
         return new MonitoredProject(projectId, "Pack", UUID.randomUUID(), schedule, ReportMode.CHANGES,
-                List.of(component));
+                List.of(connection));
     }
 
     private static List<Run> pick(MonitoredProject p, Instant previous, Instant now, Set<UUID> saved,
-                                  boolean hasState) {
-        return DueProjects.pick(List.of(p), previous, now, saved, id -> hasState);
+                                  boolean hasRun) {
+        return DueProjects.pick(List.of(p), previous, now, saved, id -> hasRun);
     }
 
     @Test
@@ -63,7 +62,7 @@ class DueProjectsTest {
     }
 
     @Test
-    void componentWithoutStateRunsAsWarmUp() {
+    void projectThatHasNotRunYetRunsAsWarmUp() {
         MonitoredProject p = daily("18:00");
 
         assertThat(pick(p, SIX, SIX_FIVE, Set.of(), false))

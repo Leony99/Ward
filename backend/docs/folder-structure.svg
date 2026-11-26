@@ -42,7 +42,7 @@
 <rect x="30" y="377" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 372 V389 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="394" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ project/</text>
-<text x="560" y="394" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projects, components and schedules: CRUD, owner, 10-component limit, ProjectChanged</text>
+<text x="560" y="394" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projects, their providers and products, schedules: CRUD, owner, ProjectChanged</text>
 <path d="M80 398 V415 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="420" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ check/</text>
 <text x="560" y="420" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the tick: due projects, HTTP checker with retry, SSRF guard, status rule, memory</text>

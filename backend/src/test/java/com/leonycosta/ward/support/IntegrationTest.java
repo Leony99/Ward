@@ -18,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -110,6 +111,11 @@ public abstract class IntegrationTest {
             map.put((String) keysAndValues[i], keysAndValues[i + 1]);
         }
         return map;
+    }
+
+    // The providers of a project request, by key, without credentials: [{provider: "fake", credentials: null}]
+    protected static List<Map<String, Object>> providers(List<String> keys) {
+        return keys.stream().map(k -> body("provider", k, "credentials", null)).toList();
     }
 
     // The schedule every test project is created with: every 60 min, São Paulo time

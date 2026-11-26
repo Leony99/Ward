@@ -1,8 +1,9 @@
 package com.leonycosta.ward.alert;
 
 import com.leonycosta.ward.check.Change;
-import com.leonycosta.ward.check.ComponentStatus;
 import com.leonycosta.ward.config.Languages;
+import com.leonycosta.ward.provider.Detail;
+import com.leonycosta.ward.provider.ProductStatus;
 import com.leonycosta.ward.support.TestMessages;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,8 @@ import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// The report text in each language: the title, the order of the lines, the reasons and the dates.
+// The report text in each language: the title, the order of the lines, the details and the dates. One line per
+// product: "<product> · <provider> · <detail>".
 class AlertTextTest {
 
     private static final ZoneId SAO_PAULO = ZoneId.of("America/Sao_Paulo");
@@ -24,18 +26,22 @@ class AlertTextTest {
 
     private final AlertText text = new AlertText(TestMessages.messageSource());
 
+    private static final Detail HTTP_503 = Detail.of("detail.http-status", "503");
+
     private static ReportLine up(String name, Change change, Duration downFor) {
-        return new ReportLine(name, "https://8.8.8.8/" + name, ComponentStatus.UP, 200, 180L, null, null, change,
-                downFor);
+        return new ReportLine(name, "Google Cloud", ProductStatus.UP, null, null, change, downFor);
     }
 
     private static ReportLine up(String name) {
         return up(name, Change.NONE, null);
     }
 
-    private static ReportLine down(String name, Change change, Integer http, String error) {
-        return new ReportLine(name, "https://8.8.4.4/" + name, ComponentStatus.DOWN, http, 120L, error, DOWN_SINCE,
-                change, null);
+    private static ReportLine down(String name, Change change, Detail detail) {
+        return new ReportLine(name, "Google Cloud", ProductStatus.DOWN, detail, DOWN_SINCE, change, null);
+    }
+
+    private static ReportLine quiet(String name, String provider, ProductStatus status) {
+        return new ReportLine(name, provider, status, null, null, Change.NONE, null);
     }
 
     private static Report report(Locale locale, ReportLine... lines) {
@@ -52,7 +58,7 @@ class AlertTextTest {
 
     @Test
     void titleWhenOneComponentWentDown() {
-        ReportLine api = down("API", Change.WENT_DOWN, 503, null);
+        ReportLine api = down("API", Change.WENT_DOWN, HTTP_503);
 
         assertThat(en(up("Site"), api).title()).isEqualTo("Pack — API is down · check of 06:00");
         assertThat(pt(up("Site"), api).title()).isEqualTo("Pack — API fora do ar · checagem das 06:00");
@@ -68,7 +74,7 @@ class AlertTextTest {
 
     @Test
     void titleWithSeveralChangesCountsWhatIsDown() {
-        ReportLine api = down("API", Change.WENT_DOWN, 503, null);
+        ReportLine api = down("API", Change.WENT_DOWN, HTTP_503);
         ReportLine site = up("Site", Change.CAME_BACK, Duration.ofMinutes(30));
 
         assertThat(en(site, api).title()).isEqualTo("Pack — 1 down · check of 06:00");
@@ -82,7 +88,7 @@ class AlertTextTest {
         assertThat(en(up("Site"), up("API")).title()).isEqualTo("Pack — all up · check of 06:00");
         assertThat(pt(up("Site"), up("API")).title()).isEqualTo("Pack — tudo no ar · checagem das 06:00");
 
-        ReportLine stillDown = down("API", Change.NONE, 503, null);
+        ReportLine stillDown = down("API", Change.NONE, HTTP_503);
         assertThat(en(up("Site"), stillDown).title()).isEqualTo("Pack — 1 down · check of 06:00");
         assertThat(pt(up("Site"), stillDown).title()).isEqualTo("Pack — 1 fora do ar · checagem das 06:00");
     }
@@ -96,8 +102,8 @@ class AlertTextTest {
 
     @Test
     void linesGoChangedThenDownThenUp() {
-        Notice n = en(up("Site"), down("Queue", Change.NONE, 503, null), up("Cache"),
-                down("API", Change.WENT_DOWN, 503, null));
+        Notice n = en(up("Site"), down("Queue", Change.NONE, HTTP_503), up("Cache"),
+                down("API", Change.WENT_DOWN, HTTP_503));
 
         assertThat(n.lines()).hasSize(5);
         assertThat(n.lines().get(0)).startsWith("✕ API");
@@ -108,32 +114,77 @@ class AlertTextTest {
     }
 
     @Test
-    void downLineHasTheReasonAndWhenItStarted() {
-        assertThat(en(down("API", Change.WENT_DOWN, 503, null)).lines().getFirst())
-                .isEqualTo("✕ API · https://8.8.4.4/API · HTTP 503 · down since Nov 21, 05:00");
-        assertThat(pt(down("API", Change.WENT_DOWN, null, "timed out")).lines().getFirst())
-                .isEqualTo("✕ API · https://8.8.4.4/API · tempo esgotado · fora desde 21/11 05:00");
+    void downLineHasTheProviderTheDetailAndWhenItStarted() {
+        assertThat(en(down("Google Cloud Run", Change.WENT_DOWN, HTTP_503)).lines().getFirst())
+                .isEqualTo("✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00");
+        assertThat(pt(down("Google Cloud Run", Change.WENT_DOWN, HTTP_503)).lines().getFirst())
+                .isEqualTo("✕ Google Cloud Run · Google Cloud · HTTP 503 · fora desde 21/11 05:00");
+        assertThat(en(down("Google Cloud Run", Change.WENT_DOWN, null)).lines().getFirst())
+                .isEqualTo("✕ Google Cloud Run · Google Cloud · down since Nov 21, 05:00");
     }
 
     @Test
-    void unknownReasonGoesOutAsItIs() {
-        assertThat(pt(down("API", Change.WENT_DOWN, null, "Connection reset by peer")).lines().getFirst())
-                .contains("Connection reset by peer");
+    void anUnknownDetailKeyGoesOutAsItIs() {
+        assertThat(pt(down("API", Change.WENT_DOWN, Detail.of("detail.nope"))).lines().getFirst())
+                .contains("detail.nope");
     }
 
     @Test
     void upLines() {
-        assertThat(en(up("Site")).lines().getFirst()).isEqualTo("✓ Site · 200 · 180 ms");
+        assertThat(en(up("Site")).lines().getFirst()).isEqualTo("✓ Site · Google Cloud");
         assertThat(en(up("API", Change.CAME_BACK, Duration.ofHours(2))).lines().getFirst())
-                .isEqualTo("✓ API · 200 · 180 ms · was down for 2 h 0 min");
+                .isEqualTo("✓ API · Google Cloud · was down for 2 h 0 min");
         assertThat(pt(up("API", Change.CAME_BACK, Duration.ofHours(2))).lines().getFirst())
-                .isEqualTo("✓ API · 200 · 180 ms · ficou fora por 2 h 0 min");
+                .isEqualTo("✓ API · Google Cloud · ficou fora por 2 h 0 min");
         assertThat(pt(up("Site")).lines().getLast()).isEqualTo("Painel: https://ward.test");
     }
 
     @Test
+    void sleepingAndExistingLines() {
+        assertThat(en(quiet("Neon Postgres", "Neon", ProductStatus.SLEEPING)).lines().getFirst())
+                .isEqualTo("◇ Neon Postgres · Neon · sleeping");
+        assertThat(pt(quiet("Neon Postgres", "Neon", ProductStatus.SLEEPING)).lines().getFirst())
+                .isEqualTo("◇ Neon Postgres · Neon · dormindo");
+        assertThat(en(quiet("Secret Manager", "Google Cloud", ProductStatus.PRESENT)).lines().getFirst())
+                .isEqualTo("○ Secret Manager · Google Cloud · exists");
+        assertThat(pt(quiet("Secret Manager", "Google Cloud", ProductStatus.PRESENT)).lines().getFirst())
+                .isEqualTo("○ Secret Manager · Google Cloud · existe");
+    }
+
+    private Notice withUnreachable(Locale locale, UnreachableLine line, ReportLine... lines) {
+        return text.report(new Report("Pack", SLOT, SAO_PAULO, locale, List.of(lines), List.of(line)), DASHBOARD);
+    }
+
+    @Test
+    void aProviderThatCouldNotBeRead() {
+        UnreachableLine line = new UnreachableLine("Google Cloud",
+                Detail.of("detail.provider-error", "permission denied"), Change.WENT_DOWN);
+
+        Notice en = withUnreachable(Locale.ENGLISH, line, up("Cloud Scheduler"));
+        Notice pt = withUnreachable(Languages.PT_BR, line, up("Cloud Scheduler"));
+
+        assertThat(en.title()).isEqualTo("Pack — Google Cloud could not be read · check of 06:00");
+        assertThat(en.lines().getFirst()).isEqualTo("✕ Google Cloud · could not read the provider: permission denied");
+        assertThat(en.tone()).isEqualTo(Notice.Tone.BAD);
+        assertThat(pt.title()).isEqualTo("Pack — Google Cloud sem acesso · checagem das 06:00");
+        assertThat(pt.lines().getFirst()).isEqualTo("✕ Google Cloud · não foi possível ler o provedor: permission denied");
+    }
+
+    @Test
+    void aProviderThatCanBeReadAgain() {
+        UnreachableLine line = new UnreachableLine("Google Cloud", null, Change.CAME_BACK);
+
+        assertThat(withUnreachable(Locale.ENGLISH, line).title())
+                .isEqualTo("Pack — Google Cloud can be read again · check of 06:00");
+        assertThat(withUnreachable(Locale.ENGLISH, line).lines().getFirst()).isEqualTo("✓ Google Cloud · can be read again");
+        assertThat(withUnreachable(Languages.PT_BR, line).title())
+                .isEqualTo("Pack — Google Cloud com acesso de novo · checagem das 06:00");
+        assertThat(withUnreachable(Locale.ENGLISH, line).tone()).isEqualTo(Notice.Tone.GOOD);
+    }
+
+    @Test
     void tone() {
-        assertThat(en(up("Site"), down("API", Change.NONE, 503, null)).tone()).isEqualTo(Notice.Tone.BAD);
+        assertThat(en(up("Site"), down("API", Change.NONE, HTTP_503)).tone()).isEqualTo(Notice.Tone.BAD);
         assertThat(en(up("Site"), up("API", Change.CAME_BACK, Duration.ofMinutes(5))).tone())
                 .isEqualTo(Notice.Tone.GOOD);
         assertThat(text.test("Pack", Locale.ENGLISH, DASHBOARD).tone()).isEqualTo(Notice.Tone.INFO);
@@ -159,6 +210,6 @@ class AlertTextTest {
     @Test
     void reportChangedWhenAnyLineChanged() {
         assertThat(report(Locale.ENGLISH, up("Site")).changed()).isFalse();
-        assertThat(report(Locale.ENGLISH, up("Site"), down("API", Change.WENT_DOWN, 503, null)).changed()).isTrue();
+        assertThat(report(Locale.ENGLISH, up("Site"), down("API", Change.WENT_DOWN, HTTP_503)).changed()).isTrue();
     }
 }

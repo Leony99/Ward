@@ -27,13 +27,17 @@ TABLES = {
     "alert_channel": (540, 520, YELLOW, "where the project's report goes", [
         ("id", "UUID", "PK"), ("project_id", "UUID", "FK"), ("type", "VARCHAR(20)", "UK"),
         ("active", "BOOLEAN", ""), ("encrypted_target", "BYTEA", "")]),
-    "component": (1040, 170, MINT, "a box on the map", [
-        ("id", "UUID", "PK"), ("project_id", "UUID", "FK"), ("name", "VARCHAR(60)", ""),
-        ("provider_label", "VARCHAR(60)", ""), ("url", "VARCHAR(500)", ""), ("position", "INT", "")]),
-    "status_event": (1040, 490, VIOLET, "only the changes (down, back up)", [
-        ("id", "UUID", "PK"), ("component_id", "UUID", "FK"), ("url", "VARCHAR(500)", ""),
-        ("status", "VARCHAR(20)", ""), ("occurred_at", "TIMESTAMPTZ", ""), ("http_status", "INT", ""),
-        ("error", "VARCHAR(300)", ""), ("latency_ms", "BIGINT", "")]),
+    "project_provider": (1040, 170, MINT, "a provider connected to a project (a box)", [
+        ("id", "UUID", "PK"), ("project_id", "UUID", "FK"), ("provider", "VARCHAR(30)", "UK"),
+        ("position", "INT", ""), ("credentials", "BYTEA (encrypted)", ""), ("account", "VARCHAR(200)", ""),
+        ("created_at", "TIMESTAMPTZ", "")]),
+    "provider_product": (1040, 400, MINT, "a product found in the provider (a row)", [
+        ("id", "UUID", "PK"), ("project_provider_id", "UUID", "FK"), ("product", "VARCHAR(60)", "UK"),
+        ("name", "VARCHAR(80)", ""), ("resources", "TEXT", ""), ("position", "INT", ""),
+        ("discovered_at", "TIMESTAMPTZ", "")]),
+    "status_event": (1040, 640, VIOLET, "only the changes (down, back) and the first status", [
+        ("id", "UUID", "PK"), ("product_id", "UUID", "FK"), ("status", "VARCHAR(20)", ""),
+        ("occurred_at", "TIMESTAMPTZ", ""), ("detail_code", "VARCHAR(80)", ""), ("detail_args", "VARCHAR(300)", "")]),
     "spring_session": (40, 840, MUTED, "login sessions (Spring Session JDBC)", [
         ("primary_id", "CHAR(36)", "PK"), ("session_id", "CHAR(36)", "UK"), ("principal_name", "VARCHAR(100)", ""),
         ("creation_time · last_access_time", "BIGINT", ""), ("max_inactive_interval · expiry_time", "INT · BIGINT", "")]),
@@ -46,9 +50,10 @@ TABLES = {
 RELATIONS = [
     ("external_login", "user_id", "users", "1 user : N logins"),
     ("project", "owner_id", "users", "1 user : N projects"),
-    ("component", "project_id", "project", "1 project : N components"),
     ("alert_channel", "project_id", "project", "1 project : up to 3 channels"),
-    ("status_event", "component_id", "component", "1 component : N events"),
+    ("status_event", "product_id", "provider_product", "1 product : N events"),
+    ("project_provider", "project_id", "project", "1 project : N providers"),
+    ("provider_product", "project_provider_id", "project_provider", "1 provider : N products"),
     ("spring_session_attributes", "session_primary_id", "spring_session", "1 session : N attributes"),
 ]
 
@@ -65,11 +70,11 @@ def height(table):
     return HEAD + len(TABLES[table][4]) * LH + 14
 
 
-W, H = 1500, 1110
+W, H = 1500, 1240
 s = Svg(W)
 s.text(40, 52, "Ward: database tables (ERD)", 24, TITLE, "700")
-s.text(40, 80, "PostgreSQL 18, created by Flyway (V1__init.sql; V2 adds the schedule, V3 the order of the cards). Cascading deletes: deleting a project", 13, MUTED)
-s.text(40, 100, "removes its components, the history (status_event) and the channels; deleting a user removes their logins and projects.", 13, MUTED)
+s.text(40, 80, "PostgreSQL 18, created by Flyway (V1__init.sql; V2 the schedule, V3 the card order, V4 providers and products, V6 their keys, V5 drops", 13, MUTED)
+s.text(40, 100, "the components). Cascading deletes: a project takes its providers, products, history and channels; a user, their logins and projects.", 13, MUTED)
 s.text(40, 120, "users.locale: the screen and report language (\"en\", \"pt-BR\"; null = not chosen). project: INTERVAL every interval_minutes, or DAILY at daily_times.", 13, MUTED)
 x = 40
 for mark, desc in [("PK", "primary key"), ("FK", "foreign key (ON DELETE CASCADE)"), ("UK", "unique (alone or as a pair)")]:
@@ -107,15 +112,18 @@ for name, (x, y, color, desc, cols) in TABLES.items():
 
 s.label(40, 820, "LOGIN SESSIONS (created in V1, used by Spring Session; Ward's code does not touch them)")
 # the relations as text (they do not fit on the lines: the gap between tables is narrow)
-s.text(1040, 760, "Relations (arrows: from the primary key to the foreign key):", 12, CYAN, "700")
+s.text(1040, 850, "Relations (arrows: from the primary key to the foreign key):", 12, CYAN, "700")
 for i, (child, fk, parent, text) in enumerate(RELATIONS):
     origin = f"{child}.{fk}" if len(child) < 20 else f"…attributes.{fk}"
-    s.text(1040, 782 + i * 20, f"{text}   ({origin})", 11, TEXT)
-s.text(1040, 920, "Unique as a pair:", 12, VIOLET, "700")
-s.text(1040, 942, "external_login (provider, external_id)", 12, TEXT)
-s.text(1040, 964, "alert_channel (project_id, type)", 12, TEXT)
-s.text(1040, 1000, "Indexes:", 12, YELLOW, "700")
-s.text(1040, 1022, "project (owner_id, position)", 12, TEXT)
-s.text(1040, 1044, "component (project_id, position)", 12, TEXT)
-s.text(1040, 1066, "status_event (component_id, occurred_at DESC)", 12, TEXT)
+    s.text(1040, 872 + i * 20, f"{text}   ({origin})", 11, TEXT)
+s.text(1040, 1025, "Unique as a pair:", 12, VIOLET, "700")
+for i, text in enumerate(["external_login (provider, external_id)", "alert_channel (project_id, type)",
+                          "project_provider (project_id, provider)",
+                          "provider_product (project_provider_id, product)"]):
+    s.text(1040, 1045 + i * 18, text, 11, TEXT)
+s.text(1040, 1125, "Indexes:", 12, YELLOW, "700")
+for i, text in enumerate(["project (owner_id, position)", "status_event (product_id, occurred_at DESC)",
+                          "project_provider (project_id, position)",
+                          "provider_product (project_provider_id, position)"]):
+    s.text(1040, 1145 + i * 18, text, 11, TEXT)
 s.save(Path(__file__).resolve().parent.parent / "erd.svg", H)

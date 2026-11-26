@@ -5,6 +5,14 @@ import com.leonycosta.ward.alert.Report;
 import com.leonycosta.ward.alert.ReportLine;
 import com.leonycosta.ward.alert.ReportPolicy;
 import com.leonycosta.ward.alert.RunReason;
+import com.leonycosta.ward.alert.UnreachableLine;
+import com.leonycosta.ward.crypto.Encryptor;
+import com.leonycosta.ward.provider.Detail;
+import com.leonycosta.ward.provider.Inspection;
+import com.leonycosta.ward.provider.ProductReport;
+import com.leonycosta.ward.provider.Provider;
+import com.leonycosta.ward.provider.ProviderConnection;
+import com.leonycosta.ward.provider.ProviderRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,8 +22,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -32,14 +42,16 @@ import java.util.concurrent.locks.ReentrantLock;
 // A tick (POST /internal/check, called every 5 minutes by Cloud Scheduler, or every minute by @Scheduled in the
 // local profile):
 //
-//   1. takes the monitored projects (MonitoredComponentCache, without hitting the database on every tick) and picks
+//   1. takes the monitored projects (MonitoredProjectCache, without hitting the database on every tick) and picks
 //      the due ones (DueProjects): a slot between the previous tick and now, just saved, or warming up after a start;
-//   2. runs them all at the same time, each in a virtual thread; inside a project, every component is checked at the
-//      same time, and the ones that failed are checked once more after ward.check.retry-delay;
-//   3. applies the StatusRule, keeps the new state in memory and records ONLY the changes in the database;
+//   2. runs them all at the same time, each in a virtual thread; inside a project, every connected provider is
+//      inspected at the same time (discover + status), and the ones that failed or reported a product down are
+//      inspected once more after ward.check.retry-delay;
+//   3. keeps the stored products in line with what each provider reported (ProductSync: writes only on a change),
+//      applies the StatusRule per product, keeps the new state in memory and records ONLY the changes;
 //   4. sends one report per project, if the ReportPolicy says so.
 //
-// A component not yet in memory (Ward just started) first reads its last event from the database, to know whether
+// A product not yet in memory (Ward just started) first reads its last event from the database, to know whether
 // its outage was already reported. If a tick is still running when another one arrives, the second is ignored.
 //
 // "Check now" (checkNow, the card's button) runs one project right away, under the same lock as the tick: it waits
@@ -59,31 +71,48 @@ public class CheckService {
     // What "check now" did
     public enum Manual { RAN, NOTHING_TO_CHECK, BUSY }
 
-    private final MonitoredComponentCache cache;
+    // One inspection of a provider: what it found, or why it could not be read
+    private record Attempt(Inspection inspection, Detail failure) {
+
+        boolean failed() {
+            return failure != null;
+        }
+
+        boolean anyDown() {
+            return inspection != null && inspection.products().stream().anyMatch(p -> p.status().down());
+        }
+    }
+
+    private final MonitoredProjectCache cache;
     private final CurrentState state;
-    private final Checker checker;
+    private final ProviderRegistry registry;
+    private final ProductSync sync;
     private final StatusRule rule;
     private final StatusEventRepository events;
     private final AlertService alerts;
+    private final Encryptor encryptor;
     private final Clock clock;
     private final ReentrantLock running = new ReentrantLock();
-    // ceiling for each check: HttpChecker already stops at 10 s; this protects against a checker that hangs
-    private final Duration perComponentTimeout;
+    // ceiling for each provider's inspection, so a provider that hangs does not hold the others
+    private final Duration perProviderTimeout;
     private final Duration retryDelay;
     private volatile Instant previousTick;
 
-    public CheckService(MonitoredComponentCache cache, CurrentState state, Checker checker, StatusRule rule,
-                        StatusEventRepository events, AlertService alerts, Clock clock,
-                        @Value("${ward.check.per-component-timeout:20s}") Duration perComponentTimeout,
+    public CheckService(MonitoredProjectCache cache, CurrentState state, ProviderRegistry registry, ProductSync sync,
+                        StatusRule rule, StatusEventRepository events, AlertService alerts, Encryptor encryptor,
+                        Clock clock,
+                        @Value("${ward.check.per-provider-timeout:20s}") Duration perProviderTimeout,
                         @Value("${ward.check.retry-delay:5s}") Duration retryDelay) {
         this.cache = cache;
         this.state = state;
-        this.checker = checker;
+        this.registry = registry;
+        this.sync = sync;
         this.rule = rule;
         this.events = events;
         this.alerts = alerts;
+        this.encryptor = encryptor;
         this.clock = clock;
-        this.perComponentTimeout = perComponentTimeout;
+        this.perProviderTimeout = perProviderTimeout;
         this.retryDelay = retryDelay;
     }
 
@@ -98,7 +127,7 @@ public class CheckService {
             // saved first: a project saved during the reload below is then still "saved" on the next tick
             Set<UUID> saved = cache.takeSaved();
             List<MonitoredProject> projects = cache.projects();
-            List<Run> runs = DueProjects.pick(projects, windowStart(now), now, saved, id -> state.of(id).isPresent());
+            List<Run> runs = DueProjects.pick(projects, windowStart(now), now, saved, id -> state.lastRun(id).isPresent());
             previousTick = now;
 
             runAll(runs, generation, now);
@@ -110,8 +139,8 @@ public class CheckService {
         }
     }
 
-    // Runs one project now (its owner was already checked by ProjectService). NOTHING_TO_CHECK: no component with an
-    // address. BUSY: a tick kept running for longer than MANUAL_WAIT.
+    // Runs one project now (its owner was already checked by ProjectService). NOTHING_TO_CHECK: no connected provider
+    // Ward has. BUSY: a tick kept running for longer than MANUAL_WAIT.
     public Manual checkNow(UUID projectId) {
         try {
             if (!running.tryLock(MANUAL_WAIT.toMillis(), TimeUnit.MILLISECONDS)) {
@@ -176,87 +205,125 @@ public class CheckService {
 
     private void runProject(Run run, long generation, Instant now) {
         MonitoredProject project = run.project();
-        List<MonitoredComponent> components = project.components();
-        List<CheckResult> first = checkInParallel(components);
+        List<MonitoredConnection> connections = project.connections();
+        List<Attempt> first = inspectAll(project, connections);
 
-        // the ones that failed get one more attempt, a little later, all at the same time
-        List<MonitoredComponent> failed = new ArrayList<>();
-        for (int i = 0; i < components.size(); i++) {
-            if (!first.get(i).up()) {
-                failed.add(components.get(i));
+        // the ones that failed or reported a product down get one more attempt, a little later, all at the same time
+        List<MonitoredConnection> again = new ArrayList<>();
+        for (int i = 0; i < connections.size(); i++) {
+            if (first.get(i).failed() || first.get(i).anyDown()) {
+                again.add(connections.get(i));
             }
         }
-        List<CheckResult> retries = failed.isEmpty() ? List.of() : retry(failed);
+        List<Attempt> retries = again.isEmpty() ? List.of() : retry(project, again);
 
         List<StatusEvent> newEvents = new ArrayList<>();
         List<ReportLine> lines = new ArrayList<>();
+        List<UnreachableLine> unreachable = new ArrayList<>();
         int retryIndex = 0;
-        for (int i = 0; i < components.size(); i++) {
-            MonitoredComponent component = components.get(i);
-            CheckResult r1 = first.get(i);
-            CheckResult r2 = r1.up() ? null : retries.get(retryIndex++);
-            // removed or with a new url during the tick: this result is no longer valid
-            if (state.forgottenSince(component.componentId(), generation)) {
+        for (int i = 0; i < connections.size(); i++) {
+            MonitoredConnection connection = connections.get(i);
+            Attempt a1 = first.get(i);
+            Attempt a2 = again.contains(connection) ? retries.get(retryIndex++) : null;
+            Attempt last = a2 == null ? a1 : a2;
+            if (last.failed()) {
+                log.warn("Provider {} of project {} could not be read: {}", connection.provider(),
+                        project.projectId(), last.failure().args());
+                // reported once when it starts; its products keep their last status
+                boolean started = state.markUnreachable(connection.connectionId(), last.failure());
+                unreachable.add(new UnreachableLine(connection.providerName(), last.failure(),
+                        started ? Change.WENT_DOWN : Change.NONE));
                 continue;
             }
-            ComponentState current = state.of(component.componentId()).orElse(null);
-            if (current == null) {
-                try {
-                    current = load(component);
-                } catch (RuntimeException e) {
-                    // without knowing whether the outage was already reported, better not to decide anything now:
-                    // the component sits out this run and is loaded again in the next one (the others carry on)
-                    log.warn("Could not load the history of component {}: {}", component.componentId(), e.getMessage());
+            if (state.clearUnreachable(connection.connectionId())) {
+                unreachable.add(new UnreachableLine(connection.providerName(), null, Change.CAME_BACK));
+            }
+            Optional<ProductSync.Synced> synced = sync.sync(connection, last.inspection());
+            if (synced.isEmpty()) {
+                continue;  // the provider left the project during the run
+            }
+            if (synced.get().changed()) {
+                cache.markStale();
+                state.forget(synced.get().removed());
+            }
+            state.markInspected(connection.connectionId(), now);
+
+            // the first answer only matters when the retry also answered (the second answer wins)
+            Map<String, ProductReport> firstAnswers = new HashMap<>();
+            if (a2 != null && !a1.failed()) {
+                ProductSync.distinct(a1.inspection()).forEach(p -> firstAnswers.put(p.product(), p));
+            }
+            for (ProductReport report : ProductSync.distinct(last.inspection())) {
+                UUID productId = synced.get().productIds().get(report.product());
+                if (productId == null || state.forgottenSince(productId, generation)) {
                     continue;
                 }
+                ProductReport firstReport = firstAnswers.getOrDefault(report.product(), report);
+                ProductReport retryReport = firstAnswers.containsKey(report.product()) ? report : null;
+                decide(productId, connection, firstReport, retryReport, generation, newEvents, lines);
             }
-            Outcome outcome = rule.decide(current, r1, r2);
-            // check and save together: if the component was forgotten a moment ago, the decision is discarded
-            if (!state.saveUnlessForgotten(component.componentId(), outcome.next(), generation)) {
-                continue;
-            }
-            ComponentState next = outcome.next();
-            outcome.record().ifPresent(status -> newEvents.add(new StatusEvent(component.componentId(),
-                    component.url(), status, status == ComponentStatus.DOWN ? next.downSince() : next.checkedAt(),
-                    next.httpStatus(), next.error(), next.latencyMs())));
-            lines.add(new ReportLine(component.componentName(), component.url(), next.status(), next.httpStatus(),
-                    next.latencyMs(), next.error(), next.downSince(), outcome.change(), outcome.downFor()));
         }
         record(newEvents);
         state.markRun(project.projectId(), now);
-        report(run, lines);
+        report(run, lines, unreachable);
+    }
+
+    private void decide(UUID productId, MonitoredConnection connection, ProductReport first, ProductReport retry,
+                        long generation, List<StatusEvent> newEvents, List<ReportLine> lines) {
+        ProductState current = state.of(productId).orElse(null);
+        if (current == null) {
+            try {
+                current = load(productId);
+            } catch (RuntimeException e) {
+                // without knowing whether the outage was already reported, better not to decide anything now:
+                // the product sits out this run and is loaded again in the next one (the others carry on)
+                log.warn("Could not load the history of product {}: {}", productId, e.getMessage());
+                return;
+            }
+        }
+        Outcome outcome = rule.decide(current, first, retry, clock.instant());
+        // check and save together: if the product was forgotten a moment ago, the decision is discarded
+        if (!state.saveUnlessForgotten(productId, outcome.next(), generation)) {
+            return;
+        }
+        ProductState next = outcome.next();
+        outcome.record().ifPresent(status -> newEvents.add(new StatusEvent(productId, status,
+                status.down() ? next.downSince() : next.checkedAt(), next.detail())));
+        lines.add(new ReportLine(first.name(), connection.providerName(), next.status(), next.detail(),
+                next.downSince(), outcome.change(), outcome.downFor()));
     }
 
     // The report goes out even if recording failed: memory already holds the new status, so skipping the report now
     // would mean never sending it. A report that fails is only logged.
-    private void report(Run run, List<ReportLine> lines) {
+    private void report(Run run, List<ReportLine> lines, List<UnreachableLine> unreachable) {
         MonitoredProject project = run.project();
-        if (lines.isEmpty()) {
+        if (lines.isEmpty() && unreachable.isEmpty()) {
             return;
         }
-        boolean changed = lines.stream().anyMatch(l -> l.change() != Change.NONE);
+        boolean changed = lines.stream().anyMatch(l -> l.change() != Change.NONE)
+                || unreachable.stream().anyMatch(u -> u.change() != Change.NONE);
         if (!ReportPolicy.shouldSend(project.reportMode(), run.reason(), changed)) {
             return;
         }
         try {
             Report report = new Report(project.name(), run.slot(), project.schedule().zone(),
-                    alerts.ownerLocale(project.ownerId()), lines);
+                    alerts.ownerLocale(project.ownerId()), lines, unreachable);
             alerts.sendReport(project.projectId(), project.ownerId(), report);
         } catch (RuntimeException e) {
             log.warn("The report of project {} was not sent: {}", project.projectId(), e.getMessage());
         }
     }
 
-    private List<CheckResult> retry(List<MonitoredComponent> failed) {
+    private List<Attempt> retry(MonitoredProject project, List<MonitoredConnection> connections) {
         try {
             Thread.sleep(retryDelay.toMillis());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        return checkInParallel(failed);
+        return inspectAll(project, connections);
     }
 
-    // A deleted project (or one left without urls) leaves the "last check" memory
+    // A deleted project (or one left without providers) leaves the "last check" memory
     private void forgetRunsOfGoneProjects(List<MonitoredProject> projects) {
         Set<UUID> watched = new HashSet<>();
         projects.forEach(p -> watched.add(p.projectId()));
@@ -279,24 +346,24 @@ public class CheckService {
         }
     }
 
-    // First time the component shows up since Ward started: the last event for the current url tells whether it was
-    // down (with the outage already reported)
-    private ComponentState load(MonitoredComponent component) {
-        return events.findFirstByComponentIdAndUrlOrderByOccurredAtDesc(component.componentId(), component.url())
-                .map(e -> ComponentState.initial(e.getStatus(),
-                        e.getStatus() == ComponentStatus.DOWN ? e.getOccurredAt() : null))
-                .orElseGet(() -> ComponentState.initial(null, null));
+    // First time the product shows up since Ward started: its last event tells whether it was down (with the outage
+    // already reported)
+    private ProductState load(UUID productId) {
+        return events.findFirstByProductIdOrderByOccurredAtDesc(productId)
+                .map(e -> ProductState.initial(e.getStatus().down(), e.getStatus().down() ? e.getOccurredAt() : null))
+                .orElseGet(() -> ProductState.initial(null, null));
     }
 
-    private List<CheckResult> checkInParallel(List<MonitoredComponent> components) {
-        List<Callable<CheckResult>> tasks = components.stream()
-                .<Callable<CheckResult>>map(c -> () -> checkOne(c))
+    // Every connection at the same time, each with its own ceiling
+    private List<Attempt> inspectAll(MonitoredProject project, List<MonitoredConnection> connections) {
+        List<Callable<Attempt>> tasks = connections.stream()
+                .<Callable<Attempt>>map(c -> () -> inspectOne(project, c))
                 .toList();
-        List<CheckResult> results = new ArrayList<>(components.size());
+        List<Attempt> results = new ArrayList<>(connections.size());
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            List<Future<CheckResult>> futures =
-                    executor.invokeAll(tasks, perComponentTimeout.toMillis(), TimeUnit.MILLISECONDS);
-            for (Future<CheckResult> future : futures) {
+            List<Future<Attempt>> futures =
+                    executor.invokeAll(tasks, perProviderTimeout.toMillis(), TimeUnit.MILLISECONDS);
+            for (Future<Attempt> future : futures) {
                 results.add(result(future));
             }
         } catch (InterruptedException e) {
@@ -306,33 +373,34 @@ public class CheckService {
         return results;
     }
 
-    // One check, with its own time measured: if the checker breaks (a bug, not the component being down), the result
-    // is "down" with the time it actually took
-    private CheckResult checkOne(MonitoredComponent component) {
-        Instant at = clock.instant();
-        long start = System.nanoTime();
+    // A provider that throws (an API error, no access, a bug) = a failed attempt of that provider only
+    private Attempt inspectOne(MonitoredProject project, MonitoredConnection connection) {
+        Optional<Provider> provider = registry.find(connection.provider());
+        if (provider.isEmpty()) {
+            return new Attempt(null, Detail.of("detail.provider-error", "provider not available"));
+        }
         try {
-            return checker.check(component.url());
+            String credentials = connection.credentials() == null ? null : encryptor.decrypt(connection.credentials());
+            Inspection inspection = provider.get().inspect(new ProviderConnection(connection.connectionId(),
+                    project.projectId(), connection.provider(), credentials));
+            return new Attempt(inspection == null ? new Inspection(List.of()) : inspection, null);
         } catch (RuntimeException e) {
-            log.warn("Check of {} failed unexpectedly: {}", component.componentId(), e.toString());
-            return new CheckResult(false, null, "check error",
-                    Duration.ofNanos(System.nanoTime() - start).toMillis(), at);
+            return new Attempt(null, Detail.of("detail.provider-error", String.valueOf(e.getMessage())));
         }
     }
 
     // Cancelled = it waited until the ceiling (invokeAll cancels whoever goes past it)
-    private CheckResult result(Future<CheckResult> future) {
-        Instant now = clock.instant();
+    private Attempt result(Future<Attempt> future) {
         try {
             return future.get();
         } catch (CancellationException e) {
-            return new CheckResult(false, null, "timed out", perComponentTimeout.toMillis(), now);
+            return new Attempt(null, Detail.of("detail.timed-out"));
         } catch (ExecutionException e) {
-            log.warn("Check failed unexpectedly: {}", e.getCause().toString());
-            return new CheckResult(false, null, "check error", 0, now);
+            log.warn("Inspection failed unexpectedly: {}", e.getCause().toString());
+            return new Attempt(null, Detail.of("detail.provider-error", e.getCause().toString()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new CheckResult(false, null, "check interrupted", 0, now);
+            return new Attempt(null, Detail.of("detail.provider-error", "interrupted"));
         }
     }
 }

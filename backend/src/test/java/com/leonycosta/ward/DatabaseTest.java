@@ -42,7 +42,8 @@ class DatabaseTest extends IntegrationTest {
     void flywayCreatesAllTables() {
         List<String> tables = jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
-        assertThat(tables).contains("users", "external_login", "project", "component", "status_event",
-                "alert_channel", "spring_session", "spring_session_attributes");
+        assertThat(tables).contains("users", "external_login", "project", "project_provider", "provider_product",
+                "status_event", "alert_channel", "spring_session", "spring_session_attributes");
+        assertThat(tables).doesNotContain("component");
     }
 }

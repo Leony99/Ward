@@ -1,18 +1,57 @@
 // The shapes Ward's API returns and receives (they mirror the backend DTOs).
 
-export type ComponentStatus = 'UP' | 'DOWN' | 'UNMONITORED' | 'CHECKING'
+// A product's status. SLEEPING (stopped on purpose, e.g. a Neon database) and PRESENT (exists, Ward reads no status
+// for it) are never "down". CHECKING: no status yet since Ward started.
+export type ProductStatus = 'UP' | 'DOWN' | 'SLEEPING' | 'PRESENT' | 'CHECKING'
 
-export interface Component {
+// A short explanation to translate: a key of the screen's JSON (the same keys as the backend) and its arguments
+export interface Detail {
+  code: string
+  args: string[]
+}
+
+// A row of a box: a product found in the provider ("Google Cloud Run"), with the names of its resources
+export interface Product {
   id: string
+  product: string
   name: string
-  providerLabel: string | null
-  url: string | null
-  position: number
-  status: ComponentStatus
-  httpStatus: number | null
-  latencyMs: number | null
-  error: string | null
+  resources: string[]
+  status: ProductStatus
+  detail: Detail | null
   checkedAt: string | null
+}
+
+// A box: a provider connected to the project. inspectedAt: its last successful read (null = not yet);
+// unreachable: it could not be read on its last run (error says why).
+export interface Provider {
+  id: string
+  provider: string
+  name: string
+  // whose key it uses ("pack-prod · ward-reader@…"); null for providers without a key. The key never comes back.
+  account: string | null
+  unreachable: boolean
+  error: Detail | null
+  inspectedAt: string | null
+  products: Product[]
+}
+
+// GET /api/providers: a provider a project can be connected to. needsCredentials: connecting asks for a key.
+export interface ProviderInfo {
+  key: string
+  name: string
+  needsCredentials: boolean
+}
+
+// POST /api/providers/{key}/validate: whose key it is, or why it is refused (empty problems = accepted)
+export interface KeyCheck {
+  account: string | null
+  problems: Detail[]
+}
+
+// A provider in a project request: its key, and the provider's key (credentials) only when new or replaced
+export interface ProviderRequest {
+  provider: string
+  credentials: string | null
 }
 
 // When the project is checked: every intervalMinutes (15, 30, 60, 120, 360, 720), aligned to the clock, or at
@@ -26,7 +65,7 @@ export interface Schedule {
   timeZone: string
 }
 
-// When the report goes out: only when a component goes down or comes back up, or after every scheduled check
+// When the report goes out: only when a product goes down or comes back, or after every scheduled check
 export type ReportMode = 'CHANGES' | 'ALWAYS'
 
 // lastCheckAt: the project's last run since Ward started; nextCheckAt: its next slot (null = nothing to check)
@@ -34,7 +73,7 @@ export interface Project {
   id: string
   name: string
   description: string | null
-  components: Component[]
+  providers: Provider[]
   schedule: Schedule
   reportMode: ReportMode
   lastCheckAt: string | null
@@ -46,18 +85,11 @@ export interface Dashboard {
   projects: Project[]
 }
 
-// POST and PUT /api/projects. Null id = new component; the list order is the order of the boxes.
-export interface ComponentRequest {
-  id: string | null
-  name: string
-  providerLabel: string | null
-  url: string | null
-}
-
+// POST and PUT /api/projects. providers: the keys of the connected providers, in the order of the boxes.
 export interface ProjectRequest {
   name: string
   description: string | null
-  components: ComponentRequest[]
+  providers: ProviderRequest[]
   schedule: Schedule
 }
 

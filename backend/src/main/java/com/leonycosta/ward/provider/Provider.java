@@ -1,0 +1,28 @@
+package com.leonycosta.ward.provider;
+
+// A provider Ward can connect a project to (Google Cloud, Cloudflare, Neon...). One Spring bean per provider: the
+// rest of Ward only sees this interface, so a new provider is a new class and nothing else changes.
+public interface Provider {
+
+    // stable and stored in the database (project_provider.provider): "google-cloud", "cloudflare", "neon"
+    String key();
+
+    // shown on the box: "Google Cloud"
+    String name();
+
+    // Whether connecting needs a key (credentials). Ward stores it encrypted and hands it back, decrypted, in
+    // ProviderConnection on every run.
+    default boolean needsCredentials() {
+        return false;
+    }
+
+    // Checks a key before it is stored: that it works, that it can read what Ward needs, and that it cannot do more
+    // than reading. Never throws for a bad key: the problems go in the Validation.
+    default Validation validate(String credentials) {
+        return Validation.ok(null);
+    }
+
+    // One call per run: which products the connection has now, and the status of each. An exception means the
+    // provider could not be read on this attempt.
+    Inspection inspect(ProviderConnection connection);
+}

@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1110" viewBox="0 0 1500 1110">
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1240" viewBox="0 0 1500 1240">
 <defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
-<rect width="1500" height="1110" fill="#0d1117"/>
+<rect width="1500" height="1240" fill="#0d1117"/>
 <text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: database tables (ERD)</text>
-<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">PostgreSQL 18, created by Flyway (V1__init.sql; V2 adds the schedule, V3 the order of the cards). Cascading deletes: deleting a project</text>
-<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">removes its components, the history (status_event) and the channels; deleting a user removes their logins and projects.</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">PostgreSQL 18, created by Flyway (V1__init.sql; V2 the schedule, V3 the card order, V4 providers and products, V6 their keys, V5 drops</text>
+<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">the components). Cascading deletes: a project takes its providers, products, history and channels; a user, their logins and projects.</text>
 <text x="40" y="120" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">users.locale: the screen and report language ("en", "pt-BR"; null = not chosen). project: INTERVAL every interval_minutes, or DAILY at daily_times.</text>
 <rect x="40" y="138" width="28" height="18" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341"/>
 <text x="54" y="151" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
@@ -16,9 +16,10 @@
 <text x="482" y="151" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">unique (alone or as a pair)</text>
 <path d="M40 223 H26 V565 H38" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
 <path d="M440 223 H490.0 V245 H538" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
-<path d="M940 223 H990.0 V245 H1038" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
 <path d="M540 223 H526 V595 H538" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
-<path d="M1040 223 H1026 V565 H1038" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
+<path d="M1040 453 H1026 V715 H1038" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
+<path d="M940 223 H990.0 V245 H1038" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
+<path d="M1040 223 H1026 V475 H1038" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
 <path d="M440 893 H490.0 V893 H538" fill="none" stroke="#62f0ff" stroke-width="1.5" stroke-opacity="0.7" marker-end="url(#arrow)"/>
 <rect x="40" y="170" width="400" height="186" rx="8" fill="#161b22" stroke="#62f0ff" stroke-opacity="0.7"/>
 <path d="M40 178 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#62f0ff" fill-opacity="0.14"/>
@@ -112,10 +113,10 @@
 <text x="926" y="644" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BOOLEAN</text>
 <text x="586" y="666" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">encrypted_target</text>
 <text x="926" y="666" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BYTEA</text>
-<rect x="1040" y="170" width="400" height="186" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
+<rect x="1040" y="170" width="400" height="208" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
 <path d="M1040 178 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#9cffc8" fill-opacity="0.14"/>
-<text x="1054" y="188" font-size="14" font-weight="700" fill="#9cffc8" text-anchor="start">component</text>
-<text x="1054" y="203" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">a box on the map</text>
+<text x="1054" y="188" font-size="14" font-weight="700" fill="#9cffc8" text-anchor="start">project_provider</text>
+<text x="1054" y="203" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">a provider connected to a project (a box)</text>
 <rect x="1052" y="215" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
 <text x="1065" y="228" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
 <text x="1086" y="228" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
@@ -124,38 +125,62 @@
 <text x="1065" y="250" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
 <text x="1086" y="250" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">project_id</text>
 <text x="1426" y="250" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
-<text x="1086" y="272" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">name</text>
-<text x="1426" y="272" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(60)</text>
-<text x="1086" y="294" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">provider_label</text>
-<text x="1426" y="294" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(60)</text>
-<text x="1086" y="316" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">url</text>
-<text x="1426" y="316" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(500)</text>
-<text x="1086" y="338" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">position</text>
-<text x="1426" y="338" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">INT</text>
-<rect x="1040" y="490" width="400" height="230" rx="8" fill="#161b22" stroke="#8f76ff" stroke-opacity="0.7"/>
-<path d="M1040 498 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#8f76ff" fill-opacity="0.14"/>
-<text x="1054" y="508" font-size="14" font-weight="700" fill="#8f76ff" text-anchor="start">status_event</text>
-<text x="1054" y="523" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">only the changes (down, back up)</text>
-<rect x="1052" y="535" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
-<text x="1065" y="548" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
-<text x="1086" y="548" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
-<text x="1426" y="548" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
-<rect x="1052" y="557" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
-<text x="1065" y="570" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
-<text x="1086" y="570" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">component_id</text>
-<text x="1426" y="570" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
-<text x="1086" y="592" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">url</text>
-<text x="1426" y="592" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(500)</text>
-<text x="1086" y="614" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">status</text>
-<text x="1426" y="614" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(20)</text>
-<text x="1086" y="636" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">occurred_at</text>
-<text x="1426" y="636" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
-<text x="1086" y="658" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">http_status</text>
-<text x="1426" y="658" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">INT</text>
-<text x="1086" y="680" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">error</text>
-<text x="1426" y="680" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(300)</text>
-<text x="1086" y="702" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">latency_ms</text>
-<text x="1426" y="702" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BIGINT</text>
+<rect x="1052" y="259" width="26" height="17" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff" stroke-opacity="0.8"/>
+<text x="1065" y="272" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="1086" y="272" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">provider</text>
+<text x="1426" y="272" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(30)</text>
+<text x="1086" y="294" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">position</text>
+<text x="1426" y="294" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">INT</text>
+<text x="1086" y="316" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">credentials</text>
+<text x="1426" y="316" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BYTEA (encrypted)</text>
+<text x="1086" y="338" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">account</text>
+<text x="1426" y="338" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(200)</text>
+<text x="1086" y="360" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">created_at</text>
+<text x="1426" y="360" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
+<rect x="1040" y="400" width="400" height="208" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.7"/>
+<path d="M1040 408 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#9cffc8" fill-opacity="0.14"/>
+<text x="1054" y="418" font-size="14" font-weight="700" fill="#9cffc8" text-anchor="start">provider_product</text>
+<text x="1054" y="433" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">a product found in the provider (a row)</text>
+<rect x="1052" y="445" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="1065" y="458" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="1086" y="458" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="1426" y="458" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="1052" y="467" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
+<text x="1065" y="480" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="1086" y="480" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">project_provider_id</text>
+<text x="1426" y="480" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="1052" y="489" width="26" height="17" rx="4" fill="#8f76ff" fill-opacity="0.18" stroke="#8f76ff" stroke-opacity="0.8"/>
+<text x="1065" y="502" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="middle">UK</text>
+<text x="1086" y="502" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">product</text>
+<text x="1426" y="502" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(60)</text>
+<text x="1086" y="524" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">name</text>
+<text x="1426" y="524" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(80)</text>
+<text x="1086" y="546" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">resources</text>
+<text x="1426" y="546" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TEXT</text>
+<text x="1086" y="568" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">position</text>
+<text x="1426" y="568" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">INT</text>
+<text x="1086" y="590" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">discovered_at</text>
+<text x="1426" y="590" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
+<rect x="1040" y="640" width="400" height="186" rx="8" fill="#161b22" stroke="#8f76ff" stroke-opacity="0.7"/>
+<path d="M1040 648 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#8f76ff" fill-opacity="0.14"/>
+<text x="1054" y="658" font-size="14" font-weight="700" fill="#8f76ff" text-anchor="start">status_event</text>
+<text x="1054" y="673" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">only the changes (down, back) and the first status</text>
+<rect x="1052" y="685" width="26" height="17" rx="4" fill="#e3b341" fill-opacity="0.18" stroke="#e3b341" stroke-opacity="0.8"/>
+<text x="1065" y="698" font-size="10" font-weight="700" fill="#e3b341" text-anchor="middle">PK</text>
+<text x="1086" y="698" font-size="12" font-weight="700" fill="#c9d1d9" text-anchor="start">id</text>
+<text x="1426" y="698" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<rect x="1052" y="707" width="26" height="17" rx="4" fill="#62f0ff" fill-opacity="0.18" stroke="#62f0ff" stroke-opacity="0.8"/>
+<text x="1065" y="720" font-size="10" font-weight="700" fill="#62f0ff" text-anchor="middle">FK</text>
+<text x="1086" y="720" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">product_id</text>
+<text x="1426" y="720" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">UUID</text>
+<text x="1086" y="742" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">status</text>
+<text x="1426" y="742" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(20)</text>
+<text x="1086" y="764" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">occurred_at</text>
+<text x="1426" y="764" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">TIMESTAMPTZ</text>
+<text x="1086" y="786" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">detail_code</text>
+<text x="1426" y="786" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(80)</text>
+<text x="1086" y="808" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">detail_args</text>
+<text x="1426" y="808" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">VARCHAR(300)</text>
 <rect x="40" y="840" width="400" height="164" rx="8" fill="#161b22" stroke="#8b949e" stroke-opacity="0.7"/>
 <path d="M40 848 a8 8 0 0 1 8 -8 h384 a8 8 0 0 1 8 8 v32 h-400 z" fill="#8b949e" fill-opacity="0.14"/>
 <text x="54" y="858" font-size="14" font-weight="700" fill="#8b949e" text-anchor="start">spring_session</text>
@@ -189,18 +214,22 @@
 <text x="586" y="942" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">attribute_bytes</text>
 <text x="926" y="942" font-size="11" font-weight="400" fill="#a5d6ff" text-anchor="end">BYTEA</text>
 <text x="40" y="820" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LOGIN SESSIONS (created in V1, used by Spring Session; Ward's code does not touch them)</text>
-<text x="1040" y="760" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">Relations (arrows: from the primary key to the foreign key):</text>
-<text x="1040" y="782" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 user : N logins   (external_login.user_id)</text>
-<text x="1040" y="802" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 user : N projects   (project.owner_id)</text>
-<text x="1040" y="822" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 project : N components   (component.project_id)</text>
-<text x="1040" y="842" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 project : up to 3 channels   (alert_channel.project_id)</text>
-<text x="1040" y="862" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 component : N events   (status_event.component_id)</text>
-<text x="1040" y="882" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 session : N attributes   (…attributes.session_primary_id)</text>
-<text x="1040" y="920" font-size="12" font-weight="700" fill="#8f76ff" text-anchor="start">Unique as a pair:</text>
-<text x="1040" y="942" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">external_login (provider, external_id)</text>
-<text x="1040" y="964" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">alert_channel (project_id, type)</text>
-<text x="1040" y="1000" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">Indexes:</text>
-<text x="1040" y="1022" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">project (owner_id, position)</text>
-<text x="1040" y="1044" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">component (project_id, position)</text>
-<text x="1040" y="1066" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">status_event (component_id, occurred_at DESC)</text>
+<text x="1040" y="850" font-size="12" font-weight="700" fill="#62f0ff" text-anchor="start">Relations (arrows: from the primary key to the foreign key):</text>
+<text x="1040" y="872" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 user : N logins   (external_login.user_id)</text>
+<text x="1040" y="892" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 user : N projects   (project.owner_id)</text>
+<text x="1040" y="912" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 project : up to 3 channels   (alert_channel.project_id)</text>
+<text x="1040" y="932" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 product : N events   (status_event.product_id)</text>
+<text x="1040" y="952" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 project : N providers   (project_provider.project_id)</text>
+<text x="1040" y="972" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 provider : N products   (provider_product.project_provider_id)</text>
+<text x="1040" y="992" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">1 session : N attributes   (…attributes.session_primary_id)</text>
+<text x="1040" y="1025" font-size="12" font-weight="700" fill="#8f76ff" text-anchor="start">Unique as a pair:</text>
+<text x="1040" y="1045" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">external_login (provider, external_id)</text>
+<text x="1040" y="1063" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">alert_channel (project_id, type)</text>
+<text x="1040" y="1081" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">project_provider (project_id, provider)</text>
+<text x="1040" y="1099" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">provider_product (project_provider_id, product)</text>
+<text x="1040" y="1125" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">Indexes:</text>
+<text x="1040" y="1145" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">project (owner_id, position)</text>
+<text x="1040" y="1163" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">status_event (product_id, occurred_at DESC)</text>
+<text x="1040" y="1181" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">project_provider (project_id, position)</text>
+<text x="1040" y="1199" font-size="11" font-weight="400" fill="#c9d1d9" text-anchor="start">provider_product (project_provider_id, position)</text>
 </svg>

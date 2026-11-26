@@ -73,7 +73,7 @@ frontend/
     │   ├── client.ts         every API call (CSRF, Accept-Language, 401, errors)
     │   ├── types.ts          the API shapes (they mirror the backend DTOs)
     │   └── queries.ts        queries and actions (useDashboard every 30 s, useMe, useSaveLanguage, useSaveProject,
-    │                         useDeleteProject, useSaveOrder, useCheckProject, useCheckingProjects, useSaveReportMode,
+    │                         useDeleteProject, useSaveOrder, useCheckProject, useCheckingProjects, useProviders, useCheckKey, useSaveReportMode,
     │                         useChannels, useSaveChannels, useTestChannel)
     ├── i18n/
     │   ├── en.json, pt-BR.json   every screen text
@@ -81,18 +81,19 @@ frontend/
     │   ├── language.ts       browser detection and the choice kept in localStorage
     │   └── useAccountLanguage.ts  after sign-in, puts the screen and the account on the same language
     ├── components/
-    │   ├── ProjectCard.tsx   the card: summary, ↻ check now, components linked by arrows, ⋯ menu (Edit, Notifications, Delete)
+    │   ├── ProjectCard.tsx   the card: summary, ↻ check now, one box per provider, ⋯ menu (Edit, Notifications, Delete)
     │   ├── SortableProjects.tsx  makes the cards draggable; reorder.ts computes the new order
-    │   ├── ComponentNode.tsx a box on the map (status, provider, name, latency or error)
-    │   ├── Arrow.tsx         the link between two components (flow, broken or neutral)
-    │   ├── StatusMark.tsx    the status diamond
-    │   ├── Totals.tsx        "4 up · 1 down · 1 unmonitored"
+    │   ├── ProviderBox.tsx   a box: the provider's name, its products with a status as rows, those that only exist folded into "+ 2 more: …" (opens them), "checking…", "no products found" or "no access"
+    │   ├── ProductRow.tsx    a row: status mark, product name, cyan resource count, detail; opens the resources on click
+    │   ├── StatusMark.tsx    the status mark (diamond, or a circle for "exists")
+    │   ├── Totals.tsx        "6 up · 1 down"
     │   ├── TopBar.tsx        logo, PT | EN, user and "Sign out"
     │   ├── LanguageSwitch.tsx  the PT | EN switch
-    │   ├── status.ts         pure rules: arrow style, card summary, totals, "12 s ago", next check, check reasons
+    │   ├── status.ts         pure rules: card summary, totals, provider details translated, "12 s ago", next check
     │   ├── useNow.ts         the current time every second (so the "12 s ago" moves)
     │   ├── Modal.tsx         base of the modals (Esc, click outside, trapped focus, animation) and the form styles
-    │   ├── ProjectModal.tsx  create and edit: name, description, components (↑ ↓ ×, up to 10) and the schedule
+    │   ├── ProjectModal.tsx  create and edit: name, description, the connected providers (↑ ↓ ×, + Provider, Replace key) and the schedule
+    │   ├── ProviderKeyGuide.tsx  the guide to create a read-only key (Google Cloud), "Check key" and the problems
     │   ├── ConfirmDelete.tsx deletes only after typing the project name
     │   ├── NotificationsModal.tsx  the report choice; e-mail, Discord and WhatsApp (soon), with "Send test"
     │   ├── ScheduleField.tsx the "Check" section of the project modal: every N minutes or fixed times
@@ -126,27 +127,29 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
 
 - The account language is also the one Ward uses to write the reports (e-mail and Discord).
 - `<html lang>` follows the language (screen readers and spell check use it).
-- The checker's reasons (`timed out`, `host not found`…) arrive in English and are translated by the `checkError.*` keys; an unknown reason shows as it is.
+- A provider explains a status with a `detail`: a key and its arguments (`detail.http-status` + `503`). The screen's JSON has the same `detail.*` keys as the backend (`detailText` translates it); an unknown key shows as it is.
 - Adding a language: a new JSON file here (registered in `src/i18n/index.ts`) and a new `messages_<language>.properties` in the backend.
 
 ## The dashboard
 
 - One card per project, plus the "Add project" card. Without projects, an invitation shows.
 - **Order:** drag a card to another place (mouse or touch on the whole card, after 8 px of movement, so clicks on its buttons still work; keyboard: Tab to the card, Space, arrows, Space, or Esc to cancel). The dashboard changes right away and the order is saved in the account (`PUT /api/projects/order`); if the API refuses, the cards go back and a message shows. A new project goes to the end.
-- **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `unmonitored`). With a component down, the border turns red. The footer shows the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without any address. The next time is in the project's time zone.
-- **Check now** (↻ next to the ⋯, only when some component has an address): `POST /api/projects/{id}/check`. The icon spins while the API checks (up to ~15 s), then the dashboard is fetched again. It only sends a report if something went down or came back up. An error (e.g. another check still running) shows under the card's footer until the next try.
-- **Components:** stacked in order, each with the status diamond:
+- **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `nothing to check`). Down = products down plus boxes that could not be read; sleeping and existing products count as fine. With something down, the border turns red. The footer shows `3 providers · 7 products` and the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without providers. The next time is in the project's time zone.
+- **Check now** (↻ next to the ⋯, only when the project has providers): `POST /api/projects/{id}/check`. The icon spins while the API checks (up to ~15 s), then the dashboard is fetched again. It only sends a report if something went down or came back up. An error (e.g. another check still running) shows under the card's footer until the next try.
+- **Boxes** (one per connected provider, stacked in the project's order): only the provider's name ("Google Cloud") and how many products. Before its first read: "checking…"; read without products: "no products found". A provider that could not be read: red border, "no access", the reason, and its products dimmed with their last status.
+- **Rows** (one per product): the status mark, only the product's name ("Google Cloud Run", never a resource such as "pack-api"), the number of resources in cyan next to the name when there are several, and a short detail on the right. A row with resources opens their names on click (and closes on a second click).
 
-  | Status | Diamond | On the right |
+  | Status | Mark | On the right |
   |---|---|---|
-  | `UP` | solid mint | latency and `HTTP 200` |
-  | `DOWN` | red, pulsing | `HTTP 503` (or the error) and how long ago |
-  | `UNMONITORED` | grey outline, dashed box | "unmonitored" |
+  | `UP` | solid mint diamond | the provider's detail, or "ok 4 min ago" |
+  | `DOWN` | red diamond, pulsing | the provider's detail (`HTTP 503`) |
+  | `SLEEPING` | grey diamond, half filled | "sleeping" |
+  | `PRESENT` | grey circle | "exists" (for a provider that cannot say more; Google Cloud no longer uses it, see [How a provider is checked](../README.md#how-a-provider-is-checked)) |
   | `CHECKING` | cyan outline | "checking…" |
 
-- **Arrows:** a cyan pulse running down when both components are up; dashed red when the one below is down; grey otherwise.
+- **No arrows** for now (decided with Leony).
 - **Refresh:** the data comes again every 30 s, and the "12 s ago" moves every second without calling the API. There is no global "checked" line at the top: each project runs on its own schedule.
-- **Create and edit** ("+ New project", the "Add project" card or "Edit" in the ⋯ menu): name, description and the components, each with a name, a provider (free text, with suggestions) and an address. The ↑ ↓ buttons change the order, × removes; up to 10 components. Components that already existed keep their id. A backend error (e.g. blocked address) shows in the modal, which stays open.
+- **Create and edit** ("+ New project", the "Add project" card or "Edit" in the ⋯ menu): name, description and the **Providers** panel: the connected ones in box order (↑ ↓ change the order, × removes) and "+ Provider", a small menu with the providers Ward offers (`GET /api/providers`, `useProviders`) that are not connected yet. While Ward offers none, the panel says "Providers arrive soon — Google Cloud is the first." A connected provider Ward no longer offers still shows (by name) and can be removed. **A provider that needs a key** (Google Cloud) opens a guide instead of being added: the 5 steps to create a read-only service account key in the person's own project (the Cloud Asset, Cloud Resource Manager and Cloud Billing APIs on, with a link to each; only the roles Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser, with "not Admin, Developer or Editor" in bold; a JSON key), the same as `gcloud` commands (which cannot pick a wrong role), a note for organizations (key creation blocked by default since 2024), then the key (file or pasted) and "Check key" (`POST /api/providers/{key}/validate`, `useCheckKey`). Problems show translated (`key.*`); only an accepted key can be connected, and its row shows the account and "Replace key". The request carries `providers: [{provider, credentials}]`, with the key only when new or replaced; Ward finds the products by itself. A backend error shows in the modal, which stays open.
 - **Check** (in the same modal, `ScheduleField`): `Every [1 hour ▾]` (15 min, 30 min, 1, 2, 6 or 12 hours) or `Every day at [06:00] [+ time]` (1 to 6 times, 5-minute steps, × removes one). Switching keeps what was filled in the other option. The time zone is the browser's, sent on every save. A new project: every hour.
 - **Delete** ("Delete" in the ⋯ menu): asks to type the project name before enabling the button.
 - After saving or deleting, the dashboard is fetched again.
@@ -168,12 +171,12 @@ Based on the Tesseract project (`Projects/Ideas/(Frontend)Tesseract`), following
 | `ink` / `soft` / `muted` | `#ecebf3` / `#c3c0d2` / `#8b88a0` | Texts |
 | `cyan` | `#62f0ff` | Highlight, focus, logo |
 | `violet` | `#8f76ff` | Title gradient |
-| `up` | `#9cffc8` | Component up |
-| `down` | `#ff6b81` | Component down |
-| `idle` | `#8b88a0` | Component unmonitored |
+| `up` | `#9cffc8` | Product up |
+| `down` | `#ff6b81` | Product down, box without access |
+| `idle` | `#8b88a0` | Product sleeping or that only exists |
 
 - Glass cards (`.glass`), pill buttons (`.btn`, `.btn-solid`), the thin background grid (`.grid-bg`), the title label (`.eyebrow`) and the gradient text (`.gradient-text`).
-- **Forms** (`Modal.tsx`): a field is a line (`fieldStyle`, cyan while focused); a section is a soft rounded panel (`panelStyle`) with a small title marked by a cyan dot (`legendStyle`), so a section never looks like a field. In the project modal each component is its own numbered panel; in the notifications modal each channel is a panel whose border turns cyan while it is on.
+- **Forms** (`Modal.tsx`): a field is a line (`fieldStyle`, cyan while focused); a section is a soft rounded panel (`panelStyle`) with a small title marked by a cyan dot (`legendStyle`), so a section never looks like a field. In the project modal each connected provider is its own numbered row; in the notifications modal each channel is a panel whose border turns cyan while it is on.
 - Everything clickable shows the hand cursor (a rule in `@layer base`: Tailwind 4 leaves buttons with the arrow).
 - These classes live in `@layer components`, and the base styles in `@layer base`. That way, a Tailwind class on the element (e.g. `text-down` on a `.btn`) can change them. Outside a layer, they would always win.
 - No Tesseract 3D scene: on a dashboard, it would get in the way of reading.

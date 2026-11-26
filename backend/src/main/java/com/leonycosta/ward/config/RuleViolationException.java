@@ -2,7 +2,7 @@ package com.leonycosta.ward.config;
 
 import org.springframework.http.HttpStatus;
 
-// 400: the request is well formed, but breaks one of Ward's rules (e.g. 11 components, blocked address).
+// 400: the request is well formed, but breaks one of Ward's rules (e.g. an unknown provider, blocked address).
 // The message is shown on screen, so it must be understandable.
 public class RuleViolationException extends LocalizedException {
 

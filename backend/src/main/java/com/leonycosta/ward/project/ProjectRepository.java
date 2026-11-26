@@ -13,9 +13,9 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     // a project is only found by its owner: for anyone else it does not exist (404)
     Optional<Project> findByIdAndOwnerId(UUID id, UUID ownerId);
 
-    // the dashboard shows the components of every project: they come along, in a single query
+    // the dashboard shows the connected providers of every project: they come along in the same query
     // in the order of the cards (chosen by dragging); same position = the older one first
-    @EntityGraph(attributePaths = "components")
+    @EntityGraph(attributePaths = "providers")
     List<Project> findAllByOwnerIdOrderByPositionAscCreatedAtAsc(UUID ownerId);
 
     List<Project> findAllByOwnerId(UUID ownerId);

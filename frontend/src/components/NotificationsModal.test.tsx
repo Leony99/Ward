@@ -50,6 +50,7 @@ describe('NotificationsModal', () => {
     expect(screen.getByRole('switch', { name: 'Discord' })).not.toBeChecked()
     expect(screen.getByRole('switch', { name: 'WhatsApp' })).toBeDisabled()
     expect(within(screen.getByRole('group', { name: 'WhatsApp' })).getByText('soon')).toBeInTheDocument()
+    expect(screen.getByText('The report lists every product of the project and goes to the channels below.')).toBeInTheDocument()
   })
 
   it('the e-mail starts with the current target', () => {

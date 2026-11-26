@@ -20,7 +20,7 @@ ITEMS = [
     (2, "WardApplication.java", "Spring Boot's starting point", J),
     (2, "auth/", "GitHub and Google sign-in, who may sign in, access rules (SecurityConfig)", J),
     (2, "user/", "User, ExternalLogin, GET /api/me and PUT /api/me/locale", J),
-    (2, "project/", "projects, components and schedules: CRUD, owner, 10-component limit, ProjectChanged", J),
+    (2, "project/", "projects, their providers and products, schedules: CRUD, owner, ProjectChanged", J),
     (2, "check/", "the tick: due projects, HTTP checker with retry, SSRF guard, status rule, memory", J),
     (2, "alert/", "channels per project, the report (policy, text by language) and the notifiers", J),
     (2, "crypto/", "Encryptor (AES-GCM) for the alert targets", J),

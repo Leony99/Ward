@@ -19,7 +19,7 @@
   "signIn": {
     "titleLine1": "Sua arquitetura,",
     "titleLine2": "sempre à vista.",
-    "lead": "Entre para ver o status de cada parte dos seus projetos.",
+    "lead": "Entre para ver o status de cada provedor e produto dos seus projetos.",
     "github": "Entrar com GitHub",
     "google": "Entrar com Google",
     "restricted": "Acesso só para contas autorizadas.",
@@ -42,14 +42,14 @@
     "legend": "Legenda",
     "legendUp": "no ar",
     "legendDown": "fora",
-    "legendUnmonitored": "sem verificação (sem endereço)",
+    "legendSleeping": "dormindo",
+    "legendPresent": "existe (sem status)",
     "legendChecking": "verificando"
   },
   "totals": {
     "label": "Totais",
     "up": "{{count}} no ar",
-    "down": "{{count}} fora",
-    "unmonitored": "{{count}} sem verificação"
+    "down": "{{count}} fora"
   },
   "time": {
     "seconds": "há {{count}} s",
@@ -60,12 +60,10 @@
   "summary": {
     "down": "{{count}} fora",
     "allUp": "tudo no ar",
-    "unmonitored": "sem verificação",
+    "nothing": "nada para checar",
     "checking": "verificando"
   },
   "card": {
-    "components_one": "{{count}} parte",
-    "components_other": "{{count}} partes",
     "waiting": "aguardando a primeira checagem",
     "options": "Opções de {{name}}",
     "check": "Checar {{name}} agora",
@@ -75,49 +73,34 @@
     "delete": "Excluir",
     "lastCheck": "última checagem {{time}}",
     "next": "próxima em {{time}}",
+    "providers_one": "{{count}} provedor",
+    "providers_other": "{{count}} provedores",
+    "products_one": "{{count}} produto",
+    "products_other": "{{count}} produtos",
     "nothingToCheck": "nada para checar"
-  },
-  "node": {
-    "unmonitored": "sem verificação",
-    "checking": "verificando…"
-  },
-  "checkError": {
-    "timed-out": "tempo esgotado",
-    "blocked-address": "endereço bloqueado",
-    "host-not-found": "host não encontrado",
-    "connection-refused": "conexão recusada",
-    "invalid-address": "endereço inválido",
-    "too-many-redirects": "redirecionamentos demais",
-    "check-error": "erro na verificação",
-    "check-interrupted": "verificação interrompida"
   },
   "projectModal": {
     "newTitle": "Novo projeto",
     "editTitle": "Editar projeto",
-    "description": "Dê um nome e liste as partes, na ordem em que a requisição passa por elas.",
+    "description": "Dê um nome e conecte os provedores onde ele roda. O Ward encontra sozinho os produtos de cada um.",
     "name": "Nome do projeto",
     "descriptionLabel": "Descrição",
     "optional": "opcional",
-    "components": "Partes da arquitetura",
-    "componentName": "Nome",
-    "componentNameN": "Nome da parte {{n}}",
-    "namePlaceholder": "ex.: API",
-    "provider": "Provedor",
-    "providerN": "Provedor da parte {{n}}",
-    "providerPlaceholder": "ex.: Google Cloud Run",
-    "address": "Endereço verificado",
-    "addressN": "Endereço da parte {{n}}",
-    "addressPlaceholder": "https://… (vazio = sem verificação)",
-    "moveUp": "Mover parte {{n}} para cima",
-    "moveDown": "Mover parte {{n}} para baixo",
-    "remove": "Remover parte {{n}}",
-    "add": "+ Parte",
-    "hint": "Cada parte com endereço é checada no horário do projeto. Sem endereço, ela aparece no mapa sem status. Até {{max}} partes.",
-    "create": "Criar projeto"
+    "moveUp": "Mover {{name}} para cima",
+    "moveDown": "Mover {{name}} para baixo",
+    "remove": "Remover {{name}}",
+    "add": "+ Provedor",
+    "hint": "Uma caixa por provedor, nesta ordem. Cada provedor é conectado uma vez.",
+    "create": "Criar projeto",
+    "providers": "Provedores",
+    "connected": "Provedores conectados",
+    "soon": "Os provedores chegam em breve — o Google Cloud é o primeiro.",
+    "replaceKey": "Trocar chave",
+    "replaceKeyFor": "Trocar chave de {{name}}"
   },
   "confirmDelete": {
     "title": "Excluir {{name}}?",
-    "description": "O projeto, as partes, o histórico e os canais de alerta serão apagados. Não dá para desfazer.",
+    "description": "O projeto, os provedores, os produtos, o histórico e os canais de alerta serão excluídos. Não dá para desfazer.",
     "typeToConfirm": "Digite {{name}} para confirmar",
     "submit": "Excluir projeto"
   },
@@ -163,7 +146,7 @@
     "legend": "Relatório",
     "changes": "Só quando algo ficar fora do ar ou voltar ao ar",
     "always": "A cada checagem no horário",
-    "hint": "O relatório lista todas as partes do projeto e vai para os canais abaixo."
+    "hint": "O relatório lista todos os produtos do projeto e vai para os canais abaixo."
   },
   "order": {
     "role": "projeto arrastável",
@@ -174,5 +157,65 @@
     "dropped": "{{name}} solto na posição {{position}} de {{total}}.",
     "cancelled": "Movimento de {{name}} cancelado.",
     "error": "Não foi possível salvar a nova ordem: {{message}}"
+  },
+  "box": {
+    "products": "Produtos de {{name}}",
+    "checking": "verificando…",
+    "empty": "nenhum produto encontrado",
+    "noAccess": "sem acesso",
+    "resources": "Recursos de {{name}}",
+    "others_one": "+ {{count}} outro: {{names}}",
+    "others_other": "+ {{count}} outros: {{names}}",
+    "othersList": "Outros produtos de {{name}}"
+  },
+  "product": {
+    "sleeping": "dormindo",
+    "present": "existe",
+    "checking": "verificando…",
+    "ok": "ok {{time}}"
+  },
+  "detail": {
+    "http-status": "HTTP {{0}}",
+    "provider-error": "não foi possível ler o provedor: {{0}}",
+    "timed-out": "tempo esgotado",
+    "run-revision": "revisão {{0}}",
+    "run-not-ready": "{{0}} fora do ar: {{1}}",
+    "job-failed": "{{0}} falhou (código {{1}})",
+    "job-paused": "{{0}} pausado",
+    "provider-incident": "pane no provedor: {{0}}",
+    "billing-off": "faturamento desligado no projeto"
+  },
+  "guide": {
+    "title": "Conectar {{name}}",
+    "intro": "O Ward lê o seu projeto com uma chave que só pode ler. Crie-a no seu próprio projeto:",
+    "step1": "Ative três APIs no projeto: a Cloud Asset API (para listar o que existe), a Cloud Resource Manager API (para conferir o que a chave pode fazer) e a Cloud Billing API (para saber se o faturamento está ligado).",
+    "step1Asset": "Abrir a Cloud Asset API",
+    "step1ResourceManager": "Abrir a Cloud Resource Manager API",
+    "step1Billing": "Abrir a Cloud Billing API",
+    "step2": "Crie uma conta de serviço (IAM e administrador → Contas de serviço → Criar), por exemplo <code>ward-reader</code>.",
+    "step3": "Dê a ela só estes papéis: Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer e Browser (Navegador, para ler se o faturamento está ligado). <b>Nada de Admin, Developer ou Editor</b>: a busca mostra todos lado a lado, e o Ward recusa chaves que podem alterar coisas ou ler o valor de segredos. Pule a etapa opcional \"Principais com acesso\".",
+    "step4": "Crie uma chave JSON (a conta → Chaves → Adicionar chave → Criar nova chave → JSON) e baixe o arquivo.",
+    "step5": "Envie o arquivo aqui, ou cole o conteúdo, e confira.",
+    "commands": "Ou faça pelo gcloud, que não tem como errar o papel (no Cloud Shell, ou troque PROJECT pelo id do seu projeto)",
+    "organization": "Está numa organização? Desde 2024, organizações novas bloqueiam a criação de chaves por padrão: um administrador pode desligar a política “Disable service account key creation” neste projeto.",
+    "file": "Arquivo da chave (JSON)",
+    "paste": "Ou cole a chave",
+    "stored": "A chave é conferida de novo ao salvar, guardada criptografada e nunca mais mostrada.",
+    "check": "Conferir chave",
+    "checking": "Conferindo…",
+    "accepted": "Chave aceita: {{account}}",
+    "connect": "Conectar",
+    "use": "Usar esta chave"
+  },
+  "key": {
+    "invalid": "não é uma chave válida",
+    "token-uri": "a chave aponta para um endereço de token que não é do Google",
+    "refused": "o Google recusou a chave: {{0}}",
+    "missing": "falta à chave {{0}}: dê à conta o papel {{1}}",
+    "too-much": "a chave pode mais do que ler ({{0}}): dê à conta só os papéis de leitura",
+    "asset-api-off": "ative a Cloud Asset API no projeto {{0}}",
+    "resource-manager-off": "ative a Cloud Resource Manager API no projeto {{0}}",
+    "billing-api-off": "ative a Cloud Billing API no projeto {{0}}",
+    "key-id": "isto é o ID da chave, não a chave: envie o arquivo JSON baixado ao criar a chave"
   }
 }

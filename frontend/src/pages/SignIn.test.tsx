@@ -30,6 +30,7 @@ describe('SignIn', () => {
     render(<SignIn error={undefined} />)
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/your architecture/i)
+    expect(screen.getByText('Sign in to see the status of every provider and product of your projects.')).toBeInTheDocument()
   })
 
   it('warns when the account has no access', () => {

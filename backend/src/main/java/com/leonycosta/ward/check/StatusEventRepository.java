@@ -7,6 +7,6 @@ import java.util.UUID;
 
 public interface StatusEventRepository extends JpaRepository<StatusEvent, UUID> {
 
-    // the component's last event for its current url: tells whether an outage was already alerted before Ward restarted
-    Optional<StatusEvent> findFirstByComponentIdAndUrlOrderByOccurredAtDesc(UUID componentId, String url);
+    // the product's last event: tells whether an outage was already reported before Ward restarted
+    Optional<StatusEvent> findFirstByProductIdOrderByOccurredAtDesc(UUID productId);
 }

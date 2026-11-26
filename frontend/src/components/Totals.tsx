@@ -3,7 +3,7 @@ import type { Project } from '../api/types'
 import { totals } from './status'
 import { StatusMark } from './StatusMark'
 
-// "6 up · 1 down · 1 unmonitored", adding up every project
+// "6 up · 1 down", adding up the products of every project (sleeping and existing count as up)
 export function Totals({ projects }: { projects: Project[] }) {
   const { t } = useTranslation()
   const n = totals(projects)
@@ -16,10 +16,6 @@ export function Totals({ projects }: { projects: Project[] }) {
       <li className="inline-flex items-center gap-2">
         <StatusMark status="DOWN" />
         {t('totals.down', { count: n.down })}
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <StatusMark status="UNMONITORED" />
-        {t('totals.unmonitored', { count: n.unmonitored })}
       </li>
     </ul>
   )

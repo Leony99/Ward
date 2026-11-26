@@ -3,9 +3,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useCheckingProjects,
+  useCheckKey,
   useCheckProject,
   useDashboard,
   useDeleteProject,
+  useProviders,
   useSaveOrder,
   useSaveProject,
 } from '../api/queries'
@@ -29,7 +31,7 @@ type Open =
   | { kind: 'delete'; project: Project }
   | null
 
-// The dashboard: one card per project, with its components and the status of each. Refreshes by itself every 30 s.
+// The dashboard: one card per project, with its providers, their products and the status of each. Refreshes by itself every 30 s.
 export function Dashboard() {
   const { t } = useTranslation()
   const dashboard = useDashboard()
@@ -47,6 +49,8 @@ export function Dashboard() {
   }
   const [orderError, setOrderError] = useState<string | null>(null)
   const saveOrder = useSaveOrder(setOrderError)
+  const providers = useProviders()
+  const checkKey = useCheckKey()
   const projects = dashboard.data?.projects ?? []
   const close = () => setOpen(null)
   useAccountLanguage()
@@ -123,6 +127,8 @@ export function Dashboard() {
           <ProjectModal
             key="project"
             project={open.kind === 'edit' ? open.project : undefined}
+            available={providers.data}
+            onCheckKey={(provider, credentials) => checkKey.mutateAsync({ provider, credentials })}
             onSave={async (request) => {
               await save.mutateAsync({ id: open.kind === 'edit' ? open.project.id : undefined, request })
             }}
@@ -174,7 +180,10 @@ function Legend() {
         <StatusMark status="DOWN" /> {t('dashboard.legendDown')}
       </li>
       <li className="inline-flex items-center gap-2">
-        <StatusMark status="UNMONITORED" /> {t('dashboard.legendUnmonitored')}
+        <StatusMark status="SLEEPING" /> {t('dashboard.legendSleeping')}
+      </li>
+      <li className="inline-flex items-center gap-2">
+        <StatusMark status="PRESENT" /> {t('dashboard.legendPresent')}
       </li>
       <li className="inline-flex items-center gap-2">
         <StatusMark status="CHECKING" /> {t('dashboard.legendChecking')}

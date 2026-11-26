@@ -86,8 +86,8 @@
 <text x="96" y="706" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ components/</text>
 <text x="560" y="706" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the pieces of the screens</text>
 <path d="M106 710 V727 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="122" y="732" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">ProjectCard, ComponentNode, Arrow</text>
-<text x="560" y="732" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">a project's card, each box and the links</text>
+<text x="122" y="732" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">ProjectCard, ProviderBox, ProductRow</text>
+<text x="560" y="732" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">a project's card, each provider box, its product rows and the folded "+ N more"</text>
 <rect x="30" y="741" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M106 736 V753 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="122" y="758" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">SortableProjects, reorder</text>
@@ -108,7 +108,7 @@
 <text x="560" y="862" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the project modal's "Check": every N minutes or fixed times</text>
 <path d="M106 866 V883 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="122" y="888" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">status.ts, useNow.ts</text>
-<text x="560" y="888" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">pure rules (arrows, summary, '12 s ago', next check) and the clock</text>
+<text x="560" y="888" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">pure rules (summary, details, '12 s ago', next check) and the clock</text>
 <rect x="30" y="897" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M106 892 V909 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="122" y="914" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Brand, Background</text>

@@ -1,7 +1,18 @@
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Language } from '../i18n/language'
 import { call } from './client'
-import type { Channel, ChannelRequest, ChannelType, Dashboard, Me, Project, ProjectRequest, ReportMode } from './types'
+import type {
+  Channel,
+  ChannelRequest,
+  ChannelType,
+  Dashboard,
+  KeyCheck,
+  Me,
+  Project,
+  ProjectRequest,
+  ProviderInfo,
+  ReportMode,
+} from './types'
 
 // The dashboard's queries. TanStack Query keeps the result and calls again by itself.
 
@@ -11,6 +22,23 @@ export function useDashboard() {
     queryKey: ['dashboard'],
     queryFn: () => call<Dashboard>('GET', '/api/projects'),
     refetchInterval: 30_000,
+  })
+}
+
+// The providers a project can be connected to (they only change with a new Ward version)
+export function useProviders() {
+  return useQuery({
+    queryKey: ['providers'],
+    queryFn: () => call<ProviderInfo[]>('GET', '/api/providers'),
+    staleTime: Infinity,
+  })
+}
+
+// Checks a provider key without saving it (the guide's "Check key")
+export function useCheckKey() {
+  return useMutation({
+    mutationFn: ({ provider, credentials }: { provider: string; credentials: string }) =>
+      call<KeyCheck>('POST', `/api/providers/${provider}/validate`, { credentials }),
   })
 }
 

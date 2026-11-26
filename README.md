@@ -1,15 +1,16 @@
 # Ward
 
-Ward watches applications. You sign in with GitHub or Google, see your projects as cards and, inside each card, the components of the architecture (e.g. Cloudflare → Cloud Run → Neon), linked by arrows, each with its status. Each project chooses when it is checked (every 15 min to 12 h, or at fixed times of day) and gets a report through its channels (e-mail, Discord; WhatsApp soon): only when something goes down or comes back up, or after every check.
+Ward watches applications. You sign in with GitHub or Google, see your projects as cards and, inside each card, one box per provider the project runs on (e.g. Cloudflare, Google Cloud, Neon) with the products Ward finds in it through the provider's API (Cloudflare Workers, Google Cloud Run, Neon Postgres…), each with its status. Each project chooses when it is checked (every 15 min to 12 h, or at fixed times of day) and gets a report through its channels (e-mail, Discord; WhatsApp soon): only when something goes down or comes back up, or after every check.
 
 What sets it apart from tools like UptimeRobot is showing the **architecture**, not just "is it up?".
 
 The screens and the reports speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
 
-> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md).
+> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md).
 
 ## Contents
 
+- [How a provider is checked](#how-a-provider-is-checked)
 - [Stack](#stack)
 - [Structure](#structure)
 - [Languages](#languages)
@@ -19,6 +20,41 @@ The screens and the reports speak **English and Brazilian Portuguese**: the brow
 - [CI/CD](#cicd)
 - [Production](#production)
 - [Documents](#documents)
+
+## How a provider is checked
+
+Ward answers one question for each product a project uses at a provider: **is it working right now for this
+project?** It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by
+everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status. Design:
+[two-layer check](docs/superpowers/specs/2026-11-25-two-layer-check-design.md).
+
+```
+connect the key ─► inventory: which products the project uses, and in which regions
+                        │
+each check ──────► layer 1 · the provider: an open incident on the provider's public status page,
+                        │                  for this product, in one of its regions?  ── yes ─► down ("incident at the provider: …")
+                        │ no
+                        ▼
+                   layer 2 · the project, with the read-only key: billing on?        ── no ──► every product down ("billing is off")
+                        │                                     the resource ready?   ── no ──► down (the provider's reason)
+                        │ yes
+                        ▼
+                       up
+```
+
+| Step | Where it comes from | What makes a row red |
+|---|---|---|
+| Inventory | the provider's API, with the read-only key (Google: Cloud Asset Inventory) | — (it only says which products to check, and where) |
+| Layer 1: the provider | the provider's **public status page**, no key (Google: `status.cloud.google.com/incidents.json`) | an open incident of impact *disruption* or *outage* on the product, in the same region as a resource, global, or any region for a multi-region resource (`US`, `EU`) |
+| Layer 2: the project | the provider's API, with the read-only key | billing off (every product); a Cloud Run service not ready; a Scheduler job whose last run failed; the service a function runs on not ready. A product without a state of its own (Storage, Secret Manager, Artifact Registry, Pub/Sub…) passes by being in the inventory with billing on |
+
+- **The order matters:** layer 1 comes first, and a product red there is not read in layer 2. The row says which layer
+  failed, because a provider incident and a project problem call for different actions.
+- **The status page does not answer:** layer 1 is skipped for that check (and logged), keeping its last answer; a
+  status page down never turns projects red. It is read at most once a minute, shared by every project.
+- **Not checked:** the app's own code (a wrong key or connection inside it). An error there keeps a new revision from
+  getting ready, which layer 2 shows. The HTTP check of a URL still exists.
+- **Today:** Google Cloud. Cloudflare and Neon will follow the same two layers (both have a public status page).
 
 ## Stack
 
@@ -143,6 +179,9 @@ A Google Cloud project of its own, apart from Pack's, so the watcher does not fa
 | [English and languages plan](docs/superpowers/plans/2026-11-19-english-i18n.md) | Its tasks |
 | [Check schedules design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) | Per-project schedules, the retry and the reports |
 | [Check schedules plan](docs/superpowers/plans/2026-11-21-check-schedules.md) | Its tasks |
+| [Provider map design](docs/superpowers/specs/2026-11-24-provider-map-design.md) | One box per provider, one row per product |
+| [Google Cloud provider design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) | The read-only key, the inventory and the statuses |
+| [Two-layer check design](docs/superpowers/specs/2026-11-25-two-layer-check-design.md) | How a provider is checked: its status page, then the project |
 | [Visual sketch](docs/sketch/ward-sketch.html) | The approved screens (open in the browser; drawn in Portuguese, before the languages) |
 
 **Diagrams** (generated by the scripts in `*/docs/generators`, from the code; to update them, see [TOOLS.md](TOOLS.md#python-only-for-the-diagrams)):

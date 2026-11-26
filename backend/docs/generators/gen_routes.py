@@ -17,14 +17,18 @@ GROUPS = [
         ("PUT", "/api/me/locale", "user/MeController", "Saves the language: {\"locale\": \"en\" | \"pt-BR\"}", "yes", "users.locale"),
         ("POST", "/api/logout", "auth/SecurityConfig (logout)", "Ends the session (204)", "yes", "spring_session"),
     ]),
-    ("Projects and components", [
-        ("GET", "/api/projects", "project/ProjectController", "The dashboard: projects, status, last and next check", "yes", "project, component + memory"),
-        ("POST", "/api/projects", "project/ProjectController", "Creates a project with its components (201)", "yes", "project, component"),
+    ("Projects and their providers", [
+        ("GET", "/api/projects", "project/ProjectController", "The dashboard: projects, boxes, products and their status", "yes", "project, providers, products + memory"),
+        ("POST", "/api/projects", "project/ProjectController", "Creates a project with its providers (201)", "yes", "project, project_provider"),
         ("PUT", "/api/projects/order", "project/ProjectController", "The order of the cards, after a drag (204, 400)", "yes", "project.position"),
-        ("PUT", "/api/projects/{id}", "project/ProjectController", "Replaces name, description, components, schedule", "yes", "project, component"),
+        ("PUT", "/api/projects/{id}", "project/ProjectController", "Replaces name, description, providers, schedule", "yes", "project, project_provider"),
         ("PUT", "/api/projects/{id}/report-mode", "project/ProjectController", "When the report goes out (CHANGES or ALWAYS)", "yes", "project"),
         ("POST", "/api/projects/{id}/check", "project/ProjectController", "Check now: runs the project right away (204, 400, 409)", "yes", "memory; status_event"),
         ("DELETE", "/api/projects/{id}", "project/ProjectController", "Deletes everything of the project (204)", "yes", "project (cascade)"),
+    ]),
+    ("Providers", [
+        ("GET", "/api/providers", "provider/ProviderController", "The providers a project can connect to: [{key, name, needsCredentials}]", "yes", "Provider beans"),
+        ("POST", "/api/providers/{key}/validate", "provider/ProviderController", "Checks a key without saving it: {account, problems}", "yes", "the provider (e.g. Google)"),
     ]),
     ("Report channels", [
         ("GET", "/api/projects/{id}/channels", "alert/ChannelController", "The 3 channels, with the masked target", "yes", "alert_channel"),

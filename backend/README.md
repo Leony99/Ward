@@ -1,6 +1,6 @@
 # Ward: backend
 
-Ward's API, sign-in, component checks and reports, in Java 21 + Spring Boot 4.1. In production, this same app also serves the screens (the `frontend/` SPA, built into the jar).
+Ward's API, sign-in, the checks of each project's providers and products, the reports, in Java 21 + Spring Boot 4.1. In production, this same app also serves the screens (the `frontend/` SPA, built into the jar).
 
 ## Contents
 
@@ -11,6 +11,7 @@ Ward's API, sign-in, component checks and reports, in Java 21 + Spring Boot 4.1.
 - [Languages](#languages)
 - [Routes](#routes)
 - [Packages](#packages)
+- [Google Cloud provider](#google-cloud-provider)
 - [Alert channels](#alert-channels)
 - [The screens inside Spring](#the-screens-inside-spring)
 - [Ticks, schedules and reports](#ticks-schedules-and-reports)
@@ -92,7 +93,7 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | API error messages (the ProblemDetail `detail`, including Bean Validation) | The request's `Accept-Language` (the screen sends its own). `Languages.localeResolver` turns any Portuguese into `pt-BR` and anything else into English |
 | Alerts (e-mail and Discord) | The one the project owner saved in `users.locale`; none saved = English |
 
-- **Errors carry a key, not a text:** `NotFoundException`, `RuleViolationException`, `ConflictException`, `DeliveryFailedException` and the 401 for a deleted account extend `LocalizedException` (HTTP status + message key + arguments). `ErrorHandler` turns the key into the text in the request language, e.g. `error.component.blocked-url` with the component name.
+- **Errors carry a key, not a text:** `NotFoundException`, `RuleViolationException`, `ConflictException`, `DeliveryFailedException` and the 401 for a deleted account extend `LocalizedException` (HTTP status + message key + arguments). `ErrorHandler` turns the key into the text in the request language, e.g. `error.provider.unknown` with the provider key.
 - **Report texts:** `AlertText` builds the title and the lines from the `report.*` and `alert.*` keys, with the date format of the language (`Nov 21, 05:00` or `21/11 05:00`) in the project's time zone. The checker's reasons (`timed out`, `host not found`…) are stored in English and translated in the report by the `check.error.*` keys.
 - **Saving the language:** `PUT /api/me/locale` with `{"locale": "en"}` or `{"locale": "pt-BR"}`; anything else is 400. The screen saves it after sign-in (the browser's language, or the one chosen on the PT | EN switch).
 - `spring.messages.fallback-to-system-locale=false`: a language without a file falls back to English, not to the server's language.
@@ -105,13 +106,15 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `GET /api/me` | yes | Who is signed in: `{id, email, name, avatarUrl, locale}` |
 | `PUT /api/me/locale` | yes | Saves the language: `{"locale": "en" \| "pt-BR"}` (200 with the same body as `GET /api/me`; 400 otherwise) |
 | `POST /api/logout` | yes | Ends the session (204) |
-| `GET /api/projects` | yes | The dashboard: `{projects: [{id, name, description, components: [...], schedule, reportMode, lastCheckAt, nextCheckAt}]}` |
-| `POST /api/projects` | yes | Creates a project with its components (201) |
+| `GET /api/projects` | yes | The dashboard: `{projects: [{id, name, description, providers: [{id, provider, name, unreachable, error, inspectedAt, products: [{id, product, name, resources, status, detail, checkedAt}]}], schedule, reportMode, lastCheckAt, nextCheckAt}]}` |
+| `POST /api/projects` | yes | Creates a project (201). `providers`: the keys of the connected providers in box order; an unknown key or a key sent twice = 400 |
 | `PUT /api/projects/order` | yes | The order of the cards, after a drag: `{"ids": [...]}` with each of the user's projects exactly once (204; 400 otherwise). A new project goes to the end |
-| `PUT /api/projects/{id}` | yes | Replaces name, description, components and schedule (200) |
+| `PUT /api/projects/{id}` | yes | Replaces name, description, providers and schedule (200) |
 | `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
-| `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no component has an address; 409 if a tick kept running for over 60 s; 404 for someone else's project |
-| `DELETE /api/projects/{id}` | yes | Deletes the project, its components, history and channels (204) |
+| `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no provider is connected; 409 if a tick kept running for over 60 s; 404 for someone else's project |
+| `DELETE /api/projects/{id}` | yes | Deletes the project, its providers, products, history and channels (204) |
+| `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, needsCredentials}]`, sorted by name. Each provider is a `Provider` bean |
+| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}]}` (200 even with problems; 404 for an unknown provider) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
 | `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
 | `POST /api/projects/{id}/channels/{EMAIL\|DISCORD}/test` | yes | Sends a test message (204; 400 if the channel is off; 502 if the channel refuses) |
@@ -126,32 +129,27 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 |---|---|
 | Missing project **or someone else's** | 404 (both the same, so nothing reveals that the project exists) |
 | Empty or too long field | 400, with the field and the reason |
-| More than 10 components | 400 |
-| Invalid address or blocked by the SSRF guard | 400, naming the component |
-| `PUT` with the id of another project's component | 400 |
+| Unknown provider key | 400: "Unknown provider: nope." |
+| A provider sent twice | 400: "Fake Cloud is connected twice." |
 | Interval outside 15, 30, 60, 120, 360, 720 | 400: "Choose one of the intervals…" |
 | 0 or more than 6 daily times, a repeated one, or minutes not in steps of 5 | 400: "Choose 1 to 6 different times, in steps of 5 minutes." |
 | Unknown time zone | 400: "Unknown time zone." |
 
-**Project and components (request):**
+**Project (request):**
 
 ```json
 {
   "name": "Pack",
   "description": "Clothing store",
-  "components": [
-    { "id": null, "name": "Site", "providerLabel": "Cloudflare Workers", "url": "https://pack-loja.pack-frontend.workers.dev" },
-    { "id": null, "name": "PostgreSQL", "providerLabel": "Neon", "url": null }
-  ],
+  "providers": [{ "provider": "google-cloud", "credentials": "{ …the service account key JSON… }" }],
   "schedule": { "type": "DAILY", "intervalMinutes": null, "dailyTimes": ["06:00", "18:00"], "timeZone": "America/Sao_Paulo" }
 }
 ```
 
-- The list order is the order of the boxes (and arrows) on the card.
-- On `PUT`, a component with an `id` stays the same one; without `id` it is new; one that is not sent is deleted.
-- Empty or null `url`: the component is "unmonitored".
-- `schedule`: `INTERVAL` with `intervalMinutes`, or `DAILY` with `dailyTimes`; the other field is ignored. `timeZone` comes from the browser. A new or migrated project: every 60 min, `America/Sao_Paulo`.
-- Each component in the response carries `status` (`UP`, `DOWN`, `UNMONITORED`, `CHECKING`), `httpStatus`, `latencyMs`, `error` and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without any address).
+- `providers`: the connected providers (`GET /api/providers` lists them), in the order of the boxes on the card. On `PUT`, a provider that stays keeps its connection, products and history; one that leaves is deleted with them.
+- `credentials`: only for a provider that needs a key, and only when it is new or replaced; `null` keeps the stored key. The provider checks it again on save (400 "The key for Google Cloud was not accepted: …" or "Google Cloud needs a key."). It is stored encrypted and never comes back: the response has only `account`.
+- `schedule`: `INTERVAL` with `intervalMinutes`, or `DAILY` with `dailyTimes`; the other field is ignored. `timeZone` comes from the browser. A new project: every 60 min, `America/Sao_Paulo`.
+- In the response, each provider (box) carries its `name`, `inspectedAt` (its last successful read since Ward started; null = not yet) and its products (rows) in order; each product carries `name`, `resources` (the names of its resources), `status` (`UP`, `DOWN`, `SLEEPING`, `PRESENT` or `CHECKING`), `detail` (`{code, args}`, translated by the screen) and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without providers).
 
 ## Packages
 
@@ -159,11 +157,31 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 |---|---|
 | `auth` | `SecurityConfig` (access rules), `ExternalLoginService` (who may sign in and account linking), `GithubUserService` (GitHub), `GoogleUserService` (Google), `CurrentUser` (reads the signed-in user's id), `LoginFailureHandler` (where the screen goes back to if sign-in fails) |
 | `user` | `User`, `ExternalLogin`, repositories and `MeController` (`/api/me`, `/api/me/locale`) |
-| `project` | `Project`, `Component`, `Schedule` (the times of a project, aligned to the clock), `ScheduleType`, `ReportMode`, `ProjectService` (rules: owner, component limit, SSRF, schedule), `ProjectController`, the DTOs and the `ProjectChanged` event |
+| `project` | `Project`, `ProjectProvider` (a provider connected to a project: a box) and `ProviderProduct` (a product found in it: a row), `Schedule` (the times of a project, aligned to the clock), `ScheduleType`, `ReportMode`, `ProjectService` (rules: owner, provider keys, schedule), `ProjectController`, the DTOs and the `ProjectChanged` event |
 | `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404), `RuleViolationException` (400) and `ConflictException` (409), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
 | `alert` | `AlertChannel` and `ChannelService` (each project's channels), `AlertService` (sends a project's report), `Report`/`ReportLine` (how a run went), `ReportPolicy` (whether it goes out), `AlertText` (the text, in the owner's language), `Notice` (title + lines + tone), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook) |
+| `provider` | `Provider` (the contract each provider implements: `key`, `name`, `inspect`, which discovers the products and reads their status in one call), `ProviderConnection`, `Inspection`/`ProductReport`/`ProductStatus` (what a provider found), `Detail` (a message key + arguments, translated on screen and in reports), `ProviderRegistry` (every `Provider` bean; none is fine) and `ProviderController` (`/api/providers`) |
 | `crypto` | `Encryptor` (AES-GCM) and `CryptoConfig` (reads the master key) |
-| `check` | `CheckService` (the tick), `DueProjects` (who runs on a tick), `StatusRule` (up, down, what changed), `CurrentState` (status and last runs in memory), `MonitoredComponentCache` (monitored projects in memory), `Checker` and `HttpChecker` (the GET), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the local profile's own tick, every minute) |
+| `check` | `CheckService` (the tick and "check now"), `DueProjects` (who runs on a tick), `ProductSync` (keeps the stored products in line with what a provider reports), `StatusRule` (down or not, what changed), `CurrentState` (products' status, last runs and last reads in memory), `MonitoredProjectCache` (monitored projects in memory), `Checker` and `HttpChecker` (a GET, kept for the providers to use), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the local profile's own tick, every minute) |
+
+## Google Cloud provider
+
+`provider/google/GoogleCloudProvider` (key `google-cloud`), with `GoogleStatusPage` (layer 1). Designs: [the provider](../docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [the two-layer check](../docs/superpowers/specs/2026-11-25-two-layer-check-design.md).
+
+- **Access:** a read-only **service account key** that the person creates in their own project and sends through the guide on screen. Nothing links Ward's own Google Cloud to the projects people register (Leony's decision).
+- **Checking a key** (on "Check key" and again on save):
+  1. not the key's id the console lists (40 hex characters, often pasted by mistake: "this is the key's id, not the key"); JSON of at most 10 KB, `type` `service_account`, with `project_id`, `client_email` and `private_key`; `token_uri` must be `ward.google.token-uri` (Google's), so a forged key cannot make Ward call another address;
+  2. a token, by the service-account flow done by hand: a JWT signed with the key (RS256) exchanged at `token_uri`, scope `cloud-platform` (the Cloud Asset API accepts no narrower scope; the roles, checked in step 3, are what keep the key read-only);
+  3. `testIamPermissions` on the project, through the Cloud Resource Manager API (`SERVICE_DISABLED` → "turn on the Cloud Resource Manager API"): it must have the permissions of Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser (`resourcemanager.projects.get`, to read billing), and none of the forbidden ones (writing or deleting, IAM, creating keys, `secretmanager.versions.access`, `storage.objects.get`);
+  4. the Cloud Asset API must answer (`SERVICE_DISABLED` → "turn on the Cloud Asset API");
+  5. the Cloud Billing API must answer (`SERVICE_DISABLED` → "turn on the Cloud Billing API").
+- **Storing it:** `project_provider.credentials`, encrypted with AES-GCM (`Encryptor`, the master key outside the database), and `account` (`project · client e-mail`) to show. Decrypted only for the length of an inspection; never logged (`toString` hides it).
+- **Reading, on each run** (the two layers of [How a provider is checked](../README.md#how-a-provider-is-checked)):
+  1. **Inventory:** a token (reused until a minute before it expires) → Cloud Asset Inventory (`searchAllResources`, every page, only the known product types) → the products in a fixed order, with the `location` of each resource.
+  2. **Layer 1, Google:** `GoogleStatusPage` reads `ward.google.status-url` + `/incidents.json` (public, no token), at most once a minute for every project. An incident counts for a product when it has no `end`, its `status_impact` is `SERVICE_DISRUPTION` or `SERVICE_OUTAGE`, it names the product (`GoogleProducts`' status-page title, e.g. "Cloud Run", "Google Cloud Storage") and `currently_affected_locations` holds a region of the product's resources, `global`, or nothing; a multi-region resource (`US`, `EU`, no digit) counts any region. Then the product is **down** with `detail.provider-incident` (the incident's text) and layer 2 is not read for it. If the page does not answer, layer 1 is skipped for that run (logged; the last answer is kept).
+  3. **Layer 2, the project:** billing first, read once (`cloudbilling` `v1/projects/{p}/billingInfo`; no `billingEnabled` = off): off = **every** remaining product down with `detail.billing-off`. Then **Google Cloud Run:** each service's `terminalCondition` (`CONDITION_SUCCEEDED` = up; otherwise down, with the message). **Cloud Scheduler:** each job's last attempt (`status.code` ≠ 0 = down; paused = up, said). **Cloud Functions:** a 2nd gen function runs on a Cloud Run service with its name; that service shows only under Cloud Functions, whose status is the service's (Cloud Run with only functions does not show). The others (Cloud Run Jobs, Cloud SQL, Storage, Secret Manager, Artifact Registry, Pub/Sub, Tasks, Firestore, Compute Engine, BigQuery, and a 1st gen function) have no state of their own: in the inventory with billing on = **up**. Google no longer reports `PRESENT`.
+  - A refused call (401/403/5xx) makes the box "no access". A key saved before the Browser role and the Cloud Billing API were needed shows the box "no access" with Google's message until they are added.
+- **Addresses:** `ward.google.*` in `application.properties` (Google's); the tests point them to a fake Google (`MockWebServer`) with a real RSA key made in the test.
 
 ## Alert channels
 
@@ -190,50 +208,52 @@ React routes, like `/sign-in`, are not files. On an F5 on them, `SpaController` 
 
 A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-check` makes one every 5 minutes in production, and `ScheduledCheck` every minute in the `local` profile (`ward.check.scheduled=true`). `CheckService.tick()`:
 
-1. Takes the monitored projects from `MonitoredComponentCache` (schedule, report mode and the components with an address, in box order): an in-memory list, reloaded when a project changes and, as a safety net, every 6 h.
+1. Takes the monitored projects from `MonitoredProjectCache` (schedule, report mode, the connected providers in box order and the products already known in each): an in-memory list, reloaded when a project changes, when a run changed the stored products and, as a safety net, every 6 h. A connection whose provider Ward no longer has is left out.
 2. Picks the due ones (`DueProjects`):
 
    | Reason | When |
    |---|---|
    | `SCHEDULED` | one of its times is between the previous tick and now (at most 15 min back; the first tick after a start looks 5 min back) |
    | `SAVED` | it was created or edited since the last tick (also a change of report mode) |
-   | `WARMUP` | one of its components has no status in memory (Ward just started) |
+   | `WARMUP` | it has not run since Ward started |
 
    Outside the ticks, the card's "check now" button (`POST /api/projects/{id}/check`) runs one project right away with the reason `MANUAL`. It shares the tick's lock: it waits for a running tick, and a tick that arrives meanwhile is ignored (the next tick's window reaches back, so no time is lost).
 
-3. Runs them **at the same time**, each in a virtual thread. Inside a project, every component is checked at the same time; the ones that failed get **one more attempt** after `ward.check.retry-delay` (5 s), still in the same tick.
-4. Applies the `StatusRule`, keeps the new state in `CurrentState` and records **only the changes** in the database.
+3. Runs them **at the same time**, each in a virtual thread. Inside a project, every connected provider is inspected at the same time (`Provider.inspect`: discover the products and read their status), each with a 20 s ceiling (`ward.check.per-provider-timeout`). A provider that failed, or reported a product `DOWN`, gets **one more attempt** after `ward.check.retry-delay` (5 s); the second answer wins.
+4. Keeps the stored products in line (`ProductSync`): new ones are inserted, the ones that disappeared are deleted with their history, and nothing is written when nothing changed. Then applies the `StatusRule` per product, keeps the new state in `CurrentState` and records **only the changes** in the database.
 5. Sends **one report per project**, if the `ReportPolicy` says so, through the project's active channels, in the owner's language.
 
 **Schedule** (`Schedule`): every 15, 30, 60, 120, 360 or 720 minutes counted from midnight in the project's time zone (all of them divide 24 h), or 1 to 6 fixed times a day, in steps of 5 minutes (the tick's step). Daylight saving: a time that does not exist that day is skipped; one that happens twice runs once. A time that falls while Ward is down is skipped.
 
-**Status rule** (`StatusRule`), per component and per run:
+**Status rule** (`StatusRule`), per product and per run. Only "down" or "not down" matters: `UP`, `SLEEPING` (stopped on purpose, e.g. a Neon database) and `PRESENT` (exists, no status read for it) are all "not down".
 
-| First attempt | Retry | Status | Change |
-|---|---|---|---|
-| up | — | `UP` | `CAME_BACK` if the last record was `DOWN` |
-| fails | up | `UP` (a blip: nothing is reported) | same as above |
-| fails | fails | `DOWN` (`downSince` = the first failure) | `WENT_DOWN` if the last record was `UP`, or if it is the component's first record |
+| Last answer (the retry's, if there was one) | Change |
+|---|---|
+| down | `WENT_DOWN` if the last record was not down, or it is the product's first record |
+| not down | `CAME_BACK` (with the downtime) if the last record was down |
+| the same as the last record | nothing |
 
-`status_event` gets a row only on a change, or on the component's first record. After a restart, the state comes from the last event for the **current address**, so a restart during an outage does not report it again.
+`status_event` gets a row only on a change, or on the product's first record. After a restart, the state comes from the product's last event, so a restart during an outage does not report it again.
 
 **Reports** (`ReportPolicy`):
 
 | Run | `CHANGES` (default) | `ALWAYS` |
 |---|---|---|
-| a component went down or came back up | sends | sends |
+| a product went down or came back | sends | sends |
 | scheduled, nothing changed | — | sends |
 | just saved, warming up or "check now", nothing changed | — | — |
 
 ```
-Pack — API is down · check of 06:00            (pt-BR: Pack — API fora do ar · checagem das 06:00)
-✕ API · https://pack-api…/actuator/health/liveness · HTTP 503 · down since Nov 21, 05:00
-✓ Site · 200 · 180 ms
+Pack — Google Cloud Run is down · check of 06:00      (pt-BR: … Google Cloud Run fora do ar · checagem das 06:00)
+✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00
+✓ Cloud Scheduler · Google Cloud
+✓ Secret Manager · Google Cloud
+◇ Neon Postgres · Neon · sleeping
 Dashboard: https://ward-….run.app
 ```
 
-- The title only states the status: one changed component is named (`API is down`, `API is up`); otherwise `all up` or `1 down`. The time is the slot's, in the project's time zone.
-- Lines: the changed components, then the down ones, then the up ones (box order inside each group). A component that came back adds `was down for 2 h 0 min`. Components without an address are left out.
+- The title only states the status: one changed product is named (`Google Cloud Run is down`, `… is up`); otherwise `all up` or `1 down`. The time is the slot's, in the project's time zone.
+- Lines: first the providers that could not be read (or can be read again), then `<product> · <provider> · <detail>`. The changed products first, then the down ones, then the rest (box and row order inside each group). The detail is a message key from the provider (e.g. `detail.http-status`), translated; a product that came back adds `was down for 2 h 0 min`.
 - Discord colors the card by the tone: red if something is down, mint if everything is up, cyan for the channel test.
 
 **Connection pool:** `minimum-idle=0` and a 1 min `idle-timeout` in Hikari. An idle connection is closed, so nothing keeps Neon awake between uses.
@@ -242,16 +262,17 @@ Dashboard: https://ward-….run.app
 
 **Cases the tick handles:**
 
-- **Ward restarted during an outage:** the last event is `DOWN`, so it does not report "down" again; when the component comes back, the report says it is up, with the downtime.
-- **Address changed:** that component's state starts over, and the new address does not inherit the old one's outage (events keep the URL).
-- **Component or project removed, even in the middle of a tick:** the result is discarded, nothing is reported, and the project's "last check" leaves memory.
+- **Ward restarted during an outage:** the last event is `DOWN`, so it does not report "down" again; when the product comes back, the report says it is up, with the downtime.
+- **A product disappears from its provider:** it is deleted with its history and leaves memory; nothing is reported about it.
+- **A provider or project removed, even in the middle of a tick:** its products are forgotten, the result is discarded, nothing is reported, and the project's "last check" leaves memory.
 - **Two ticks at the same time:** the second is ignored (`{"ran": false}`).
+- **One provider failing** (an API error, no access, past the 20 s ceiling) on both attempts: only its box is affected. It becomes **unreachable** (`unreachable: true` and the `error` on the dashboard), its products keep their last status, and the report says so once when it starts (`✕ Google Cloud · could not read the provider: …`) and once when it can be read again (`✓ Google Cloud · can be read again`). The other providers of the project and the other projects carry on.
 - **One project failing** (a channel that refuses, the channels or the owner's language unreadable, the database down when recording): goes to the log, and the other projects carry on. The report goes out even if recording the history fails; without the language, it goes out in English.
-- **Database down when loading a component's history** (after a restart): that component sits out the run and is tried in the next one; the others carry on.
+- **Database down when loading a product's history** (after a restart): that product sits out the run and is tried in the next one; the others carry on.
 
 ## HTTP check
 
-`HttpChecker.check(url)` makes a `GET` on the component's address, with OkHttp:
+`HttpChecker.check(url)` makes a `GET` on an address, with OkHttp. The tick no longer calls it directly (the map is made of providers); it stays for the providers that read a health address (e.g. a Cloud Run service):
 
 - **Up:** the final response is 2xx or 3xx.
 - **Down:** 4xx, 5xx, timed out (10 s), host not found, connection refused etc. The reason goes in `error`.
@@ -268,14 +289,15 @@ Dashboard: https://ward-….run.app
 
 ## Database
 
-The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, and [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards. Hibernate only validates (`ddl-auto=validate`).
+The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards, [V4__project_providers.sql](src/main/resources/db/migration/V4__project_providers.sql) the providers connected to a project and their products, [V5__products_replace_components.sql](src/main/resources/db/migration/V5__products_replace_components.sql) removes the hand-made components (and their history) and makes the history per product, and [V6__provider_credentials.sql](src/main/resources/db/migration/V6__provider_credentials.sql) adds a connection's encrypted key and its account. Hibernate only validates (`ddl-auto=validate`).
 
 | Table | What it stores |
 |---|---|
 | `users` | Who uses Ward (lowercase e-mail, name, picture, language) |
 | `external_login` | Each way a user signs in: (`GITHUB`, GitHub id), (`GOOGLE`, Google id) |
-| `project`, `component` | The projects (with their schedule and report mode) and their components (the boxes on the map) |
-| `status_event` | Only the status changes (down, back up) |
+| `project` | The projects (with their schedule, report mode and card order) |
+| `project_provider`, `provider_product` | The providers connected to a project (the boxes, with the encrypted key and whose it is, for providers that need one) and the products found in each (the rows, with the names of their resources). Editing a project keeps the connections whose keys stay; removing one deletes its products |
+| `status_event` | Only the status changes of each product (down, back) and its first status |
 | `alert_channel` | Where each project's report goes, with the encrypted target |
 | `spring_session*` | The login sessions |
 

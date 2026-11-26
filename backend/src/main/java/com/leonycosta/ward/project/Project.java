@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-// A monitored project (e.g. Pack) and its components, in the order a request goes through them (the card's arrows).
+// A monitored project (e.g. Pack) and the providers connected to it (the boxes of its card).
 @Entity
 @Table(name = "project")
 @Getter
@@ -50,10 +50,10 @@ public class Project {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
-    // orphanRemoval: taking a component out of the list deletes it from the database
+    // the connected providers (the boxes of the map, phase 2), in box order; removing one deletes its products
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
-    private List<Component> components = new ArrayList<>();
+    private List<ProjectProvider> providers = new ArrayList<>();
 
     // When the project is checked (see Schedule); kept as plain columns, read and written through getSchedule/setSchedule
     @Getter(lombok.AccessLevel.NONE)

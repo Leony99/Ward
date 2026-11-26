@@ -23,7 +23,7 @@ class ChannelTest extends IntegrationTest {
 
     private String newProject(UUID user) {
         return post("/api/projects", body("schedule", defaultSchedule(), "name", "Pack", "description", null,
-                "components", List.of(body("name", "Site", "providerLabel", null, "url", null))), asUser(user))
+                "providers", List.of()), asUser(user))
                 .expect(201).str("$.id");
     }
 

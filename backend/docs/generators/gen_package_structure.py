@@ -25,32 +25,34 @@ PACKAGES = {
         ("UserRepository, ExternalLogin…", "queries"),
         ("MeController", "GET /api/me, PUT /api/me/locale"),
     ], ["auth", "config"]),
-    "project": (MINT, "projects, their components (boxes) and schedules", [
-        ("Project, Component  @Entity", "the project and its boxes"),
+    "project": (MINT, "projects, their providers (boxes), products (rows), schedules", [
+        ("Project, ProjectProvider  @Entity", "the project and its boxes"),
+        ("ProviderProduct  @Entity", "a product found in a box (a row)"),
         ("Schedule  record", "the times, aligned to the clock, in a zone"),
         ("ScheduleType, ReportMode  enum", "INTERVAL/DAILY; CHANGES/ALWAYS"),
-        ("ProjectService", "owner (404), 10 components, SSRF, schedule"),
+        ("ProjectService", "owner (404), provider keys, schedule"),
         ("ProjectController", "/api/projects, …/order, …/report-mode, …/check"),
-        ("Project/ComponentRepository", "queries; monitored list"),
+        ("Project/ProjectProviderRepository", "queries; the cycle's list"),
         ("ProjectChanged  record", "event: tells the ticks"),
-        ("dto/", "ProjectRequest, ScheduleRequest, …Response"),
-    ], ["auth", "config", "check"]),
+        ("dto/", "ProjectRequest, ProviderResponse, …"),
+    ], ["auth", "config", "check", "provider"]),
     "check": (YELLOW, "the tick (every 5 min, from Cloud Scheduler)", [
-        ("CheckService", "the tick and check now: in parallel, 1 retry"),
+        ("CheckService", "tick and check now: providers in parallel, 1 retry"),
         ("DueProjects, Run", "who runs: scheduled, saved, warm-up, manual"),
-        ("StatusRule, Outcome, Change", "2 failures = down; what changed"),
-        ("CurrentState, ComponentState", "status and last runs, in memory"),
-        ("MonitoredComponentCache", "monitored projects, in memory"),
-        ("MonitoredProject, …Component", "a project and its urls"),
-        ("Checker, HttpChecker", "the GET (10 s, up to 3 redirects)"),
+        ("ProductSync", "stored products = what the provider reports"),
+        ("StatusRule, Outcome, Change", "down or not; what changed"),
+        ("CurrentState, ProductState", "status and last runs, in memory"),
+        ("MonitoredProjectCache", "monitored projects, in memory"),
+        ("MonitoredProject, …Connection", "a project and its boxes"),
+        ("Checker, HttpChecker", "a GET (kept for the providers)"),
         ("SsrfGuard, DefaultSsrfGuard", "blocks internal addresses"),
-        ("CheckResult, ComponentStatus", "what a check says"),
+        ("CheckResult", "what a GET says"),
         ("StatusEvent, …Repository", "history: only the changes"),
         ("StatusLookup", "the status the dashboard shows"),
         ("CheckController", "POST /internal/check (key)"),
         ("ScheduledCheck, CheckConfig", "every minute (local); beans"),
         ("BlockedAddressException", "internal address"),
-    ], ["alert", "project"]),
+    ], ["alert", "project", "provider"]),
     "alert": ("#ff7b72", "channels and sending the reports", [
         ("AlertChannel  @Entity, …Repository", "encrypted target"),
         ("ChannelService, ChannelController", "…/{id}/channels"),
@@ -79,12 +81,25 @@ PACKAGES = {
         ("SpaController", "returns index.html (screens)"),
         ("HttpClients", "timeout of outgoing calls"),
     ], []),
+    "provider": (VIOLET, "the providers a project connects to (one bean each)", [
+        ("Provider  interface", "key, name, inspect (discover + status)"),
+        ("ProviderConnection  record", "a provider connected to a project"),
+        ("Inspection, ProductReport", "what a provider found on one run"),
+        ("ProductStatus  enum", "UP, DOWN, SLEEPING, PRESENT"),
+        ("Detail  record", "message key + arguments (translated)"),
+        ("ProviderRegistry", "every Provider bean, by key"),
+        ("ProviderController", "GET /api/providers, …/validate"),
+        ("Validation  record", "a key's account, or its problems"),
+        ("google/GoogleCloudProvider", "keys, inventory, layers 1 and 2"),
+        ("google/GoogleStatusPage", "layer 1: Google's incidents"),
+        ("google/GoogleKey, …Products", "the key read; the product list"),
+    ], []),
 }
 
 # positions: 3 columns
 POS = {"auth": (40, 170), "user": (40, 380), "crypto": (40, 570), "config": (40, 690),
        "project": (540, 170), "alert": (540, 450),
-       "check": (1040, 170)}
+       "check": (1040, 170), "provider": (1040, 740)}
 WIDTH, LH, HEAD = 460, 20, 46
 
 s = Svg(1540)

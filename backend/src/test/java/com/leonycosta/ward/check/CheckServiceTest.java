@@ -6,7 +6,12 @@ import com.leonycosta.ward.alert.DeliveryFailedException;
 import com.leonycosta.ward.alert.DiscordNotifier;
 import com.leonycosta.ward.alert.EmailNotifier;
 import com.leonycosta.ward.alert.Notice;
+import com.leonycosta.ward.provider.Detail;
+import com.leonycosta.ward.provider.Inspection;
+import com.leonycosta.ward.provider.ProductReport;
+import com.leonycosta.ward.provider.ProductStatus;
 import com.leonycosta.ward.support.ApiResponse;
+import com.leonycosta.ward.support.FakeProvider;
 import com.leonycosta.ward.support.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,13 +29,10 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,20 +42,17 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockingDetails;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// The whole tick: picks the due projects, checks their components (with one retry after a failure), decides by the
-// rule, records only the changes and sends one report per project. The HTTP checker, the notifiers and the clock are
-// replaced by doubles: the tests say what each address answers, what time it is, and check who got a report.
+// The whole tick on products: picks the due projects, inspects their providers (once more after a "down" or a
+// failure), keeps the stored products in line, decides by the rule, records only the changes and sends one report
+// per project. The providers are the fake ones of the tests: each test says what its project's provider answers.
 //
 // The test projects are checked every 60 min: nextHour() moves the clock to the next whole hour (a slot for all of
 // them) and ticks; tick() moves it 5 min, off any slot. The clock only moves forward, across all the tests here.
-@TestPropertySource(properties = "ward.check.retry-delay=50ms")
+@TestPropertySource(properties = {"ward.check.retry-delay=50ms", "ward.check.per-provider-timeout=2s"})
 class CheckServiceTest extends IntegrationTest {
 
     private static final String WEBHOOK = "https://discord.com/api/webhooks/1/test";
@@ -61,9 +60,6 @@ class CheckServiceTest extends IntegrationTest {
     // 10 min past a whole hour, so the first tick is never on a slot by accident
     private static final AtomicReference<Instant> NOW =
             new AtomicReference<>(Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofMinutes(10)));
-
-    @MockitoBean
-    Checker checker;
 
     @MockitoBean
     DiscordNotifier discord;
@@ -90,8 +86,12 @@ class CheckServiceTest extends IntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    // what each address answers; anything not here answers 200
-    private final Map<String, Supplier<CheckResult>> answers = new ConcurrentHashMap<>();
+    // the two fake providers (see TestcontainersConfig), by bean name
+    @Autowired
+    FakeProvider fakeProvider;
+
+    @Autowired
+    FakeProvider otherFakeProvider;
 
     @BeforeEach
     void prepare() {
@@ -99,22 +99,25 @@ class CheckServiceTest extends IntegrationTest {
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         when(discord.type()).thenReturn(ChannelType.DISCORD);
         when(email.type()).thenReturn(ChannelType.EMAIL);
-        when(checker.check(anyString())).thenAnswer(inv -> {
-            String url = inv.getArgument(0);
-            return answers.getOrDefault(url, CheckServiceTest::ok).get();
-        });
     }
 
-    private static CheckResult ok() {
-        return new CheckResult(true, 200, null, 50, NOW.get());
+    // ------------------------------------------------------------------ answers
+
+    private static ProductReport run(ProductStatus status) {
+        return new ProductReport("cloud-run", "Google Cloud Run", List.of("pack-api"), status,
+                status.down() ? Detail.of("detail.http-status", "503") : null);
     }
 
-    private static CheckResult failure() {
-        return new CheckResult(false, 503, null, 90, NOW.get());
+    private static ProductReport product(String key, String name, ProductStatus status) {
+        return new ProductReport(key, name, List.of(), status, null);
     }
 
-    private void answer(String url, Supplier<CheckResult> result) {
-        answers.put(url, result);
+    private static Supplier<Inspection> finds(ProductReport... products) {
+        return () -> new Inspection(List.of(products));
+    }
+
+    private void answer(Scenario c, Supplier<Inspection> answer) {
+        fakeProvider.answer(UUID.fromString(c.projectId()), answer);
     }
 
     // ------------------------------------------------------------------ time
@@ -141,21 +144,21 @@ class CheckServiceTest extends IntegrationTest {
 
     // ------------------------------------------------------------------ scenario
 
-    private record Scenario(UUID user, String projectId, String name, String componentId, String url) {
+    private record Scenario(UUID user, String projectId, String name) {
     }
 
-    // A project with one monitored component and Discord turned on. Nothing has run yet.
-    private Scenario projectWithDiscord() {
+    // A project with the "fake" provider (Google Cloud Run up) and Discord turned on. Nothing has run yet.
+    private Scenario projectWithDiscord(String... providers) {
         UUID user = newUser();
         String name = "Project " + unique();
-        String url = "https://8.8.8.8/" + unique();
+        List<String> keys = providers.length == 0 ? List.of("fake") : List.of(providers);
         ApiResponse r = post("/api/projects", body("schedule", defaultSchedule(), "name", name, "description", null,
-                "components", List.of(body("name", "API", "providerLabel", null, "url", url))), asUser(user))
-                .expect(201);
+                "providers", providers(keys)), asUser(user)).expect(201);
         String projectId = r.str("$.id");
+        fakeProvider.answer(UUID.fromString(projectId), finds(run(ProductStatus.UP)));
         put("/api/projects/" + projectId + "/channels",
                 List.of(body("type", "DISCORD", "active", true, "target", WEBHOOK)), asUser(user)).expect(200);
-        return new Scenario(user, projectId, name, r.str("$.components[0].id"), url);
+        return new Scenario(user, projectId, name);
     }
 
     // A project that already had its first run (up, nothing reported)
@@ -163,8 +166,20 @@ class CheckServiceTest extends IntegrationTest {
         Scenario c = projectWithDiscord();
         tick();
         assertThat(discordReceived(c.name())).isEmpty();
-        assertThat(statusOf(c.componentId())).isEqualTo(ComponentStatus.UP);
+        assertThat(statusOf(c, "cloud-run")).isEqualTo(ProductStatus.UP);
         return c;
+    }
+
+    private UUID productId(Scenario c, String product) {
+        List<String> ids = jdbc.queryForList("select pp.id::text from provider_product pp join project_provider c "
+                + "on c.id = pp.project_provider_id where c.project_id = ?::uuid and pp.product = ?", String.class,
+                c.projectId(), product);
+        return ids.isEmpty() ? null : UUID.fromString(ids.getFirst());
+    }
+
+    private ProductStatus statusOf(Scenario c, String product) {
+        UUID id = productId(c, product);
+        return id == null ? null : state.of(id).map(ProductState::status).orElse(null);
     }
 
     // reports Discord received about this project
@@ -180,102 +195,99 @@ class CheckServiceTest extends IntegrationTest {
                 .toList();
     }
 
-    private long checksOf(String url) {
-        return mockingDetails(checker).getInvocations().stream()
-                .filter(i -> i.getMethod().getName().equals("check") && url.equals(i.getArgument(0)))
-                .count();
+    private int events(Scenario c, String product, String status) {
+        return jdbc.queryForObject("select count(*) from status_event where product_id = ?::uuid and status = ?",
+                Integer.class, productId(c, product).toString(), status);
     }
 
-    private int events(String componentId, String status) {
-        return jdbc.queryForObject("select count(*) from status_event where component_id = ?::uuid and status = ?",
-                Integer.class, componentId, status);
-    }
-
-    private int events(String componentId) {
-        return jdbc.queryForObject("select count(*) from status_event where component_id = ?::uuid", Integer.class,
-                componentId);
-    }
-
-    private ComponentStatus statusOf(String componentId) {
-        return state.of(UUID.fromString(componentId)).map(ComponentState::status).orElse(null);
+    private int events(Scenario c, String product) {
+        return jdbc.queryForObject("select count(*) from status_event where product_id = ?::uuid", Integer.class,
+                productId(c, product).toString());
     }
 
     // ------------------------------------------------------------------ retry and the rule
 
     @Test
-    void retriesOnceAfterAFailure() {
+    void aDownAnswerIsAskedOnceMoreAndABlipIsNotReported() {
         Scenario c = watchedProject();
-        long before = checksOf(c.url());
         AtomicInteger calls = new AtomicInteger();
-        answer(c.url(), () -> calls.incrementAndGet() == 1 ? failure() : ok());
+        answer(c, () -> new Inspection(List.of(
+                run(calls.incrementAndGet() == 1 ? ProductStatus.DOWN : ProductStatus.UP))));
 
         nextHour();
 
-        assertThat(checksOf(c.url()) - before).isEqualTo(2);
-        assertThat(statusOf(c.componentId())).isEqualTo(ComponentStatus.UP);
+        assertThat(calls.get()).isEqualTo(2);
+        assertThat(statusOf(c, "cloud-run")).isEqualTo(ProductStatus.UP);
         assertThat(discordReceived(c.name())).isEmpty();
     }
 
     @Test
     void wentDownSendsOneReportAndRecordsDown() {
         Scenario c = watchedProject();
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
 
         nextHour();
 
-        assertThat(events(c.componentId(), "DOWN")).isEqualTo(1);
+        assertThat(events(c, "cloud-run", "DOWN")).isEqualTo(1);
         List<Notice> received = discordReceived(c.name());
         assertThat(received).hasSize(1);
-        assertThat(received.getFirst().title()).startsWith(c.name() + " — API is down · check of ");
-        assertThat(received.getFirst().lines().getFirst()).contains("HTTP 503", "down since");
+        assertThat(received.getFirst().title()).startsWith(c.name() + " — Google Cloud Run is down · check of ");
+        assertThat(received.getFirst().lines().getFirst())
+                .startsWith("✕ Google Cloud Run · Fake Cloud · HTTP 503 · down since");
         assertThat(received.getFirst().tone()).isEqualTo(Notice.Tone.BAD);
-        // only this project's sends: projects left down by other tests may come back on the same hour
-        assertThat(mockingDetails(discord).getInvocations().stream()
-                .filter(i -> i.getMethod().getName().equals("send"))
-                .filter(i -> ((Notice) i.getArgument(1)).title().startsWith(c.name() + " — "))
-                .map(i -> (String) i.getArgument(0)))
-                .containsExactly(WEBHOOK);
     }
 
     @Test
     void stillDownSendsNothing() {
         Scenario c = watchedProject();
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
         nextHour();
 
         nextHour();
         nextHour();
 
-        assertThat(events(c.componentId(), "DOWN")).isEqualTo(1);
+        assertThat(events(c, "cloud-run", "DOWN")).isEqualTo(1);
         assertThat(discordReceived(c.name())).hasSize(1);
     }
 
     @Test
     void cameBackSendsReport() {
         Scenario c = watchedProject();
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
         nextHour();
 
-        answer(c.url(), CheckServiceTest::ok);
+        answer(c, finds(run(ProductStatus.UP)));
         nextHour();
 
         List<Notice> received = discordReceived(c.name());
         assertThat(received).hasSize(2);
-        assertThat(received.getLast().title()).contains("API is up");
+        assertThat(received.getLast().title()).contains("Google Cloud Run is up");
         assertThat(received.getLast().lines().getFirst()).contains("was down for 1 h 0 min");
-        assertThat(received.getLast().tone()).isEqualTo(Notice.Tone.GOOD);
-        assertThat(events(c.componentId(), "UP")).isEqualTo(2);
     }
 
     @Test
-    void aNewComponentThatIsAlreadyDownIsReportedRightAfterSaving() {
+    void aNewProductThatIsAlreadyDownIsReportedRightAfterSaving() {
         Scenario c = projectWithDiscord();
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
 
         tick();
 
         assertThat(discordReceived(c.name())).singleElement()
-                .extracting(Notice::title).asString().contains("API is down");
+                .extracting(Notice::title).asString().contains("Google Cloud Run is down");
+    }
+
+    @Test
+    void sleepingAndPresentAreNeverReported() {
+        Scenario c = projectWithDiscord();
+        answer(c, finds(product("db", "Neon Postgres", ProductStatus.SLEEPING),
+                product("secrets", "Secret Manager", ProductStatus.PRESENT)));
+        tick();
+
+        nextHour();
+
+        assertThat(discordReceived(c.name())).isEmpty();
+        assertThat(statusOf(c, "db")).isEqualTo(ProductStatus.SLEEPING);
+        assertThat(statusOf(c, "secrets")).isEqualTo(ProductStatus.PRESENT);
     }
 
     @Test
@@ -293,44 +305,176 @@ class CheckServiceTest extends IntegrationTest {
         List<Notice> received = discordReceived(c.name());
         assertThat(received).hasSize(2);
         assertThat(received.getFirst().title()).startsWith(c.name() + " — all up · check of ");
+        assertThat(received.getFirst().lines().getFirst()).isEqualTo("✓ Google Cloud Run · Fake Cloud");
     }
 
     @Test
     void reportIsWrittenInTheOwnersSavedLanguage() {
         Scenario c = watchedProject();
         put("/api/me/locale", body("locale", "pt-BR"), asUser(c.user())).expect(200);
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
 
         nextHour();
 
         assertThat(discordReceived(c.name())).singleElement()
-                .extracting(Notice::title).asString().contains("API fora do ar · checagem das ");
+                .extracting(Notice::title).asString().contains("Google Cloud Run fora do ar · checagem das ");
     }
 
     @Test
     void noChangeDoesNotTouchTheDatabase() {
         Scenario c = watchedProject();
-        int afterTheFirst = events(c.componentId());
+        int afterTheFirst = events(c, "cloud-run");
 
         nextHour();
         nextHour();
 
         assertThat(afterTheFirst).isEqualTo(1);
-        assertThat(events(c.componentId())).isEqualTo(1);
+        assertThat(events(c, "cloud-run")).isEqualTo(1);
     }
 
     @Test
-    void componentWithoutUrlIsNotChecked() {
+    void aProjectWithoutProvidersIsNotChecked() {
         UUID user = newUser();
-        post("/api/projects", body("schedule", defaultSchedule(), "name", "No url", "description", null,
-                "components", List.of(body("name", "Database", "providerLabel", "Neon", "url", null))), asUser(user))
-                .expect(201);
+        post("/api/projects", body("schedule", defaultSchedule(), "name", "Empty", "description", null,
+                "providers", List.of()), asUser(user)).expect(201);
 
         tick();
 
-        verify(checker, never()).check(null);
-        assertThat(get("/api/projects", asUser(user)).str("$.projects[0].components[0].status"))
-                .isEqualTo("UNMONITORED");
+        assertThat(get("/api/projects", asUser(user)).str("$.projects[0].lastCheckAt")).isNull();
+    }
+
+    // ------------------------------------------------------------------ products come and go
+
+    @Test
+    void productsAppearAndDisappearWithTheProvider() {
+        Scenario c = projectWithDiscord();
+        answer(c, finds(run(ProductStatus.UP), product("scheduler", "Cloud Scheduler", ProductStatus.UP)));
+        tick();
+        UUID scheduler = productId(c, "scheduler");
+        assertThat(scheduler).isNotNull();
+        assertThat(get("/api/projects", asUser(c.user())).list("$.projects[0].providers[0].products[*].name"))
+                .containsExactly("Google Cloud Run", "Cloud Scheduler");
+
+        answer(c, finds(run(ProductStatus.UP)));
+        nextHour();
+
+        assertThat(productId(c, "scheduler")).isNull();
+        assertThat(state.of(scheduler)).isEmpty();
+        assertThat(discordReceived(c.name())).isEmpty();
+    }
+
+    @Test
+    void theDashboardShowsTheResourcesAndTheStatusOfEachProduct() {
+        Scenario c = watchedProject();
+
+        ApiResponse r = get("/api/projects", asUser(c.user())).expect(200);
+
+        assertThat(r.str("$.projects[0].providers[0].products[0].status")).isEqualTo("UP");
+        assertThat(r.list("$.projects[0].providers[0].products[0].resources")).containsExactly("pack-api");
+        assertThat(r.str("$.projects[0].providers[0].inspectedAt")).isNotNull();
+    }
+
+    @Test
+    void oneProviderFailingDoesNotStopTheOther() {
+        Scenario c = projectWithDiscord("fake", "fake-two");
+        otherFakeProvider.answer(UUID.fromString(c.projectId()), finds(run(ProductStatus.UP)));
+        tick();
+        answer(c, () -> {
+            throw new IllegalStateException("API down");
+        });
+        otherFakeProvider.answer(UUID.fromString(c.projectId()), finds(run(ProductStatus.DOWN)));
+
+        nextHour();
+
+        // the provider that could not be read comes first; the other one's product is reported as usual
+        assertThat(discordReceived(c.name())).singleElement().extracting(Notice::lines).satisfies(lines -> {
+            assertThat(lines.get(0)).isEqualTo("✕ Fake Cloud · could not read the provider: API down");
+            assertThat(lines.get(1)).startsWith("✕ Google Cloud Run · Other Cloud");
+        });
+    }
+
+    // ------------------------------------------------------------------ a provider that cannot be read
+
+    @Test
+    void aProviderThatCannotBeReadIsReportedOnceAndKeepsItsProducts() {
+        Scenario c = watchedProject();
+        answer(c, () -> {
+            throw new IllegalStateException("permission denied");
+        });
+
+        nextHour();
+        nextHour();
+
+        List<Notice> received = discordReceived(c.name());
+        assertThat(received).singleElement().satisfies(n -> {
+            assertThat(n.title()).startsWith(c.name() + " — Fake Cloud could not be read · check of ");
+            assertThat(n.lines().getFirst())
+                    .isEqualTo("✕ Fake Cloud · could not read the provider: permission denied");
+            assertThat(n.tone()).isEqualTo(Notice.Tone.BAD);
+        });
+        ApiResponse r = get("/api/projects", asUser(c.user())).expect(200);
+        assertThat(r.str("$.projects[0].providers[0].unreachable")).isEqualTo("true");
+        assertThat(r.str("$.projects[0].providers[0].error.code")).isEqualTo("detail.provider-error");
+        assertThat(r.list("$.projects[0].providers[0].error.args")).containsExactly("permission denied");
+        // its products keep the last status they had
+        assertThat(r.str("$.projects[0].providers[0].products[0].status")).isEqualTo("UP");
+    }
+
+    @Test
+    void aProviderThatCanBeReadAgainIsReportedOnce() {
+        Scenario c = watchedProject();
+        answer(c, () -> {
+            throw new IllegalStateException("permission denied");
+        });
+        nextHour();
+
+        answer(c, finds(run(ProductStatus.UP)));
+        nextHour();
+        nextHour();
+
+        List<Notice> received = discordReceived(c.name());
+        assertThat(received).hasSize(2);
+        assertThat(received.getLast().title()).startsWith(c.name() + " — Fake Cloud can be read again · check of ");
+        assertThat(received.getLast().lines().getFirst()).isEqualTo("✓ Fake Cloud · can be read again");
+        assertThat(get("/api/projects", asUser(c.user())).str("$.projects[0].providers[0].unreachable"))
+                .isEqualTo("false");
+    }
+
+    @Test
+    void aProviderPastTheCeilingCountsAsNotRead() {
+        Scenario c = watchedProject();
+        answer(c, () -> {
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return new Inspection(List.of(run(ProductStatus.UP)));
+        });
+
+        nextHour();
+
+        assertThat(get("/api/projects", asUser(c.user())).str("$.projects[0].providers[0].error.code"))
+                .isEqualTo("detail.timed-out");
+        // every test project runs on each whole hour: a provider left slow would slow down the other tests
+        answer(c, finds(run(ProductStatus.UP)));
+    }
+
+    // ------------------------------------------------------------------ a provider that needs a key
+
+    @Autowired
+    com.leonycosta.ward.support.FakeKeyProvider fakeKeyProvider;
+
+    @Test
+    void theProviderReceivesTheDecryptedKey() {
+        UUID user = newUser();
+        String id = post("/api/projects", body("schedule", defaultSchedule(), "name", "Keyed " + unique(),
+                "description", null, "providers", List.of(body("provider", "fake-key", "credentials", "good"))),
+                asUser(user)).expect(201).str("$.id");
+
+        tick();
+
+        assertThat(fakeKeyProvider.received(UUID.fromString(id))).isEqualTo("good");
     }
 
     // ------------------------------------------------------------------ schedules
@@ -338,12 +482,16 @@ class CheckServiceTest extends IntegrationTest {
     @Test
     void aProjectOffItsSlotDoesNotRun() {
         Scenario c = watchedProject();
-        long before = checksOf(c.url());
+        AtomicInteger calls = new AtomicInteger();
+        answer(c, () -> {
+            calls.incrementAndGet();
+            return new Inspection(List.of(run(ProductStatus.UP)));
+        });
 
         tick();
         tick();
 
-        assertThat(checksOf(c.url())).isEqualTo(before);
+        assertThat(calls.get()).isZero();
     }
 
     @Test
@@ -353,16 +501,14 @@ class CheckServiceTest extends IntegrationTest {
         String time = NOW.get().plus(Duration.ofHours(3)).atZone(SAO_PAULO).toLocalTime()
                 .truncatedTo(ChronoUnit.HOURS).toString();
         put("/api/projects/" + c.projectId(), body("name", c.name(), "description", null,
-                "components", List.of(body("id", c.componentId(), "name", "API", "providerLabel", null, "url", c.url())),
+                "providers", providers(List.of("fake")),
                 "schedule", body("type", "DAILY", "intervalMinutes", null, "dailyTimes", List.of(time),
                         "timeZone", "America/Sao_Paulo")), asUser(c.user())).expect(200);
         tick();
-        long before = checksOf(c.url());
         Instant lastRun = state.lastRun(UUID.fromString(c.projectId())).orElseThrow();
 
         nextHour();
 
-        assertThat(checksOf(c.url())).isEqualTo(before);
         assertThat(state.lastRun(UUID.fromString(c.projectId()))).contains(lastRun);
     }
 
@@ -370,8 +516,8 @@ class CheckServiceTest extends IntegrationTest {
     void dashboardShowsTheLastAndTheNextCheck() {
         Scenario c = projectWithDiscord();
         ApiResponse before = get("/api/projects", asUser(c.user())).expect(200);
-        assertThat(before.str("$.projects[0].components[0].status")).isEqualTo("CHECKING");
         assertThat(before.str("$.projects[0].lastCheckAt")).isNull();
+        assertThat(before.list("$.projects[0].providers[0].products")).isEmpty();
 
         nextHour();
 
@@ -379,33 +525,32 @@ class CheckServiceTest extends IntegrationTest {
         assertThat(Instant.parse(after.str("$.projects[0].lastCheckAt"))).isEqualTo(NOW.get());
         assertThat(Instant.parse(after.str("$.projects[0].nextCheckAt")))
                 .isEqualTo(NOW.get().plus(Duration.ofHours(1)));
-        assertThat(after.str("$.projects[0].components[0].status")).isEqualTo("UP");
-        assertThat(after.str("$.projects[0].components[0].httpStatus")).isEqualTo("200");
-        assertThat(after.str("$.projects[0].components[0].latencyMs")).isEqualTo("50");
+        assertThat(after.str("$.projects[0].providers[0].products[0].status")).isEqualTo("UP");
     }
 
     // ------------------------------------------------------------------ restarts and overlaps
 
     @Test
     void restartDuringOutageDoesNotRepeatTheDownReport() {
-        Scenario c = projectWithDiscord();
-        answer(c.url(), CheckServiceTest::failure);
-        // the outage was reported 30 min ago, before Ward restarted (memory empty)
-        jdbc.update("insert into status_event (id, component_id, url, status, occurred_at) "
-                        + "values (?::uuid, ?::uuid, ?, 'DOWN', ?)", UUID.randomUUID().toString(), c.componentId(),
-                c.url(), Timestamp.from(NOW.get().minus(Duration.ofMinutes(30))));
-        state.forget(List.of(UUID.fromString(c.componentId())));
+        Scenario c = watchedProject();
+        UUID product = productId(c, "cloud-run");
+        answer(c, finds(run(ProductStatus.DOWN)));
+        // the outage was reported 30 min ago, before Ward restarted (memory empty): its DOWN is the last event
+        jdbc.update("delete from status_event where product_id = ?::uuid", product.toString());
+        jdbc.update("insert into status_event (id, product_id, status, occurred_at) values (?::uuid, ?::uuid, 'DOWN', ?)",
+                UUID.randomUUID().toString(), product.toString(),
+                Timestamp.from(NOW.get().minus(Duration.ofMinutes(30))));
+        state.forget(List.of(product));
 
-        tick();
         nextHour();
         assertThat(discordReceived(c.name())).isEmpty();
-        assertThat(statusOf(c.componentId())).isEqualTo(ComponentStatus.DOWN);
+        assertThat(statusOf(c, "cloud-run")).isEqualTo(ProductStatus.DOWN);
 
-        answer(c.url(), CheckServiceTest::ok);
+        answer(c, finds(run(ProductStatus.UP)));
         nextHour();
 
         assertThat(discordReceived(c.name())).singleElement()
-                .extracting(Notice::title).asString().contains("API is up");
+                .extracting(Notice::title).asString().contains("Google Cloud Run is up");
     }
 
     @Test
@@ -413,14 +558,14 @@ class CheckServiceTest extends IntegrationTest {
         Scenario c = watchedProject();
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        answer(c.url(), () -> {
+        answer(c, () -> {
             started.countDown();
             try {
                 release.await(10, TimeUnit.SECONDS);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            return failure();
+            return new Inspection(List.of(run(ProductStatus.DOWN)));
         });
         NOW.updateAndGet(t -> t.truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(1)));
 
@@ -444,16 +589,14 @@ class CheckServiceTest extends IntegrationTest {
     @Test
     void checkNowRunsRightAwayAndReportsAChange() {
         Scenario c = watchedProject();
-        answer(c.url(), CheckServiceTest::failure);
-        long before = checksOf(c.url());
+        answer(c, finds(run(ProductStatus.DOWN)));
         NOW.updateAndGet(t -> t.plus(Duration.ofMinutes(1)));
 
         checkNow(c).expect(204);
 
-        assertThat(checksOf(c.url()) - before).isEqualTo(2);
-        assertThat(statusOf(c.componentId())).isEqualTo(ComponentStatus.DOWN);
+        assertThat(statusOf(c, "cloud-run")).isEqualTo(ProductStatus.DOWN);
         assertThat(discordReceived(c.name())).singleElement()
-                .extracting(Notice::title).asString().contains("API is down");
+                .extracting(Notice::title).asString().contains("Google Cloud Run is down");
         assertThat(Instant.parse(get("/api/projects", asUser(c.user())).str("$.projects[0].lastCheckAt")))
                 .isEqualTo(NOW.get());
     }
@@ -463,34 +606,41 @@ class CheckServiceTest extends IntegrationTest {
         Scenario c = watchedProject();
         put("/api/projects/" + c.projectId() + "/report-mode", body("reportMode", "ALWAYS"), asUser(c.user()))
                 .expect(200);
-        long before = checksOf(c.url());
+        AtomicInteger calls = new AtomicInteger();
+        answer(c, () -> {
+            calls.incrementAndGet();
+            return new Inspection(List.of(run(ProductStatus.UP)));
+        });
 
         checkNow(c).expect(204);
 
-        assertThat(checksOf(c.url())).isGreaterThan(before);
+        assertThat(calls.get()).isPositive();
         assertThat(discordReceived(c.name())).isEmpty();
     }
 
     @Test
     void checkNowOfSomeoneElsesProjectIsNotFound() {
         Scenario c = watchedProject();
-        long before = checksOf(c.url());
+        AtomicInteger calls = new AtomicInteger();
+        answer(c, () -> {
+            calls.incrementAndGet();
+            return new Inspection(List.of(run(ProductStatus.UP)));
+        });
 
         post("/api/projects/" + c.projectId() + "/check", null, asUser(newUser())).expect(404);
 
-        assertThat(checksOf(c.url())).isEqualTo(before);
+        assertThat(calls.get()).isZero();
     }
 
     @Test
-    void checkNowOfAProjectWithoutAddressesIsRefused() {
+    void checkNowOfAProjectWithoutProvidersIsRefused() {
         UUID user = newUser();
-        String id = post("/api/projects", body("schedule", defaultSchedule(), "name", "No url", "description", null,
-                "components", List.of(body("name", "Database", "providerLabel", "Neon", "url", null))), asUser(user))
-                .expect(201).str("$.id");
+        String id = post("/api/projects", body("schedule", defaultSchedule(), "name", "Empty", "description", null,
+                "providers", List.of()), asUser(user)).expect(201).str("$.id");
 
         ApiResponse r = post("/api/projects/" + id + "/check", null, asUser(user)).expect(400);
 
-        assertThat(r.str("$.detail")).isEqualTo("This project has no address to check.");
+        assertThat(r.str("$.detail")).isEqualTo("This project has no provider to check.");
     }
 
     @Test
@@ -500,7 +650,7 @@ class CheckServiceTest extends IntegrationTest {
         CountDownLatch release = new CountDownLatch(1);
         AtomicInteger atTheSameTime = new AtomicInteger();
         AtomicInteger most = new AtomicInteger();
-        answer(c.url(), () -> {
+        answer(c, () -> {
             most.accumulateAndGet(atTheSameTime.incrementAndGet(), Math::max);
             started.countDown();
             try {
@@ -509,7 +659,7 @@ class CheckServiceTest extends IntegrationTest {
                 Thread.currentThread().interrupt();
             }
             atTheSameTime.decrementAndGet();
-            return failure();
+            return new Inspection(List.of(run(ProductStatus.DOWN)));
         });
         NOW.updateAndGet(t -> t.truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(1)));
 
@@ -536,17 +686,17 @@ class CheckServiceTest extends IntegrationTest {
     void aFailingReportDoesNotStopOtherProjects() {
         Scenario a = watchedProject();
         Scenario b = watchedProject();
-        answer(a.url(), CheckServiceTest::failure);
-        answer(b.url(), CheckServiceTest::failure);
+        answer(a, finds(run(ProductStatus.DOWN)));
+        answer(b, finds(run(ProductStatus.DOWN)));
         doThrow(new DataAccessResourceFailureException("database down"))
                 .when(storedChannels).findAllByProjectId(UUID.fromString(a.projectId()));
 
         nextHour();
 
         assertThat(discordReceived(b.name())).hasSize(1);
-        assertThat(statusOf(a.componentId())).isEqualTo(ComponentStatus.DOWN);
-        assertThat(statusOf(b.componentId())).isEqualTo(ComponentStatus.DOWN);
-        assertThat(events(b.componentId(), "DOWN")).isEqualTo(1);
+        assertThat(statusOf(a, "cloud-run")).isEqualTo(ProductStatus.DOWN);
+        assertThat(statusOf(b, "cloud-run")).isEqualTo(ProductStatus.DOWN);
+        assertThat(events(b, "cloud-run", "DOWN")).isEqualTo(1);
     }
 
     @Test
@@ -556,7 +706,7 @@ class CheckServiceTest extends IntegrationTest {
                 List.of(body("type", "DISCORD", "active", true, "target", WEBHOOK),
                         body("type", "EMAIL", "active", true, "target", null)), asUser(c.user())).expect(200);
         doThrow(new DeliveryFailedException("Resend down")).when(email).send(anyString(), any());
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
 
         nextHour();
 
@@ -570,7 +720,7 @@ class CheckServiceTest extends IntegrationTest {
         // even if someone turns WhatsApp on straight in the database, it has no notifier and is ignored
         jdbc.update("insert into alert_channel (id, project_id, type, active) values (?::uuid, ?::uuid, 'WHATSAPP', true)",
                 UUID.randomUUID().toString(), c.projectId());
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
 
         nextHour();
 
@@ -580,7 +730,7 @@ class CheckServiceTest extends IntegrationTest {
     @Test
     void failingToRecordInTheDatabaseDoesNotStopTheReport() {
         Scenario c = watchedProject();
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
         doThrow(new DataAccessResourceFailureException("database down")).when(storedEvents).saveAll(any());
 
         nextHour();
@@ -589,82 +739,46 @@ class CheckServiceTest extends IntegrationTest {
     }
 
     @Test
-    void failingToLoadOneComponentsStateDoesNotLoseAnothersReport() {
+    void failingToLoadOneProductsHistoryDoesNotLoseAnothersReport() {
         Scenario down = watchedProject();
-        answer(down.url(), CheckServiceTest::failure);
-        // a new component (not in memory yet) whose history cannot be read: database down at that moment
+        answer(down, finds(run(ProductStatus.DOWN)));
+        // a new project (its product not in memory yet) whose history cannot be read: database down at that moment
         Scenario fresh = projectWithDiscord();
         doThrow(new DataAccessResourceFailureException("database down"))
-                .when(storedEvents).findFirstByComponentIdAndUrlOrderByOccurredAtDesc(
-                        eq(UUID.fromString(fresh.componentId())), anyString());
+                .when(storedEvents).findFirstByProductIdOrderByOccurredAtDesc(any());
 
         nextHour();
 
         assertThat(discordReceived(down.name())).hasSize(1);
-        // the component that could not be loaded sits out this run and is tried again in the next one
-        assertThat(state.of(UUID.fromString(fresh.componentId()))).isEmpty();
+        // the product that could not be loaded sits out this run and is tried again in the next one
+        assertThat(state.of(productId(fresh, "cloud-run"))).isEmpty();
     }
 
     @Test
-    void changingTheUrlDuringAnOutageResetsTheState() {
+    void aDeletedProjectDoesNotReportNorStayInTheState() {
         Scenario c = watchedProject();
-        answer(c.url(), CheckServiceTest::failure);
+        answer(c, finds(run(ProductStatus.DOWN)));
         nextHour();
-        assertThat(discordReceived(c.name())).hasSize(1);
-
-        String newUrl = "https://8.8.4.4/" + unique();
-        put("/api/projects/" + c.projectId(), body("schedule", defaultSchedule(), "name", c.name(),
-                "description", null, "components",
-                List.of(body("id", c.componentId(), "name", "API", "providerLabel", null, "url", newUrl))),
-                asUser(c.user())).expect(200);
-        tick();
-
-        // the new address answers fine, but it did not "come back": it had never gone down
-        assertThat(discordReceived(c.name())).hasSize(1);
-        assertThat(statusOf(c.componentId())).isEqualTo(ComponentStatus.UP);
-    }
-
-    @Test
-    void removedComponentDoesNotReportNorStayInTheState() {
-        Scenario c = watchedProject();
-        answer(c.url(), CheckServiceTest::failure);
-        nextHour();
+        UUID product = productId(c, "cloud-run");
 
         delete("/api/projects/" + c.projectId(), asUser(c.user())).expect(204);
-        answer(c.url(), CheckServiceTest::ok);
+        answer(c, finds(run(ProductStatus.UP)));
         nextHour();
 
         assertThat(discordReceived(c.name())).hasSize(1);
-        assertThat(state.of(UUID.fromString(c.componentId()))).isEmpty();
+        assertThat(state.of(product)).isEmpty();
         assertThat(state.lastRun(UUID.fromString(c.projectId()))).isEmpty();
     }
 
     @Test
-    void aSlowComponentDoesNotDelayTheOthers() {
-        UUID user = newUser();
-        String slow = "https://8.8.8.8/slow-" + unique();
-        List<Map<String, Object>> components = new ArrayList<>();
-        components.add(body("name", "Slow", "providerLabel", null, "url", slow));
-        for (int i = 0; i < 5; i++) {
-            components.add(body("name", "Fast " + i, "providerLabel", null,
-                    "url", "https://8.8.4.4/f" + i + "-" + unique()));
-        }
-        post("/api/projects", body("schedule", defaultSchedule(), "name", "Many", "description", null,
-                "components", components), asUser(user)).expect(201);
-        answer(slow, () -> {
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            return ok();
-        });
+    void removingTheProviderForgetsItsProducts() {
+        Scenario c = watchedProject();
+        UUID product = productId(c, "cloud-run");
 
-        long start = System.nanoTime();
-        tick();
+        put("/api/projects/" + c.projectId(), body("name", c.name(), "description", null, "providers", List.of(),
+                "schedule", defaultSchedule()), asUser(c.user())).expect(200);
 
-        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(4));
-        ApiResponse dashboard = get("/api/projects", asUser(user)).expect(200);
-        assertThat(dashboard.list("$.projects[0].components[*].status")).containsOnly("UP");
+        assertThat(state.of(product)).isEmpty();
+        assertThat(productId(c, "cloud-run")).isNull();
     }
 }

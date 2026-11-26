@@ -1,108 +1,241 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import type { ProjectRequest } from '../api/types'
+import type { KeyCheck, ProjectRequest, ProviderInfo } from '../api/types'
 import i18n from '../i18n'
-import { pack } from '../test/data'
+import { pack, project, provider } from '../test/data'
 import { ProjectModal } from './ProjectModal'
 
-// Create and edit a project: name, description and the components, in the order a request goes through them.
+// Create and edit a project: name, description, the connected providers (in the order of the boxes) and the schedule.
+
+const AVAILABLE: ProviderInfo[] = [
+  { key: 'cloudflare', name: 'Cloudflare', needsCredentials: false },
+  { key: 'google-cloud', name: 'Google Cloud', needsCredentials: true },
+  { key: 'neon', name: 'Neon', needsCredentials: false },
+]
+
+const ACCEPTED: KeyCheck = { account: 'pack-prod · ward-reader@pack-prod.iam.gserviceaccount.com', problems: [] }
 
 function renderModal(props: Partial<Parameters<typeof ProjectModal>[0]> = {}) {
   const onSave = vi.fn<(request: ProjectRequest) => Promise<void>>().mockResolvedValue()
+  const onCheckKey = vi.fn<(provider: string, credentials: string) => Promise<KeyCheck>>().mockResolvedValue(ACCEPTED)
   const onClose = vi.fn()
-  render(<ProjectModal onSave={onSave} onClose={onClose} {...props} />)
-  return { onSave: (props.onSave as typeof onSave) ?? onSave, onClose }
+  render(<ProjectModal available={AVAILABLE} onSave={onSave} onCheckKey={onCheckKey} onClose={onClose} {...props} />)
+  return {
+    onSave: (props.onSave as typeof onSave) ?? onSave,
+    onCheckKey: (props.onCheckKey as typeof onCheckKey) ?? onCheckKey,
+    onClose,
+  }
 }
+
+const plain = (...keys: string[]) => keys.map((provider) => ({ provider, credentials: null }))
+
+const connected = () => screen.getByRole('list', { name: 'Connected providers' })
 
 const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 describe('ProjectModal', () => {
-  it('create sends the request with the components in screen order', async () => {
+  it('create sends the providers in the order they were added', async () => {
     const user = userEvent.setup()
     const { onSave, onClose } = renderModal()
 
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeInTheDocument()
     await user.type(screen.getByLabelText('Project name'), 'Pack')
     await user.type(screen.getByLabelText('Description'), 'Clothing store')
-    await user.type(screen.getByLabelText('Name of component 1'), 'Site')
-    await user.type(screen.getByLabelText('Provider of component 1'), 'Cloudflare Workers')
-    await user.type(screen.getByLabelText('Address of component 1'), 'https://pack.com')
-    await user.click(screen.getByRole('button', { name: '+ Component' }))
-    await user.type(screen.getByLabelText('Name of component 2'), 'Database')
+    await user.click(screen.getByRole('button', { name: '+ Provider' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Neon' }))
+    await user.click(screen.getByRole('button', { name: '+ Provider' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Cloudflare' }))
     await user.click(screen.getByRole('button', { name: 'Create project' }))
 
     expect(onSave).toHaveBeenCalledWith({
       name: 'Pack',
       description: 'Clothing store',
-      components: [
-        { id: null, name: 'Site', providerLabel: 'Cloudflare Workers', url: 'https://pack.com' },
-        { id: null, name: 'Database', providerLabel: null, url: null },
-      ],
+      providers: plain('neon', 'cloudflare'),
       // a new project: every hour, in the browser's time zone
       schedule: { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [], timeZone: BROWSER_ZONE },
     })
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('edit starts filled in and keeps the component ids', async () => {
-    const user = userEvent.setup()
-    const project = pack()
-    const { onSave } = renderModal({ project })
-
-    expect(screen.getByRole('dialog', { name: 'Edit project' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Project name')).toHaveValue('Pack')
-    await user.clear(screen.getByLabelText('Name of component 1'))
-    await user.type(screen.getByLabelText('Name of component 1'), 'Store')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    const request = onSave.mock.calls[0][0]
-    expect(request.components.map((c) => c.id)).toEqual(project.components.map((c) => c.id))
-    expect(request.components[0].name).toBe('Store')
-    expect(request.components[2].url).toBeNull()
-  })
-
-  it('move up swaps the order', async () => {
+  it('edit starts with the connected providers, in order', async () => {
     const user = userEvent.setup()
     const { onSave } = renderModal({ project: pack() })
 
-    await user.click(screen.getByRole('button', { name: 'Move component 2 up' }))
+    expect(within(connected()).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Cloudflare'),
+      expect.stringContaining('Google Cloud'),
+      expect.stringContaining('Neon'),
+    ])
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(onSave.mock.calls[0][0].components.map((c) => c.name)).toEqual(['Pack API', 'Site', 'PostgreSQL'])
+    expect(onSave.mock.calls[0][0].providers).toEqual(plain('cloudflare', 'google-cloud', 'neon'))
   })
 
-  it('remove takes the component out of the request', async () => {
+  it('↑ and ↓ change the order, × removes', async () => {
     const user = userEvent.setup()
     const { onSave } = renderModal({ project: pack() })
 
-    await user.click(screen.getByRole('button', { name: 'Remove component 3' }))
+    await user.click(screen.getByRole('button', { name: 'Move Google Cloud up' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Neon' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(onSave.mock.calls[0][0].components.map((c) => c.name)).toEqual(['Site', 'Pack API'])
+    expect(onSave.mock.calls[0][0].providers).toEqual(plain('google-cloud', 'cloudflare'))
   })
 
-  it('the + Component button turns off at 10 components', async () => {
+  it('+ Provider only offers the ones not connected yet, and turns off when all are', async () => {
+    const user = userEvent.setup()
+    renderModal({ project: project('Pack', [provider('Google Cloud', [], { provider: 'google-cloud' })]) })
+
+    await user.click(screen.getByRole('button', { name: '+ Provider' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Cloudflare', 'Neon'])
+    await user.click(screen.getByRole('menuitem', { name: 'Cloudflare' }))
+    await user.click(screen.getByRole('button', { name: '+ Provider' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Neon' }))
+
+    expect(screen.getByRole('button', { name: '+ Provider' })).toBeDisabled()
+  })
+
+  it('without providers available it says they arrive soon', () => {
+    renderModal({ available: [] })
+
+    expect(screen.getByText('Providers arrive soon — Google Cloud is the first.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Provider' })).not.toBeInTheDocument()
+  })
+
+  it('a connected provider Ward no longer offers still shows, and can be removed', async () => {
+    const user = userEvent.setup()
+    const old = project('Pack', [provider('Ghost', [], { provider: 'ghost' })])
+    const { onSave } = renderModal({ project: old })
+
+    expect(within(connected()).getByText('Ghost')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove Ghost' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSave.mock.calls[0][0].providers).toEqual([])
+  })
+
+  // ------------------------------------------------------------------ a provider that needs a key (Google Cloud)
+
+  async function openGuide(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: '+ Provider' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Google Cloud' }))
+  }
+
+  it('choosing Google Cloud opens the guide instead of adding it', async () => {
     const user = userEvent.setup()
     renderModal()
 
-    for (let i = 0; i < 9; i++) {
-      await user.click(screen.getByRole('button', { name: '+ Component' }))
-    }
+    await openGuide(user)
 
-    expect(screen.getByLabelText('Name of component 10')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '+ Component' })).toBeDisabled()
+    const guide = screen.getByRole('region', { name: 'Connect Google Cloud' })
+    expect(within(guide).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(guide).getByText(/Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser/)).toBeInTheDocument()
+    expect(within(guide).getByText('Not Admin, Developer or Editor')).toBeInTheDocument()
+    expect(within(guide).getByRole('link', { name: 'Open the Cloud Asset API' })).toBeInTheDocument()
+    expect(within(guide).getByRole('link', { name: 'Open the Cloud Resource Manager API' })).toHaveAttribute(
+      'href',
+      'https://console.cloud.google.com/apis/library/cloudresourcemanager.googleapis.com',
+    )
+    expect(within(guide).getByRole('link', { name: 'Open the Cloud Billing API' })).toHaveAttribute(
+      'href',
+      'https://console.cloud.google.com/apis/library/cloudbilling.googleapis.com',
+    )
+    expect(within(guide).getByText(/cloudasset.googleapis.com cloudresourcemanager.googleapis.com cloudbilling.googleapis.com/)).toBeInTheDocument()
+    expect(within(guide).getByText(/cloudscheduler.viewer browser/)).toBeInTheDocument()
+    expect(within(guide).getByText(/gcloud iam service-accounts keys create/)).toBeInTheDocument()
+    expect(within(guide).getByText(/new organizations block key creation by default/)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Connected providers' })).not.toBeInTheDocument()
+  })
+
+  it('a refused key shows why, translated, and cannot be connected', async () => {
+    const user = userEvent.setup()
+    const onCheckKey = vi.fn().mockResolvedValue({
+      account: null,
+      problems: [
+        { code: 'key.missing', args: ['run.services.get', 'Cloud Run Viewer'] },
+        { code: 'key.too-much', args: ['run.services.delete'] },
+      ],
+    })
+    renderModal({ onCheckKey })
+    await openGuide(user)
+
+    await user.type(screen.getByLabelText('Or paste the key'), 'bad key')
+    await user.click(screen.getByRole('button', { name: 'Check key' }))
+
+    expect(onCheckKey).toHaveBeenCalledWith('google-cloud', 'bad key')
+    const problems = await screen.findByRole('alert')
+    expect(problems).toHaveTextContent('the key lacks run.services.get: give the account the role Cloud Run Viewer')
+    expect(problems).toHaveTextContent('the key can do more than read (run.services.delete)')
+    expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument()
+  })
+
+  it('an accepted key shows its account; Connect adds the provider and saving sends the key', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderModal()
+    await user.type(screen.getByLabelText('Project name'), 'Pack')
+    await openGuide(user)
+
+    await user.type(screen.getByLabelText('Or paste the key'), 'good key')
+    await user.click(screen.getByRole('button', { name: 'Check key' }))
+    expect(await screen.findByText(`Key accepted: ${ACCEPTED.account}`)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Connect' }))
+
+    expect(within(screen.getByRole('list', { name: 'Connected providers' })).getByText(ACCEPTED.account!)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Create project' }))
+    expect(onSave.mock.calls[0][0].providers).toEqual([{ provider: 'google-cloud', credentials: 'good key' }])
+  })
+
+  it('the key can also come from the downloaded file', async () => {
+    const user = userEvent.setup()
+    const { onCheckKey } = renderModal()
+    await openGuide(user)
+
+    const file = new File(['{"type":"service_account"}'], 'ward-key.json', { type: 'application/json' })
+    await user.upload(screen.getByLabelText('Key file (JSON)'), file)
+    await user.click(screen.getByRole('button', { name: 'Check key' }))
+
+    expect(onCheckKey).toHaveBeenCalledWith('google-cloud', '{"type":"service_account"}')
+  })
+
+  it('editing keeps the stored key when it is not replaced', async () => {
+    const user = userEvent.setup()
+    const connected = project('Pack', [
+      provider('Google Cloud', [], { provider: 'google-cloud', account: 'pack-prod · old@x' }),
+    ])
+    const { onSave } = renderModal({ project: connected })
+
+    expect(screen.getByText('pack-prod · old@x')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave.mock.calls[0][0].providers).toEqual([{ provider: 'google-cloud', credentials: null }])
+  })
+
+  it('Replace key sends the new key, checked', async () => {
+    const user = userEvent.setup()
+    const connected = project('Pack', [
+      provider('Google Cloud', [], { provider: 'google-cloud', account: 'pack-prod · old@x' }),
+    ])
+    const { onSave } = renderModal({ project: connected })
+
+    await user.click(screen.getByRole('button', { name: 'Replace key for Google Cloud' }))
+    await user.type(screen.getByLabelText('Or paste the key'), 'new key')
+    await user.click(screen.getByRole('button', { name: 'Check key' }))
+    await user.click(await screen.findByRole('button', { name: 'Use this key' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(onSave.mock.calls[0][0].providers).toEqual([{ provider: 'google-cloud', credentials: 'new key' }])
+    expect(screen.queryByText('pack-prod · old@x')).not.toBeInTheDocument()
   })
 
   it('a 400 from the backend shows in the modal, which stays open', async () => {
     const user = userEvent.setup()
-    const onSave = vi.fn().mockRejectedValue(new ApiError(400, 'Component "Site": invalid or blocked address.'))
+    const onSave = vi.fn().mockRejectedValue(new ApiError(400, 'Unknown provider: nope.'))
     const { onClose } = renderModal({ project: pack(), onSave })
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Component "Site": invalid or blocked address.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unknown provider: nope.')
     expect(onClose).not.toHaveBeenCalled()
   })
 
@@ -136,12 +269,12 @@ describe('ProjectModal', () => {
 
   it('in Portuguese', async () => {
     await i18n.changeLanguage('pt-BR')
-    renderModal()
+    renderModal({ project: pack() })
 
-    expect(screen.getByRole('dialog', { name: 'Novo projeto' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Nome da parte 1')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '+ Parte' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Criar projeto' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Editar projeto' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ Provedor' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remover Neon' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Provedores conectados' })).toBeInTheDocument()
   })
 
   it('edit keeps the schedule and refreshes the time zone from the browser', async () => {

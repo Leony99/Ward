@@ -1,86 +1,72 @@
 import { describe, expect, it } from 'vitest'
-import type { Component, ComponentStatus, Project } from '../api/types'
 import i18n from '../i18n'
-import { arrowStyle, checkErrorText, nextCheckText, projectSummary, relativeTime, totals } from './status'
+import { product, project, provider } from '../test/data'
+import { detailText, nextCheckText, projectSummary, relativeTime, totals } from './status'
 
 const t = i18n.t.bind(i18n)
 
-function component(status: ComponentStatus, url: string | null = 'https://x.com'): Component {
-  return {
-    id: crypto.randomUUID(),
-    name: 'Component',
-    providerLabel: null,
-    url,
-    position: 0,
-    status,
-    httpStatus: null,
-    latencyMs: null,
-    error: null,
-    checkedAt: null,
-  }
-}
-
-function project(...components: Component[]): Project {
-  return {
-    id: crypto.randomUUID(),
-    name: 'P',
-    description: null,
-    components,
-    schedule: { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [], timeZone: 'America/Sao_Paulo' },
-    reportMode: 'CHANGES',
-    lastCheckAt: null,
-    nextCheckAt: null,
-  }
-}
-
-describe('arrowStyle', () => {
-  it.each<[ComponentStatus, ComponentStatus, string]>([
-    ['UP', 'DOWN', 'broken'],
-    ['DOWN', 'DOWN', 'broken'],
-    ['UNMONITORED', 'DOWN', 'broken'],
-    ['UP', 'UP', 'flow'],
-    ['DOWN', 'UP', 'neutral'],
-    ['UP', 'UNMONITORED', 'neutral'],
-    ['CHECKING', 'UP', 'neutral'],
-  ])('%s → %s is %s', (above, below, expected) => {
-    expect(arrowStyle(above, below)).toBe(expected)
-  })
-})
-
 describe('projectSummary', () => {
-  it('counts the components down', () => {
-    expect(projectSummary([component('UP'), component('DOWN'), component('DOWN')], t)).toEqual({ text: '2 down', tone: 'bad' })
+  it('counts the products down', () => {
+    const boxes = [provider('A', [product('Run', 'UP'), product('Sql', 'DOWN'), product('Fn', 'DOWN')])]
+
+    expect(projectSummary(boxes, t)).toEqual({ text: '2 down', tone: 'bad' })
   })
 
-  it('all up ignores components without an address', () => {
-    expect(projectSummary([component('UP'), component('UNMONITORED', null)], t)).toEqual({ text: 'all up', tone: 'ok' })
+  it('sleeping and existing count as fine', () => {
+    const boxes = [provider('A', [product('Run', 'UP'), product('Db', 'SLEEPING'), product('Key', 'PRESENT')])]
+
+    expect(projectSummary(boxes, t)).toEqual({ text: 'all up', tone: 'ok' })
   })
 
-  it('without any component with an address', () => {
-    expect(projectSummary([component('UNMONITORED', null)], t)).toEqual({ text: 'unmonitored', tone: 'neutral' })
-    expect(projectSummary([], t)).toEqual({ text: 'unmonitored', tone: 'neutral' })
+  it('a box that could not be read counts as one down', () => {
+    const boxes = [provider('A', [product('Run', 'UP')], { unreachable: true }), provider('B', [product('Fn', 'DOWN')])]
+
+    expect(projectSummary(boxes, t)).toEqual({ text: '2 down', tone: 'bad' })
   })
 
-  it('still checking', () => {
-    expect(projectSummary([component('UP'), component('CHECKING')], t)).toEqual({ text: 'checking', tone: 'neutral' })
+  it('without providers there is nothing to check', () => {
+    expect(projectSummary([], t)).toEqual({ text: 'nothing to check', tone: 'neutral' })
+  })
+
+  it('still checking: a product without status, or a box not read yet', () => {
+    expect(projectSummary([provider('A', [product('Run', 'UP'), product('Fn', 'CHECKING')])], t)).toEqual({
+      text: 'checking',
+      tone: 'neutral',
+    })
+    expect(projectSummary([provider('A', [], { inspectedAt: null })], t).text).toBe('checking')
   })
 
   it('in Portuguese', async () => {
     await i18n.changeLanguage('pt-BR')
 
-    expect(projectSummary([component('DOWN')], t).text).toBe('1 fora')
-    expect(projectSummary([component('UP')], t).text).toBe('tudo no ar')
+    expect(projectSummary([provider('A', [product('Run', 'DOWN')])], t).text).toBe('1 fora')
+    expect(projectSummary([provider('A', [product('Run', 'UP')])], t).text).toBe('tudo no ar')
   })
 })
 
 describe('totals', () => {
-  it('adds up the components of every project', () => {
+  it('adds up the products of every project; sleeping and existing count as up', () => {
     const projects = [
-      project(component('UP'), component('DOWN'), component('UNMONITORED', null)),
-      project(component('UP'), component('CHECKING')),
+      project('A', [provider('X', [product('Run', 'UP'), product('Fn', 'DOWN'), product('Db', 'SLEEPING')])]),
+      project('B', [provider('Y', [product('Key', 'PRESENT'), product('Job', 'CHECKING')])]),
     ]
 
-    expect(totals(projects)).toEqual({ up: 2, down: 1, unmonitored: 1 })
+    expect(totals(projects)).toEqual({ up: 3, down: 1 })
+  })
+})
+
+describe('detailText', () => {
+  it('translates a provider detail with its arguments', async () => {
+    expect(detailText({ code: 'detail.http-status', args: ['503'] }, t)).toBe('HTTP 503')
+    expect(detailText({ code: 'detail.provider-error', args: ['permission denied'] }, t)).toBe(
+      'could not read the provider: permission denied',
+    )
+    await i18n.changeLanguage('pt-BR')
+    expect(detailText({ code: 'detail.timed-out', args: [] }, t)).toBe('tempo esgotado')
+  })
+
+  it('an unknown key shows as it is, with its arguments', () => {
+    expect(detailText({ code: 'detail.nope', args: ['x'] }, t)).toBe('detail.nope x')
   })
 })
 
@@ -107,21 +93,6 @@ describe('relativeTime', () => {
 
     expect(relativeTime('2026-11-19T12:59:48Z', now, t)).toBe('há 12 s')
     expect(relativeTime('2026-11-19T11:00:00Z', now, t)).toBe('há 2 h')
-  })
-})
-
-describe('checkErrorText', () => {
-  it('translates the checker reasons', async () => {
-    expect(checkErrorText('timed out', t)).toBe('timed out')
-    await i18n.changeLanguage('pt-BR')
-    expect(checkErrorText('timed out', t)).toBe('tempo esgotado')
-    expect(checkErrorText('host not found', t)).toBe('host não encontrado')
-  })
-
-  it('an unknown reason shows as it is', async () => {
-    await i18n.changeLanguage('pt-BR')
-
-    expect(checkErrorText('Connection reset by peer.', t)).toBe('Connection reset by peer.')
   })
 })
 

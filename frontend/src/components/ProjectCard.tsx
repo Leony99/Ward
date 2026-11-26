@@ -1,12 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Project } from '../api/types'
-import { Arrow } from './Arrow'
-import { ComponentNode } from './ComponentNode'
-import { arrowStyle, nextCheckText, projectSummary, relativeTime } from './status'
+import { ProviderBox } from './ProviderBox'
+import { nextCheckText, projectSummary, relativeTime } from './status'
 
-// A project's card: name, summary, the "check now" button, the components stacked and linked by arrows, and an
-// actions menu.
+// A project's card: name, summary, the "check now" button, one box per connected provider (stacked, in the chosen
+// order) with its products as rows, and an actions menu.
 interface Props {
   project: Project
   now: Date
@@ -27,11 +26,12 @@ const BADGE = {
 export function ProjectCard({ project, now, checking, checkError, onCheck, onEdit, onNotifications, onDelete }: Props) {
   const { t, i18n } = useTranslation()
   const titleId = useId()
-  const components = [...project.components].sort((a, b) => a.position - b.position)
-  const summary = projectSummary(components, t)
-  const hasDown = components.some((c) => c.status === 'DOWN')
-  const canCheck = components.some((c) => c.url)
-  // "last check 4 min ago · next at 07:00"; a project without addresses has nothing to check
+  const providers = project.providers
+  const products = providers.flatMap((p) => p.products)
+  const summary = projectSummary(providers, t)
+  const hasDown = summary.tone === 'bad'
+  const canCheck = providers.length > 0
+  // "last check 4 min ago · next at 07:00"; a project without providers has nothing to check
   const checks = project.nextCheckAt
     ? [
         project.lastCheckAt ? t('card.lastCheck', { time: relativeTime(project.lastCheckAt, now, t) }) : t('card.waiting'),
@@ -65,17 +65,18 @@ export function ProjectCard({ project, now, checking, checkError, onCheck, onEdi
         </div>
       </header>
 
-      <div className="mt-5 grid">
-        {components.map((component, i) => (
-          <div key={component.id} className="grid">
-            {i > 0 && <Arrow style={arrowStyle(components[i - 1].status, component.status)} />}
-            <ComponentNode component={component} now={now} />
-          </div>
-        ))}
-      </div>
+      {providers.length > 0 && (
+        <div className="mt-5 grid gap-3">
+          {providers.map((provider) => (
+            <ProviderBox key={provider.id} provider={provider} now={now} />
+          ))}
+        </div>
+      )}
 
       <footer className="mt-4.5 flex justify-between gap-2.5 border-t border-line pt-3.5 text-xs text-muted">
-        <span>{t('card.components', { count: components.length })}</span>
+        <span>
+          {t('card.providers', { count: providers.length })} · {t('card.products', { count: products.length })}
+        </span>
         <span className="text-right">{checks}</span>
       </footer>
       {checkError && (

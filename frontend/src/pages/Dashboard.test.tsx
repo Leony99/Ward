@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dashboard as DashboardData, Me } from '../api/types'
 import i18n from '../i18n'
 import { hasPendingChoice, remember } from '../i18n/language'
-import { component, pack, project } from '../test/data'
+import { pack, product, project, provider } from '../test/data'
 import { Dashboard } from './Dashboard'
 
 // The dashboard: fetches the projects and the user from the API and shows one card per project.
@@ -25,12 +25,14 @@ function answerWith(dashboard: DashboardData, me: Me = ME) {
     if (method === 'DELETE') return new Response(null, { status: 204 })
     if (url.endsWith('/test') || url.endsWith('/check')) return new Response(null, { status: 204 })
     const body =
-      url === '/api/me/locale'
+      url === '/api/providers'
+        ? [{ key: 'google-cloud', name: 'Google Cloud' }]
+        : url === '/api/me/locale'
         ? { ...me, locale: JSON.parse(options!.body as string).locale }
         : url.endsWith('/channels')
           ? CHANNELS
           : method !== 'GET'
-            ? { id: 'new', name: 'x', description: null, components: [] }
+            ? { id: 'new', name: 'x', description: null, providers: [] }
             : url === '/api/me'
               ? me
               : dashboard
@@ -71,7 +73,7 @@ describe('Dashboard', () => {
 
   it('shows one card per project and the add card', async () => {
     answerWith({
-      projects: [pack(), project('Portfolio', [component('Site', 'UP')])],
+      projects: [pack(), project('Portfolio', [provider('Cloudflare', [product('Cloudflare Workers', 'UP')])])],
     })
 
     renderDashboard()
@@ -83,15 +85,15 @@ describe('Dashboard', () => {
 
   it('shows the totals, and no global "checked" line (each card has its own)', async () => {
     answerWith({
-      projects: [pack(), project('Portfolio', [component('Site', 'UP')])],
+      projects: [pack(), project('Portfolio', [provider('Cloudflare', [product('Cloudflare Workers', 'UP')])])],
     })
 
     renderDashboard()
 
     const summary = await screen.findByRole('region', { name: 'Dashboard summary' })
-    expect(await within(summary).findByText('2 up')).toBeInTheDocument()
+    // Pack: Workers, Scheduler, Secret Manager (exists) and Neon (sleeping) count as up; Cloud Run is down
+    expect(await within(summary).findByText('5 up')).toBeInTheDocument()
     expect(within(summary).getByText('1 down')).toBeInTheDocument()
-    expect(within(summary).getByText('1 unmonitored')).toBeInTheDocument()
     expect(within(summary).queryByText(/checked|waiting/)).not.toBeInTheDocument()
   })
 
@@ -120,14 +122,18 @@ describe('Dashboard', () => {
 
     await user.click(await screen.findByRole('button', { name: '+ New project' }))
     await user.type(screen.getByLabelText('Project name'), 'Pack')
-    await user.type(screen.getByLabelText('Name of component 1'), 'Site')
+    await user.click(screen.getByRole('button', { name: '+ Provider' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Google Cloud' }))
     const getsBefore = calls(fakeFetch, 'GET').filter(([url]) => url === '/api/projects').length
     await user.click(screen.getByRole('button', { name: 'Create project' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const [url, options] = calls(fakeFetch, 'POST')[0]
     expect(url).toBe('/api/projects')
-    expect(JSON.parse(options!.body as string).name).toBe('Pack')
+    expect(JSON.parse(options!.body as string)).toMatchObject({
+      name: 'Pack',
+      providers: [{ provider: 'google-cloud', credentials: null }],
+    })
     await waitFor(() =>
       expect(calls(fakeFetch, 'GET').filter(([u]) => u === '/api/projects').length).toBeGreaterThan(getsBefore),
     )

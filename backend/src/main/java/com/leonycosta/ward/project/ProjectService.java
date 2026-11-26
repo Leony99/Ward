@@ -1,37 +1,39 @@
 package com.leonycosta.ward.project;
 
-import com.leonycosta.ward.check.BlockedAddressException;
 import com.leonycosta.ward.check.CheckService;
-import com.leonycosta.ward.check.SsrfGuard;
 import com.leonycosta.ward.check.StatusLookup;
 import com.leonycosta.ward.config.ConflictException;
 import com.leonycosta.ward.config.NotFoundException;
 import com.leonycosta.ward.config.RuleViolationException;
-import com.leonycosta.ward.project.dto.ComponentRequest;
-import com.leonycosta.ward.project.dto.ComponentResponse;
+import com.leonycosta.ward.crypto.Encryptor;
 import com.leonycosta.ward.project.dto.DashboardResponse;
+import com.leonycosta.ward.project.dto.DetailResponse;
+import com.leonycosta.ward.project.dto.ProductResponse;
 import com.leonycosta.ward.project.dto.ProjectRequest;
 import com.leonycosta.ward.project.dto.ProjectResponse;
+import com.leonycosta.ward.project.dto.ProviderRequest;
+import com.leonycosta.ward.project.dto.ProviderResponse;
 import com.leonycosta.ward.project.dto.ScheduleRequest;
 import com.leonycosta.ward.project.dto.ScheduleResponse;
-import org.springframework.beans.factory.annotation.Value;
+import com.leonycosta.ward.provider.Provider;
+import com.leonycosta.ward.provider.ProviderRegistry;
+import com.leonycosta.ward.provider.Validation;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
 import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -40,38 +42,38 @@ import java.util.stream.Collectors;
 
 // Project rules:
 //   - each user only sees and changes their own projects (another person's project answers 404);
-//   - up to ward.components.max components per project (projects themselves have no limit);
-//   - every url goes through the SsrfGuard before it is saved;
 //   - the schedule: an interval from Schedule.INTERVALS, or 1 to 6 different daily times in steps of 5 minutes
 //     (the tick comes every 5 minutes), and a known time zone;
-//   - updating replaces the list of components: the ones sent with an id stay (same id), the ones without an id are
-//     new, the ones not sent are deleted.
+//   - providers: each key must belong to a Provider bean and appear once; the list order is the box order;
+//     updating keeps the connections (and products) of the keys that stay and deletes the others, with their
+//     products and history;
+//   - a provider that needs a key gets one when it is connected (validated by the provider, never trusted from the
+//     screen) and keeps it while the request sends none; the key is stored encrypted and never returned.
 // The order of the cards (reorder) does not touch the checks, so it publishes nothing.
-// After every change, publishes ProjectChanged so the check cycle updates itself.
+// After every other change, publishes ProjectChanged so the check cycle updates itself.
 // "Check now" runs the project right away, through CheckService.
 @Service
 public class ProjectService {
 
     private final ProjectRepository projects;
-    private final SsrfGuard ssrfGuard;
     private final ApplicationEventPublisher events;
     private final StatusLookup status;
     private final CheckService checks;
+    private final ProviderRegistry registry;
+    private final Encryptor encryptor;
     private final Clock clock;
-    private final int maxComponents;
 
     private static final Pattern HH_MM = Pattern.compile("\\d{2}:\\d{2}");
 
-    public ProjectService(ProjectRepository projects, SsrfGuard ssrfGuard, ApplicationEventPublisher events,
-                          StatusLookup status, CheckService checks, Clock clock,
-                          @Value("${ward.components.max}") int maxComponents) {
+    public ProjectService(ProjectRepository projects, ApplicationEventPublisher events, StatusLookup status,
+                          CheckService checks, ProviderRegistry registry, Encryptor encryptor, Clock clock) {
         this.projects = projects;
-        this.ssrfGuard = ssrfGuard;
         this.events = events;
         this.status = status;
         this.checks = checks;
+        this.registry = registry;
+        this.encryptor = encryptor;
         this.clock = clock;
-        this.maxComponents = maxComponents;
     }
 
     @Transactional(readOnly = true)
@@ -85,11 +87,12 @@ public class ProjectService {
     @Transactional
     public ProjectResponse create(UUID ownerId, ProjectRequest request) {
         Schedule schedule = validate(request);
+        Map<String, Validation> keys = validateKeys(request, Map.of());
         Project project = new Project(ownerId);
         project.setPosition(projects.lastPosition(ownerId) + 1);
-        apply(project, request, schedule);
+        apply(project, request, schedule, keys);
         projects.save(project);
-        events.publishEvent(new ProjectChanged(project.getId(), Set.of(), Set.of()));
+        events.publishEvent(new ProjectChanged(project.getId(), Set.of()));
         return response(project);
     }
 
@@ -97,31 +100,20 @@ public class ProjectService {
     public ProjectResponse update(UUID ownerId, UUID projectId, ProjectRequest request) {
         Project project = ownedBy(ownerId, projectId);
         Schedule schedule = validate(request);
-        Map<UUID, Component> existing = project.getComponents().stream()
-                .collect(Collectors.toMap(Component::getId, Function.identity()));
-        Map<UUID, String> urlsBefore = project.getComponents().stream()
-                .filter(c -> c.getUrl() != null)
-                .collect(Collectors.toMap(Component::getId, Component::getUrl));
-
-        for (ComponentRequest c : request.components()) {
-            if (c.id() != null && !existing.containsKey(c.id())) {
-                throw new RuleViolationException("error.component.not-in-project", c.name());
-            }
-        }
-        Set<UUID> kept = request.components().stream().map(ComponentRequest::id).filter(Objects::nonNull)
+        Map<String, ProjectProvider> current = project.getProviders().stream()
+                .collect(Collectors.toMap(ProjectProvider::getProvider, Function.identity()));
+        Map<String, Validation> keys = validateKeys(request, current);
+        // the products of the providers that leave, so the check cycle forgets them
+        List<String> requested = keysOf(request);
+        Set<UUID> removed = project.getProviders().stream()
+                .filter(p -> !requested.contains(p.getProvider()))
+                .flatMap(p -> p.getProducts().stream().map(ProviderProduct::getId))
                 .collect(Collectors.toSet());
-        Set<UUID> removed = new HashSet<>(existing.keySet());
-        removed.removeAll(kept);
 
-        apply(project, request, schedule);
+        apply(project, request, schedule, keys);
         project.setUpdatedAt(Instant.now());
         projects.saveAndFlush(project);
-
-        Set<UUID> withNewUrl = project.getComponents().stream()
-                .filter(c -> urlsBefore.containsKey(c.getId()) && !Objects.equals(urlsBefore.get(c.getId()), c.getUrl()))
-                .map(Component::getId)
-                .collect(Collectors.toSet());
-        events.publishEvent(new ProjectChanged(project.getId(), removed, withNewUrl));
+        events.publishEvent(new ProjectChanged(project.getId(), removed));
         return response(project);
     }
 
@@ -132,7 +124,7 @@ public class ProjectService {
         project.setReportMode(mode);
         project.setUpdatedAt(Instant.now());
         projects.saveAndFlush(project);
-        events.publishEvent(new ProjectChanged(project.getId(), Set.of(), Set.of()));
+        events.publishEvent(new ProjectChanged(project.getId(), Set.of()));
         return response(project);
     }
 
@@ -152,12 +144,14 @@ public class ProjectService {
     @Transactional
     public void delete(UUID ownerId, UUID projectId) {
         Project project = ownedBy(ownerId, projectId);
-        Set<UUID> components = project.getComponents().stream().map(Component::getId).collect(Collectors.toSet());
+        Set<UUID> products = project.getProviders().stream()
+                .flatMap(p -> p.getProducts().stream().map(ProviderProduct::getId))
+                .collect(Collectors.toSet());
         projects.delete(project);
-        events.publishEvent(new ProjectChanged(projectId, components, Set.of()));
+        events.publishEvent(new ProjectChanged(projectId, products));
     }
 
-    // Not @Transactional: the checks take up to ~15 s, and a transaction would hold a database connection all that
+    // Not @Transactional: the checks take up to ~45 s, and a transaction would hold a database connection all that
     // time. The new status is in memory; the screen fetches the dashboard again afterwards.
     public void checkNow(UUID ownerId, UUID projectId) {
         ownedBy(ownerId, projectId);
@@ -175,21 +169,54 @@ public class ProjectService {
 
     // Checks the request and returns its schedule, already parsed
     private Schedule validate(ProjectRequest request) {
-        if (request.components().size() > maxComponents) {
-            throw new RuleViolationException("error.components.too-many", String.valueOf(maxComponents));
+        validateProviders(keysOf(request));
+        return schedule(request.schedule());
+    }
+
+    // Every key belongs to a provider Ward has, and none repeats
+    private void validateProviders(List<String> keys) {
+        Set<String> seen = new HashSet<>();
+        for (String key : keys) {
+            Provider provider = registry.find(key)
+                    .orElseThrow(() -> new RuleViolationException("error.provider.unknown", key));
+            if (!seen.add(key)) {
+                throw new RuleViolationException("error.provider.duplicate", provider.name());
+            }
         }
-        for (ComponentRequest c : request.components()) {
-            String url = clean(c.url());
-            if (url == null) {
+    }
+
+    private static List<String> keysOf(ProjectRequest request) {
+        return request.providers().stream().map(ProviderRequest::provider).toList();
+    }
+
+    // The keys sent in the request, checked by their provider. A provider that needs a key must get a valid one,
+    // unless it is already connected with one (then null keeps it). Returns the accepted keys' validations, by
+    // provider key (only for the keys that were sent).
+    private Map<String, Validation> validateKeys(ProjectRequest request, Map<String, ProjectProvider> current) {
+        Map<String, Validation> accepted = new HashMap<>();
+        for (ProviderRequest r : request.providers()) {
+            Provider provider = registry.find(r.provider()).orElseThrow();
+            if (!provider.needsCredentials()) {
                 continue;
             }
-            try {
-                ssrfGuard.check(URI.create(url));
-            } catch (BlockedAddressException | IllegalArgumentException e) {
-                throw new RuleViolationException("error.component.blocked-url", c.name());
+            if (r.credentials() == null || r.credentials().isBlank()) {
+                ProjectProvider existing = current.get(r.provider());
+                if (existing == null || existing.getCredentials() == null) {
+                    throw new RuleViolationException("error.provider.key-needed", provider.name());
+                }
+                continue;
             }
+            Validation validation = provider.validate(r.credentials());
+            if (!validation.valid()) {
+                var problem = validation.problems().getFirst();
+                // the problem is a message key: resolved in the request's language, with its arguments
+                throw new RuleViolationException("error.provider.key-problem", provider.name(),
+                        new DefaultMessageSourceResolvable(new String[]{problem.code()}, problem.args().toArray(),
+                                problem.code()));
+            }
+            accepted.put(r.provider(), validation);
         }
-        return schedule(request.schedule());
+        return accepted;
     }
 
     private static Schedule schedule(ScheduleRequest request) {
@@ -227,48 +254,57 @@ public class ProjectService {
         return new Schedule(ScheduleType.DAILY, null, times.stream().sorted().toList(), zone);
     }
 
-    // Copies the request into the project, in list order. Components that were not sent leave the list and
-    // orphanRemoval deletes them from the database.
-    private static void apply(Project project, ProjectRequest request, Schedule schedule) {
+    // Copies the request into the project. The connections of the keys that stay keep their id (and products); the
+    // others leave the list and orphanRemoval deletes them, with their products and history.
+    private void apply(Project project, ProjectRequest request, Schedule schedule, Map<String, Validation> validated) {
         project.setName(request.name().trim());
         project.setSchedule(schedule);
         project.setDescription(clean(request.description()));
 
-        Map<UUID, Component> existing = project.getComponents().stream()
-                .collect(Collectors.toMap(Component::getId, Function.identity()));
-        List<Component> newList = new ArrayList<>();
-        for (int i = 0; i < request.components().size(); i++) {
-            ComponentRequest c = request.components().get(i);
-            Component component = c.id() != null ? existing.get(c.id()) : new Component(project);
-            component.setName(c.name().trim());
-            component.setProviderLabel(clean(c.providerLabel()));
-            component.setUrl(clean(c.url()));
-            component.setPosition(i);
-            newList.add(component);
+        List<String> keys = keysOf(request);
+        Map<String, ProjectProvider> connected = project.getProviders().stream()
+                .collect(Collectors.toMap(ProjectProvider::getProvider, Function.identity()));
+        project.getProviders().removeIf(p -> !keys.contains(p.getProvider()));
+        for (int i = 0; i < keys.size(); i++) {
+            ProjectProvider connection = connected.get(keys.get(i));
+            if (connection == null) {
+                connection = new ProjectProvider(project, keys.get(i));
+                project.getProviders().add(connection);
+            }
+            connection.setPosition(i);
+            // a new or replaced key: stored encrypted, with whose it is
+            ProviderRequest sent = request.providers().get(i);
+            Validation validation = validated.get(sent.provider());
+            if (validation != null) {
+                connection.setCredentials(encryptor.encrypt(sent.credentials()));
+                connection.setAccount(validation.account());
+            }
         }
-        project.getComponents().removeIf(component -> !newList.contains(component));
-        newList.stream().filter(component -> !project.getComponents().contains(component)).forEach(project.getComponents()::add);
-        project.getComponents().sort(Comparator.comparingInt(Component::getPosition));
+        project.getProviders().sort(Comparator.comparingInt(ProjectProvider::getPosition));
     }
 
     private static String clean(String text) {
         return text == null || text.isBlank() ? null : text.trim();
     }
 
-    // Each component's status comes from the check cycle's memory (StatusLookup), not from the database
+    // The boxes and rows come from the database; each product's status from the check cycle's memory (StatusLookup)
     private ProjectResponse response(Project project) {
-        List<ComponentResponse> components = project.getComponents().stream()
-                .sorted(Comparator.comparingInt(Component::getPosition))
-                .map(c -> {
-                    StatusLookup.Snapshot s = status.of(c.getId(), c.getUrl());
-                    return new ComponentResponse(c.getId(), c.getName(), c.getProviderLabel(), c.getUrl(), c.getPosition(),
-                            s.status(), s.httpStatus(), s.latencyMs(), s.error(), s.checkedAt());
-                })
+        List<ProviderResponse> providers = project.getProviders().stream()
+                .map(p -> new ProviderResponse(p.getId(), p.getProvider(),
+                        registry.find(p.getProvider()).map(Provider::name).orElse(p.getProvider()),
+                        p.getAccount(), status.unreachable(p.getId()) != null, DetailResponse.of(status.unreachable(p.getId())),
+                        status.inspectedAt(p.getId()),
+                        p.getProducts().stream().map(this::product).toList()))
                 .toList();
         Schedule schedule = project.getSchedule();
-        boolean somethingToCheck = project.getComponents().stream().anyMatch(c -> c.getUrl() != null);
-        Instant next = somethingToCheck ? schedule.nextAfter(clock.instant()) : null;
-        return new ProjectResponse(project.getId(), project.getName(), project.getDescription(), components,
+        Instant next = providers.isEmpty() ? null : schedule.nextAfter(clock.instant());
+        return new ProjectResponse(project.getId(), project.getName(), project.getDescription(), providers,
                 ScheduleResponse.of(schedule), project.getReportMode(), status.lastRun(project.getId()), next);
+    }
+
+    private ProductResponse product(ProviderProduct product) {
+        StatusLookup.Snapshot s = status.product(product.getId());
+        return new ProductResponse(product.getId(), product.getProduct(), product.getName(), product.resourceList(),
+                s.status(), DetailResponse.of(s.detail()), s.checkedAt());
     }
 }

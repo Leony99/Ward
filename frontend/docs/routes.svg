@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="608" viewBox="0 0 1560 608">
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="628" viewBox="0 0 1560 628">
 <defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
-<rect width="1560" height="608" fill="#0d1117"/>
+<rect width="1560" height="628" fill="#0d1117"/>
 <text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: frontend routes</text>
 <text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Two screens, defined in src/router.tsx (TanStack Router). In production, Spring returns index.html for both and React</text>
 <text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">decides which one to show. Every API call goes through src/api/client.ts (session cookie + X-XSRF-TOKEN + Accept-Language).</text>
@@ -20,13 +20,13 @@
 <text x="1000" y="220" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The buttons are links to /oauth2/authorization/github and /google:</text>
 <text x="1000" y="240" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Spring signs in and sends the browser back to /; if it fails,</text>
 <text x="1000" y="260" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">it comes back to /sign-in?error=… (LoginFailureHandler).</text>
-<rect x="40" y="334" width="1480" height="240" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.5"/>
-<rect x="40" y="334" width="4" height="240" rx="2" fill="#9cffc8"/>
+<rect x="40" y="334" width="1480" height="260" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.5"/>
+<rect x="40" y="334" width="4" height="260" rx="2" fill="#9cffc8"/>
 <text x="62" y="366" font-size="22" font-weight="700" fill="#9cffc8" text-anchor="start">/</text>
 <text x="62" y="388" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">src/pages/Dashboard.tsx</text>
 <text x="380" y="360" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT SHOWS</text>
 <text x="380" y="384" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• Top bar (PT | EN, user and Sign out), "Your projects" and the totals</text>
-<text x="380" y="404" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• One ProjectCard per project: boxes, arrows, next check, ⋯ menu</text>
+<text x="380" y="404" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• One ProjectCard per project: provider boxes, product rows, next check, ⋯ menu</text>
 <text x="380" y="424" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• "Add project" card and the status legend</text>
 <text x="380" y="444" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• Modals: project (with the schedule), notifications, delete</text>
 <text x="1000" y="360" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="start" letter-spacing="2">WHERE THE DATA COMES FROM</text>
@@ -34,9 +34,10 @@
 <text x="1000" y="404" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">PUT /api/me/locale  (language: chosen or detected)</text>
 <text x="1000" y="424" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/projects  (dashboard, every 30 s)</text>
 <text x="1000" y="444" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">POST, PUT, DELETE /api/projects[/{id}]  (project modals)</text>
-<text x="1000" y="464" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">PUT /api/projects/order  (dragging the cards)</text>
-<text x="1000" y="484" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">POST /api/projects/{id}/check  (the card's ↻ button)</text>
-<text x="1000" y="504" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">PUT /api/projects/{id}/report-mode  (notifications modal)</text>
-<text x="1000" y="524" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET, PUT /api/projects/{id}/channels  and  POST …/{type}/test</text>
-<text x="1000" y="544" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">No session (401): back to /sign-in.</text>
+<text x="1000" y="464" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/providers  (the "+ Provider" list, once)</text>
+<text x="1000" y="484" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">PUT /api/projects/order  (dragging the cards)</text>
+<text x="1000" y="504" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">POST /api/projects/{id}/check  (the card's ↻ button)</text>
+<text x="1000" y="524" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">PUT /api/projects/{id}/report-mode  (notifications modal)</text>
+<text x="1000" y="544" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET, PUT /api/projects/{id}/channels  and  POST …/{type}/test</text>
+<text x="1000" y="564" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">No session (401): back to /sign-in.</text>
 </svg>

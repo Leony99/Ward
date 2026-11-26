@@ -1,29 +1,42 @@
-import type { Component, ComponentStatus, Project, Schedule } from '../api/types'
+import type { Product, ProductStatus, Project, Provider, Schedule } from '../api/types'
 
 // Sample data for the screen tests.
 
 // Every 60 min, São Paulo time (the default of a new project)
 export const HOURLY: Schedule = { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [], timeZone: 'America/Sao_Paulo' }
 
-export function component(name: string, status: ComponentStatus, extra: Partial<Component> = {}): Component {
+// A row of a box: a product with its status (checked a few seconds before the tests' "now")
+export function product(name: string, status: ProductStatus, extra: Partial<Product> = {}): Product {
   return {
     id: crypto.randomUUID(),
+    product: name.toLowerCase().replace(/\s/g, '-'),
     name,
-    providerLabel: null,
-    url: status === 'UNMONITORED' ? null : 'https://' + name.toLowerCase().replace(/\s/g, '') + '.com',
-    position: 0,
+    resources: [],
     status,
-    httpStatus: status === 'UP' ? 200 : null,
-    latencyMs: status === 'UP' ? 84 : null,
+    detail: status === 'DOWN' ? { code: 'detail.http-status', args: ['503'] } : null,
+    checkedAt: status === 'CHECKING' ? null : '2026-11-19T12:59:48Z',
+    ...extra,
+  }
+}
+
+// A box: a provider connected to the project, already read once
+export function provider(name: string, products: Product[], extra: Partial<Provider> = {}): Provider {
+  return {
+    id: crypto.randomUUID(),
+    provider: name.toLowerCase().replace(/\s/g, '-'),
+    name,
+    account: null,
+    unreachable: false,
     error: null,
-    checkedAt: status === 'UNMONITORED' || status === 'CHECKING' ? null : '2026-11-19T12:59:48Z',
+    inspectedAt: '2026-11-19T12:59:48Z',
+    products,
     ...extra,
   }
 }
 
 export function project(
   name: string,
-  components: Component[],
+  providers: Provider[],
   description: string | null = null,
   extra: Partial<Project> = {},
 ): Project {
@@ -31,7 +44,7 @@ export function project(
     id: crypto.randomUUID(),
     name,
     description,
-    components: components.map((c, i) => ({ ...c, position: i })),
+    providers,
     schedule: HOURLY,
     reportMode: 'CHANGES',
     lastCheckAt: null,
@@ -40,14 +53,19 @@ export function project(
   }
 }
 
-// Pack with the API down, as in the sketch
+// Pack as in the approved sketch: Cloudflare (Workers up), Google Cloud (Cloud Run down, 2 Scheduler jobs, Secret
+// Manager that only exists) and Neon (sleeping)
 export function pack(): Project {
   return project(
     'Pack',
     [
-      component('Site', 'UP', { providerLabel: 'Cloudflare Workers' }),
-      component('Pack API', 'DOWN', { providerLabel: 'Google Cloud Run', httpStatus: 503, latencyMs: 120 }),
-      component('PostgreSQL', 'UNMONITORED', { providerLabel: 'Neon' }),
+      provider('Cloudflare', [product('Cloudflare Workers', 'UP', { resources: ['pack-loja'] })]),
+      provider('Google Cloud', [
+        product('Google Cloud Run', 'DOWN', { resources: ['pack-api'] }),
+        product('Cloud Scheduler', 'UP', { resources: ['keep-alive', 'cleanup'] }),
+        product('Secret Manager', 'PRESENT'),
+      ]),
+      provider('Neon', [product('Neon Postgres', 'SLEEPING')]),
     ],
     'Clothing store',
   )

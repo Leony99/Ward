@@ -17,4 +17,21 @@ public class TestcontainersConfig {
         // same version as the production database (Neon) and docker-compose.yml
         return new PostgreSQLContainer("postgres:18");
     }
+
+    // two providers that exist only in the tests (see FakeProvider)
+    @Bean
+    FakeProvider fakeProvider() {
+        return new FakeProvider("fake", "Fake Cloud");
+    }
+
+    @Bean
+    FakeProvider otherFakeProvider() {
+        return new FakeProvider("fake-two", "Other Cloud");
+    }
+
+    // a test provider that needs a key (see FakeKeyProvider)
+    @Bean
+    FakeKeyProvider fakeKeyProvider() {
+        return new FakeKeyProvider();
+    }
 }

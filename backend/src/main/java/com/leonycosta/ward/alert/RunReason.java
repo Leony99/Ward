@@ -6,7 +6,7 @@ public enum RunReason {
     SCHEDULED,
     // it was just created or edited
     SAVED,
-    // Ward just started and some of its components have no status yet
+    // Ward just started and the project has not run since
     WARMUP,
     // its owner clicked "check now" on the card
     MANUAL

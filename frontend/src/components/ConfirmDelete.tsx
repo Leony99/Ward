@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Project } from '../api/types'
 import { fieldStyle, labelStyle, Modal } from './Modal'
 
-// Deleting removes the project, its components, history and channels, for good.
+// Deleting removes the project, its providers, products, history and channels, for good.
 // That is why it asks for the project name to be typed before enabling the button.
 interface Props {
   project: Project

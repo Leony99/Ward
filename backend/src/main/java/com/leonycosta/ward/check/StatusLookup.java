@@ -1,16 +1,17 @@
 package com.leonycosta.ward.check;
 
+import com.leonycosta.ward.provider.Detail;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.UUID;
 
-// The status the dashboard shows for a component, read from memory (CurrentState), without touching the database.
+// What the dashboard shows for products and boxes, read from memory (CurrentState), without touching the database.
 @Component
 public class StatusLookup {
 
-    public record Snapshot(ComponentStatus status, Integer httpStatus, Long latencyMs, String error,
-                           Instant checkedAt) {
+    // status: UP, DOWN, SLEEPING, PRESENT, or CHECKING before the product's first status since Ward started
+    public record Snapshot(String status, Detail detail, Instant checkedAt) {
     }
 
     private final CurrentState state;
@@ -19,13 +20,21 @@ public class StatusLookup {
         this.state = state;
     }
 
-    public Snapshot of(UUID componentId, String url) {
-        if (url == null) {
-            return new Snapshot(ComponentStatus.UNMONITORED, null, null, null, null);
-        }
-        return state.of(componentId)
-                .map(s -> new Snapshot(s.status(), s.httpStatus(), s.latencyMs(), s.error(), s.checkedAt()))
-                .orElseGet(() -> new Snapshot(ComponentStatus.CHECKING, null, null, null, null));
+    public Snapshot product(UUID productId) {
+        return state.of(productId)
+                .filter(s -> s.status() != null)
+                .map(s -> new Snapshot(s.status().name(), s.detail(), s.checkedAt()))
+                .orElseGet(() -> new Snapshot("CHECKING", null, null));
+    }
+
+    // When the provider was last read since Ward started (null before it)
+    public Instant inspectedAt(UUID connectionId) {
+        return state.inspectedAt(connectionId).orElse(null);
+    }
+
+    // Why the provider could not be read on its last run (null = it was read)
+    public Detail unreachable(UUID connectionId) {
+        return state.unreachable(connectionId).orElse(null);
     }
 
     // When the project last ran since Ward started (null before its first run)
