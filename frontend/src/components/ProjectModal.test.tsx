@@ -130,7 +130,7 @@ describe('ProjectModal', () => {
     await openGuide(user)
 
     const guide = screen.getByRole('region', { name: 'Connect Google Cloud' })
-    expect(within(guide).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(within(guide).getByRole('list', { name: 'In the Google Cloud console' })).getAllByRole('listitem')).toHaveLength(5)
     expect(within(guide).getByText(/Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser/)).toBeInTheDocument()
     expect(within(guide).getByText('Not Admin, Developer or Editor')).toBeInTheDocument()
     expect(within(guide).getByRole('link', { name: 'Open the Cloud Asset API' })).toBeInTheDocument()

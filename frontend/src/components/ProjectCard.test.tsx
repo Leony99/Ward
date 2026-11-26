@@ -105,6 +105,14 @@ describe('ProjectCard', () => {
     expect(screen.getByText('sleeping')).toBeInTheDocument()
   })
 
+  it('a row up shows the status, with the detail only on hover', () => {
+    renderCard(project('X', [provider('Google Cloud', [product('Google Cloud Run', 'UP', { detail: { code: 'detail.http-status', args: ['200'] } })])]))
+
+    const status = within(screen.getByRole('list', { name: 'Products of Google Cloud' })).getByText('up')
+    expect(status).toHaveAttribute('title', 'HTTP 200')
+    expect(screen.queryByText('HTTP 200')).not.toBeInTheDocument()
+  })
+
   it('products without a status are folded into one line at the end of the box, which opens them', async () => {
     const user = userEvent.setup()
     renderCard(
@@ -142,6 +150,22 @@ describe('ProjectCard', () => {
     expect(within(box).getByRole('button', { name: '+ 1 more: Secret Manager' })).toBeInTheDocument()
     expect(within(box).queryByRole('list', { name: 'Products of Google Cloud' })).not.toBeInTheDocument()
     expect(within(box).queryByText('no products found')).not.toBeInTheDocument()
+  })
+
+  it('a box with every product fine shows as up, in green; one with a product down does not', () => {
+    renderCard(
+      project('X', [
+        provider('Google Cloud', [product('Google Cloud Run', 'UP'), product('Secret Manager', 'PRESENT')]),
+        provider('Neon', [product('Neon', 'DOWN')]),
+      ]),
+    )
+
+    const google = screen.getByRole('region', { name: 'Google Cloud' })
+    expect(google).toHaveAttribute('data-up', 'true')
+    expect(within(google).getByRole('heading', { name: 'Google Cloud' }).parentElement).toHaveTextContent('up')
+    const neon = screen.getByRole('region', { name: 'Neon' })
+    expect(neon).toHaveAttribute('data-up', 'false')
+    expect(within(neon).getByRole('heading', { name: 'Neon' }).parentElement).not.toHaveTextContent('up')
   })
 
   it('a box not read yet says checking; one read without products says so', () => {

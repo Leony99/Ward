@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1022" viewBox="0 0 1300 1022">
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1074" viewBox="0 0 1300 1074">
 <defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
-<rect width="1300" height="1022" fill="#0d1117"/>
+<rect width="1300" height="1074" fill="#0d1117"/>
 <text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: frontend folder structure</text>
 <text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">In production, the build (dist/) goes inside Spring's jar; in development, Vite serves it on port 5173.</text>
 <text x="40" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FOLDER / FILE</text>
@@ -31,7 +31,7 @@
 <text x="560" y="290" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">runs Vitest with the right drive letter (Windows)</text>
 <path d="M54 294 V311 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="70" y="316" font-size="13" font-weight="700" fill="#8f76ff" text-anchor="start">▸ docs/</text>
-<text x="560" y="316" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">.svg diagrams and the Python generators that create them</text>
+<text x="560" y="316" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">.svg diagrams, their Python generators, and brand/ (the symbol and the options kept)</text>
 <rect x="30" y="325" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M54 320 V337 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="70" y="342" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ src/</text>
@@ -42,7 +42,7 @@
 <rect x="30" y="377" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 372 V389 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="394" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">router.tsx</text>
-<text x="560" y="394" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the routes: /sign-in and /</text>
+<text x="560" y="394" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the routes: /sign-in; in the shell, /, /how-it-works, /how-to-get-a-key</text>
 <path d="M80 398 V415 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="420" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">styles.css</text>
 <text x="560" y="420" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Tailwind, Ward's colors (@theme), glass, buttons and background</text>
@@ -80,7 +80,7 @@
 <text x="560" y="654" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">after sign-in, puts the screen and the account on the same language</text>
 <path d="M80 658 V675 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="680" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ pages/</text>
-<text x="560" y="680" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">SignIn and Dashboard</text>
+<text x="560" y="680" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">SignIn, Dashboard (projects), HowItWorks and GetAKey</text>
 <rect x="30" y="689" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 684 V701 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="706" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ components/</text>
@@ -93,31 +93,38 @@
 <text x="122" y="758" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">SortableProjects, reorder</text>
 <text x="560" y="758" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">dragging the cards to change their order (@dnd-kit)</text>
 <path d="M106 762 V779 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="122" y="784" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">StatusMark, Totals, TopBar</text>
-<text x="560" y="784" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the status diamond, the totals and the top bar</text>
+<text x="122" y="784" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">StatusMark, Totals, Profile</text>
+<text x="560" y="784" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the status diamond, the totals, the photo and profile menu</text>
 <rect x="30" y="793" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M106 788 V805 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="122" y="810" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">LanguageSwitch</text>
-<text x="560" y="810" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the PT | EN switch (sign-in and top bar)</text>
+<text x="122" y="810" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Shell, SideMenu</text>
+<text x="560" y="810" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the side panel (logo, menu, PT | EN, photo; collapsible) and the page</text>
 <path d="M106 814 V831 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="122" y="836" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Modal, ProjectModal, …</text>
-<text x="560" y="836" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">modals: create/edit, notifications, confirm delete</text>
+<text x="122" y="836" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">KeyInstructions, keys.ts</text>
+<text x="560" y="836" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">how to create each provider's key (console and CLI)</text>
 <rect x="30" y="845" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M106 840 V857 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="122" y="862" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">ScheduleField</text>
-<text x="560" y="862" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the project modal's "Check": every N minutes or fixed times</text>
+<text x="122" y="862" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">LanguageSwitch</text>
+<text x="560" y="862" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the PT | EN switch (sign-in and side panel)</text>
 <path d="M106 866 V883 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="122" y="888" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">status.ts, useNow.ts</text>
-<text x="560" y="888" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">pure rules (summary, details, '12 s ago', next check) and the clock</text>
+<text x="122" y="888" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Modal, ProjectModal, …</text>
+<text x="560" y="888" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">modals: create/edit, notifications, confirm delete</text>
 <rect x="30" y="897" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M106 892 V909 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="122" y="914" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Brand, Background</text>
-<text x="560" y="914" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the logo and the background grid</text>
-<path d="M80 918 V935 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="96" y="940" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ test/</text>
-<text x="560" y="940" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">setup.ts (jest-dom, English per test) and data.ts (sample projects)</text>
+<text x="122" y="914" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">ScheduleField</text>
+<text x="560" y="914" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the project modal's "Check": every N minutes or fixed times</text>
+<path d="M106 918 V935 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="940" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">status.ts, useNow.ts</text>
+<text x="560" y="940" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">pure rules (summary, details, '12 s ago', next check) and the clock</text>
 <rect x="30" y="949" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
-<path d="M80 944 V961 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="96" y="966" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">*.test.ts(x)</text>
-<text x="560" y="966" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">tests live next to the file they test</text>
+<path d="M106 944 V961 H118" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="122" y="966" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">Brand, Background</text>
+<text x="560" y="966" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the logo and the background grid</text>
+<path d="M80 970 V987 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="992" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ test/</text>
+<text x="560" y="992" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">setup.ts, data.ts (sample projects), app.tsx (the real routes)</text>
+<rect x="30" y="1001" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M80 996 V1013 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="1018" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">*.test.ts(x)</text>
+<text x="560" y="1018" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">tests live next to the file they test</text>
 </svg>

@@ -22,6 +22,17 @@ export function projectSummary(providers: Provider[], t: TFunction): Summary {
   return { text: t('summary.allUp'), tone: 'ok' }
 }
 
+// A provider box shows as up (green) when it was read, has products and every one of them is fine: up, sleeping or
+// existing. Down, still checking, no access or nothing found keep the box neutral (the rows say what is wrong).
+export function providerUp(provider: Provider): boolean {
+  return (
+    !provider.unreachable &&
+    provider.inspectedAt !== null &&
+    provider.products.length > 0 &&
+    provider.products.every((p) => p.status === 'UP' || p.status === 'SLEEPING' || p.status === 'PRESENT')
+  )
+}
+
 export interface Totals {
   up: number
   down: number

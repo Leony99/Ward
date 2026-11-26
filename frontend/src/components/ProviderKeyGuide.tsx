@@ -1,27 +1,14 @@
 import { type ChangeEvent, useId, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import type { KeyCheck } from '../api/types'
+import { KeyCli, KeyNotes, KeySteps } from './KeyInstructions'
 import { detailText } from './status'
 
 // The guide shown when a provider needs a key (today, Google Cloud): how to create a read-only key in the person's own
 // project, then the key itself (the downloaded file, or pasted) and "Check key". Ward's answer is the account the key
 // belongs to, or why it was refused (translated). Only a checked key can be used. The key goes back to the modal only
-// through onUse, and the backend checks it again when the project is saved.
-
-// The same setup as commands (PROJECT is the person's project id)
-const GCLOUD = `gcloud services enable cloudasset.googleapis.com cloudresourcemanager.googleapis.com cloudbilling.googleapis.com \\
-  --project=PROJECT
-gcloud iam service-accounts create ward-reader --project=PROJECT
-for role in cloudasset.viewer run.viewer cloudscheduler.viewer browser; do
-  gcloud projects add-iam-policy-binding PROJECT \\
-    --member=serviceAccount:ward-reader@PROJECT.iam.gserviceaccount.com --role=roles/$role
-done
-gcloud iam service-accounts keys create ward-key.json \\
-  --iam-account=ward-reader@PROJECT.iam.gserviceaccount.com`
-
-const ASSET_API = 'https://console.cloud.google.com/apis/library/cloudasset.googleapis.com'
-const RESOURCE_MANAGER_API = 'https://console.cloud.google.com/apis/library/cloudresourcemanager.googleapis.com'
-const BILLING_API = 'https://console.cloud.google.com/apis/library/cloudbilling.googleapis.com'
+// through onUse, and the backend checks it again when the project is saved. The steps themselves are KeyInstructions',
+// shared with the "How it works" page.
 
 interface Props {
   name: string
@@ -64,8 +51,6 @@ export function ProviderKeyGuide({ name, provider, replacing, onCheck, onUse, on
   }
 
   const accepted = result !== null && result.problems.length === 0 && result.account !== null
-  const code = 'rounded bg-night/70 px-1 font-mono text-[12px] text-soft'
-  const link = 'text-cyan underline underline-offset-2'
 
   return (
     <section aria-labelledby={titleId} className="grid gap-3 rounded-lg border border-cyan/35 bg-cyan/[0.03] p-4">
@@ -74,36 +59,15 @@ export function ProviderKeyGuide({ name, provider, replacing, onCheck, onUse, on
       </h3>
       <p className="text-sm text-soft">{t('guide.intro')}</p>
 
-      <ol className="grid list-decimal gap-1.5 pl-5 text-sm text-soft marker:text-cyan">
-        <li>
-          {t('guide.step1')}{' '}
-          <a href={ASSET_API} target="_blank" rel="noreferrer" className={link}>
-            {t('guide.step1Asset')}
-          </a>
-          {' · '}
-          <a href={RESOURCE_MANAGER_API} target="_blank" rel="noreferrer" className={link}>
-            {t('guide.step1ResourceManager')}
-          </a>
-          {' · '}
-          <a href={BILLING_API} target="_blank" rel="noreferrer" className={link}>
-            {t('guide.step1Billing')}
-          </a>
-        </li>
-        <li>
-          <Trans i18nKey="guide.step2" components={{ code: <code className={code} /> }} />
-        </li>
-        <li>
-          <Trans i18nKey="guide.step3" components={{ b: <strong className="font-semibold text-ink" /> }} />
-        </li>
-        <li>{t('guide.step4')}</li>
-        <li>{t('guide.step5')}</li>
-      </ol>
+      <KeySteps provider={provider} name={name} />
 
       <details className="text-xs text-muted">
         <summary className="text-soft">{t('guide.commands')}</summary>
-        <pre className="mt-2 overflow-x-auto rounded bg-night/80 p-3 font-mono text-[11.5px] leading-relaxed text-soft">{GCLOUD}</pre>
+        <div className="mt-2">
+          <KeyCli provider={provider} />
+        </div>
       </details>
-      <p className="text-xs text-muted">{t('guide.organization')}</p>
+      <KeyNotes provider={provider} />
 
       <label className="grid gap-1.5 text-[11px] tracking-[0.14em] text-muted uppercase">
         {t('guide.file')}

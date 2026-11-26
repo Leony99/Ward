@@ -25,7 +25,7 @@ export function ProductRow({ product, now, dimmed }: { product: Product; now: Da
   const row = `flex w-full items-center gap-2.5 border px-3 py-2 transition-colors duration-500 ${BORDER[product.status]}`
 
   return (
-    <li data-status={product.status} className={dimmed ? 'opacity-50' : undefined}>
+    <li data-status={product.status} className={dimmed ? 'min-w-0 opacity-50' : 'min-w-0'}>
       {hasResources ? (
         <button
           type="button"
@@ -42,7 +42,7 @@ export function ProductRow({ product, now, dimmed }: { product: Product; now: Da
       {hasResources && open && (
         <ul id={listId} aria-label={t('box.resources', { name: product.name })} className="border-x border-b border-line px-3 py-1.5 font-mono text-xs text-soft">
           {product.resources.map((r) => (
-            <li key={r} className="truncate py-0.5">
+            <li key={r} className="py-0.5 break-all">
               {r}
             </li>
           ))}
@@ -73,7 +73,12 @@ function RowDetail({ product, now }: { product: Product; now: Date }) {
         </span>
       )
     case 'UP':
-      return <span className={`${base} text-muted`}>{detail ?? t('product.ok', { time: relativeTime(product.checkedAt, now, t) })}</span>
+      // the status, like the other rows; what is behind it (revision, last ok) on hover
+      return (
+        <span className={`${base} text-up`} title={detail ?? t('product.ok', { time: relativeTime(product.checkedAt, now, t) })}>
+          {t('product.up')}
+        </span>
+      )
     case 'SLEEPING':
       return <span className={`${base} text-muted`}>{t('product.sleeping')}</span>
     case 'PRESENT':

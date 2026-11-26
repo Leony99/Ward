@@ -28,7 +28,9 @@
       "login-failed": "Could not sign in. Try again."
     }
   },
-  "topBar": {
+  "profile": {
+    "of": "Profile of {{name}}",
+    "label": "Profile",
     "signOut": "Sign out"
   },
   "dashboard": {
@@ -163,11 +165,13 @@
     "checking": "checking…",
     "empty": "no products found",
     "noAccess": "no access",
+    "up": "up",
     "resources": "Resources of {{name}}",
     "others": "+ {{count}} more: {{names}}",
     "othersList": "Other products of {{name}}"
   },
   "product": {
+    "up": "up",
     "sleeping": "sleeping",
     "present": "exists",
     "checking": "checking…",
@@ -216,5 +220,75 @@
     "resource-manager-off": "turn on the Cloud Resource Manager API in the project {{0}}",
     "billing-api-off": "turn on the Cloud Billing API in the project {{0}}",
     "key-id": "this is the key's id, not the key: send the JSON file downloaded when the key was created"
+  },
+  "menu": {
+    "label": "Menu",
+    "panel": "Side panel",
+    "groups": {
+      "monitoring": "Monitoring",
+      "how": "How"
+    },
+    "projects": "Projects",
+    "howWorks": "How Ward works",
+    "getKey": "How to get a key",
+    "open": "Open the menu",
+    "close": "Close the menu",
+    "collapse": "Collapse the menu",
+    "expand": "Expand the menu"
+  },
+  "how": {
+    "eyebrow": "Guide",
+    "title": "How Ward works",
+    "intro": "Ward watches the products your projects use at each provider and tells you, for each one, whether it is working right now. Below: how that is checked.",
+    "keysLink": "To give Ward the read-only key it needs, see",
+    "check": {
+      "title": "How a provider is checked",
+      "intro": "For each product a project uses at a provider, one question: is it working right now for this project? It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status.",
+      "steps": "The steps of a check",
+      "inventory": {
+        "source": "When the key is connected · read-only key",
+        "title": "Inventory",
+        "what": "Ward lists which products the project uses and in which regions they are. Only those are checked."
+      },
+      "layer1": {
+        "source": "Each check · public status page",
+        "title": "Layer 1 · the provider",
+        "what": "Ward reads the provider's public status page and looks for an open incident on this product, in the region of its resources.",
+        "red": "Red: an incident (disruption or outage) on the product in its region, or global. Layer 2 is not read."
+      },
+      "layer2": {
+        "source": "Each check · read-only key",
+        "title": "Layer 2 · the project",
+        "what": "With the key, Ward reads the project's own state: billing first, then each resource where the provider gives one (a service ready, a job's last run).",
+        "red": "Red: billing is off (every product), or a resource is not ready (with the provider's reason)."
+      },
+      "up": {
+        "source": "Result",
+        "title": "Up",
+        "what": "Both layers passed. A product without a state of its own (Storage, Secret Manager…) is up when it is in the inventory, without an incident, with billing on."
+      },
+      "order": "The order matters: layer 1 comes first, and the row says which layer failed, because a provider incident and a problem in the project call for different actions.",
+      "statusPageDown": "If a status page does not answer, layer 1 is skipped in that check: a status page down never turns your projects red.",
+      "notChecked": "Not checked: your app's own code (a wrong key or connection inside it). An error there keeps a new version from getting ready, which layer 2 shows."
+    },
+    "keys": {
+      "title": "How to get a key",
+      "intro": "Ward reads each provider with a key that can only read, created in your own account: nothing links your account to Ward's. Choose the provider:",
+      "soon": "soon",
+      "send": "Then send the key in the project's window: Projects → + New project (or Edit) → + Provider → {{name}}. Ward checks it before accepting."
+    }
+  },
+  "keys": {
+    "console": "In the {{name}} console",
+    "cli": "With {{tool}}",
+    "google": {
+      "cli": {
+        "where": "Run these in the Cloud Shell (the >_ button at the top of the console), where gcloud is ready, or on a computer with gcloud. Replace PROJECT with your project id (gcloud projects list shows it). The commands cannot pick a wrong role.",
+        "apis": "Turns on the three APIs Ward uses: Cloud Asset (what exists), Cloud Resource Manager (what the key can do) and Cloud Billing (whether billing is on).",
+        "account": "Creates the service account ward-reader, which exists only for Ward to read with.",
+        "roles": "Gives the account only the four read roles.",
+        "key": "Creates the key file ward-key.json in the current folder. Send it to Ward, then delete it from your computer."
+      }
+    }
   }
 }

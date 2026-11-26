@@ -18,10 +18,8 @@ import { ProjectModal } from '../components/ProjectModal'
 import { ProjectNotifications } from '../components/ProjectNotifications'
 import { SortableProjects } from '../components/SortableProjects'
 import { StatusMark } from '../components/StatusMark'
-import { TopBar } from '../components/TopBar'
 import { Totals } from '../components/Totals'
 import { useNow } from '../components/useNow'
-import { useAccountLanguage } from '../i18n/useAccountLanguage'
 
 // Which modal is open
 type Open =
@@ -31,7 +29,7 @@ type Open =
   | { kind: 'delete'; project: Project }
   | null
 
-// The dashboard: one card per project, with its providers, their products and the status of each. Refreshes by itself every 30 s.
+// The dashboard (inside the shell): one card per project, with its providers, their products and the status of each. Refreshes by itself every 30 s.
 export function Dashboard() {
   const { t } = useTranslation()
   const dashboard = useDashboard()
@@ -53,12 +51,9 @@ export function Dashboard() {
   const checkKey = useCheckKey()
   const projects = dashboard.data?.projects ?? []
   const close = () => setOpen(null)
-  useAccountLanguage()
 
   return (
-    <div className="relative z-10">
-      <TopBar />
-
+    <>
       <main className="mx-auto max-w-[1360px] px-[clamp(16px,4vw,56px)] pt-10 pb-24">
         <section aria-label={t('dashboard.summary')} className="mb-7.5 flex flex-wrap items-end justify-between gap-5">
           <div>
@@ -149,7 +144,7 @@ export function Dashboard() {
           />
         )}
       </AnimatePresence>
-    </div>
+    </>
   )
 }
 

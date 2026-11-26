@@ -66,7 +66,7 @@ export function ProjectCard({ project, now, checking, checkError, onCheck, onEdi
       </header>
 
       {providers.length > 0 && (
-        <div className="mt-5 grid gap-3">
+        <div className="mt-5 grid grid-cols-1 gap-3">
           {providers.map((provider) => (
             <ProviderBox key={provider.id} provider={provider} now={now} />
           ))}

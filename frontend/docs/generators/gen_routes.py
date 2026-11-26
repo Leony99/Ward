@@ -19,7 +19,8 @@ ROUTES = [
                "Spring signs in and sends the browser back to /; if it fails,",
                "it comes back to /sign-in?error=… (LoginFailureHandler)."]),
     dict(url="/", file="src/pages/Dashboard.tsx", color=MINT,
-         shows=["Top bar (PT | EN, user and Sign out), \"Your projects\" and the totals",
+         shows=["In the shell (Shell): side panel (logo, menu, PT | EN, photo → name, Sign out)",
+                "\"Your projects\" and the totals",
                 "One ProjectCard per project: provider boxes, product rows, next check, ⋯ menu",
                 "\"Add project\" card and the status legend",
                 "Modals: project (with the schedule), notifications, delete"],
@@ -33,12 +34,29 @@ ROUTES = [
                "PUT /api/projects/{id}/report-mode  (notifications modal)",
                "GET, PUT /api/projects/{id}/channels  and  POST …/{type}/test",
                "No session (401): back to /sign-in."]),
+    dict(url="/how-it-works", file="src/pages/HowItWorks.tsx", color=VIOLET,
+         shows=["In the shell: side panel (How Ward works marked)",
+                "How a provider is checked: inventory → layer 1 → layer 2 → up",
+                "Why the order matters, a status page down, what is not checked",
+                "A link to /how-to-get-a-key"],
+         data=["GET /api/me  (the shell: user and language)",
+               "The rest is fixed text (src/i18n).",
+               "No session (401): back to /sign-in."]),
+    dict(url="/how-to-get-a-key", file="src/pages/GetAKey.tsx", color=YELLOW,
+         shows=["In the shell: side panel (How to get a key marked)",
+                "One button per provider with a key (Cloudflare, Neon: soon)",
+                "The chosen one: console steps and CLI commands, each explained",
+                "(KeyInstructions, the same as the project modal's guide)"],
+         data=["GET /api/providers  (which providers have a key, once)",
+               "GET /api/me  (the shell: user and language)",
+               "The rest is fixed text (src/i18n).",
+               "No session (401): back to /sign-in."]),
 ]
 
 W = 1560
 s = Svg(W)
 s.text(40, 52, "Ward: frontend routes", 24, TITLE, "700")
-s.text(40, 80, "Two screens, defined in src/router.tsx (TanStack Router). In production, Spring returns index.html for both and React", 13, MUTED)
+s.text(40, 80, "Four screens, defined in src/router.tsx (TanStack Router). In production, Spring returns index.html for all and React", 13, MUTED)
 s.text(40, 100, "decides which one to show. Every API call goes through src/api/client.ts (session cookie + X-XSRF-TOKEN + Accept-Language).", 13, MUTED)
 s.text(40, 120, "Every text comes from src/i18n/en.json or pt-BR.json: the browser language decides first, then the PT | EN switch.", 13, MUTED)
 

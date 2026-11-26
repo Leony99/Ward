@@ -1,12 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dashboard as DashboardData, Me } from '../api/types'
 import i18n from '../i18n'
 import { hasPendingChoice, remember } from '../i18n/language'
 import { pack, product, project, provider } from '../test/data'
-import { Dashboard } from './Dashboard'
+import { renderApp } from '../test/app'
 
 // The dashboard: fetches the projects and the user from the API and shows one card per project.
 
@@ -52,13 +51,9 @@ function localeSaves(fakeFetch: ReturnType<typeof answerWith>) {
     .map(([, options]) => JSON.parse(options!.body as string).locale)
 }
 
+// The dashboard inside the shell (the top bar, with who is signed in and PT | EN, is part of it)
 function renderDashboard() {
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
-    <QueryClientProvider client={queries}>
-      <Dashboard />
-    </QueryClientProvider>,
-  )
+  return renderApp('/')
 }
 
 describe('Dashboard', () => {
@@ -97,12 +92,27 @@ describe('Dashboard', () => {
     expect(within(summary).queryByText(/checked|waiting/)).not.toBeInTheDocument()
   })
 
-  it('shows who is signed in', async () => {
-    answerWith({ projects: [] })
-
+  it('the top bar shows only the photo; clicking it opens the profile menu, with the name and Sign out', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const fakeFetch = answerWith({ projects: [] })
     renderDashboard()
 
-    expect(await screen.findByText('Leony')).toBeInTheDocument()
+    const avatar = await screen.findByRole('button', { name: 'Profile of Leony' })
+    expect(screen.queryByText('Leony')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+    expect(avatar).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(avatar)
+    const menu = screen.getByRole('menu', { name: 'Profile' })
+    expect(within(menu).getByText('Leony')).toBeInTheDocument()
+
+    // Escape closes it
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+    await user.click(avatar)
+    await user.click(within(screen.getByRole('menu', { name: 'Profile' })).getByRole('menuitem', { name: 'Sign out' }))
+    await waitFor(() => expect(calls(fakeFetch, 'POST').map(([url]) => url)).toContain('/api/logout'))
   })
 
   it('without projects shows only the add card, with an invitation', async () => {

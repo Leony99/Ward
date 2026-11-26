@@ -11,6 +11,9 @@ Ward's screens: sign-in and the dashboard with the project cards. It is a SPA (R
 - [Structure](#structure)
 - [How the screen talks to the API](#how-the-screen-talks-to-the-api)
 - [Languages](#languages)
+- [The menu](#the-menu)
+- [How Ward works](#how-ward-works)
+- [How to get a key](#how-to-get-a-key)
 - [The dashboard](#the-dashboard)
 - [Look](#look)
 
@@ -19,7 +22,7 @@ Ward's screens: sign-in and the dashboard with the project cards. It is a SPA (R
 | Part | Technology |
 |---|---|
 | Base | React 19, Vite 8, TypeScript |
-| Routes | TanStack Router (`/sign-in` and `/`) |
+| Routes | TanStack Router (`/sign-in`; inside the shell, `/`, `/how-it-works` and `/how-to-get-a-key`) |
 | API data | TanStack Query (cache and automatic refresh) |
 | Languages | i18next + react-i18next (`src/i18n/en.json` and `pt-BR.json`) |
 | Style | Tailwind CSS 4, with Ward's colors in `@theme` (`src/styles.css`) |
@@ -62,12 +65,13 @@ Every test starts in English with nothing saved in the browser (`src/test/setup.
 ```
 frontend/
 ├── index.html
-├── public/favicon.svg        Ward's logo
+├── public/favicon.svg        Ward's symbol on the browser tab (drawn on a 16 px grid)
+├── docs/brand/               the symbol as files: symbol-square.svg (today), the first drawing symbol-tesseract.svg (+ its favicon) and the eye option, symbol-eye.svg
 ├── scripts/test.mjs          runs Vitest with the right path (see Tests)
 ├── vite.config.ts            plugins, proxy to Spring and test configuration
 └── src/
     ├── main.tsx              turns on React Query, the router and the languages
-    ├── router.tsx            the routes: /sign-in and /
+    ├── router.tsx            the routes: /sign-in, and inside the shell / (projects), /how-it-works and /how-to-get-a-key
     ├── styles.css            Tailwind, Ward's colors, glass, buttons, background
     ├── api/
     │   ├── client.ts         every API call (CSRF, Accept-Language, 401, errors)
@@ -83,24 +87,27 @@ frontend/
     ├── components/
     │   ├── ProjectCard.tsx   the card: summary, ↻ check now, one box per provider, ⋯ menu (Edit, Notifications, Delete)
     │   ├── SortableProjects.tsx  makes the cards draggable; reorder.ts computes the new order
-    │   ├── ProviderBox.tsx   a box: the provider's name, its products with a status as rows, those that only exist folded into "+ 2 more: …" (opens them), "checking…", "no products found" or "no access"
+    │   ├── ProviderBox.tsx   a box: the provider's name, its products with a status as rows, those that only exist folded into "+ 2 more: …" (opens them), "checking…", "no products found", "no access" or, with every product fine, "up"
     │   ├── ProductRow.tsx    a row: status mark, product name, cyan resource count, detail; opens the resources on click
     │   ├── StatusMark.tsx    the status mark (diamond, or a circle for "exists")
     │   ├── Totals.tsx        "6 up · 1 down"
-    │   ├── TopBar.tsx        logo, PT | EN, user and "Sign out"
+    │   ├── Shell.tsx         around the signed-in pages: the side panel (logo, menu, PT | EN and photo; collapsible) and the page; no top bar. On a phone a thin bar (☰ and logo) opens the panel over the page
+    │   ├── SideMenu.tsx      the menu: the pages in groups (Monitoring, How), each with an icon; the current one marked
+    │   ├── Profile.tsx       the user's photo at the foot of the side panel; a click opens the profile menu above it (the name and "Sign out"; Esc or a click outside closes it)
     │   ├── LanguageSwitch.tsx  the PT | EN switch
     │   ├── status.ts         pure rules: card summary, totals, provider details translated, "12 s ago", next check
     │   ├── useNow.ts         the current time every second (so the "12 s ago" moves)
     │   ├── Modal.tsx         base of the modals (Esc, click outside, trapped focus, animation) and the form styles
     │   ├── ProjectModal.tsx  create and edit: name, description, the connected providers (↑ ↓ ×, + Provider, Replace key) and the schedule
-    │   ├── ProviderKeyGuide.tsx  the guide to create a read-only key (Google Cloud), "Check key" and the problems
+    │   ├── ProviderKeyGuide.tsx  the guide in the project modal: the key's steps, then the key, "Check key" and the problems
+    │   ├── KeyInstructions.tsx  how to create a provider's read-only key: console steps, CLI commands each explained (shared by the guide and How to get a key); keys.ts says which providers have them
     │   ├── ConfirmDelete.tsx deletes only after typing the project name
     │   ├── NotificationsModal.tsx  the report choice; e-mail, Discord and WhatsApp (soon), with "Send test"
     │   ├── ScheduleField.tsx the "Check" section of the project modal: every N minutes or fixed times
     │   ├── ProjectNotifications.tsx  fetches the channels from the API and opens the modal
     │   ├── Brand.tsx, Background.tsx
-    ├── pages/                SignIn, Dashboard
-    └── test/                 setup.ts (jest-dom, English per test) and data.ts (sample projects for the tests)
+    ├── pages/                SignIn, Dashboard (projects), HowItWorks, GetAKey
+    └── test/                 setup.ts (jest-dom, English per test), data.ts (sample projects) and app.tsx (renderApp: the real routes at a path)
 ```
 
 ## How the screen talks to the API
@@ -122,7 +129,7 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
 | Moment | What decides the language |
 |---|---|
 | First visit | The browser's preferred language: any Portuguese (`pt`, `pt-PT`, `pt-BR`) → `pt-BR`; anything else → `en` |
-| PT \| EN switch (sign-in screen and top bar) | The person's choice, right away. Kept in `localStorage` (`ward.language`), so it survives the trip to GitHub or Google |
+| PT \| EN switch (sign-in screen and side panel) | The person's choice, right away. Kept in `localStorage` (`ward.language`), so it survives the trip to GitHub or Google |
 | After sign-in (`useAccountLanguage`) | A choice made in this browser and not yet saved → saved to the account (`PUT /api/me/locale`). Account without a language → saves the screen's. Otherwise the account wins (e.g. chosen on another device) and the screen switches to it |
 
 - The account language is also the one Ward uses to write the reports (e-mail and Discord).
@@ -130,18 +137,44 @@ Every text on the screens comes from [src/i18n/en.json](src/i18n/en.json) or [sr
 - A provider explains a status with a `detail`: a key and its arguments (`detail.http-status` + `503`). The screen's JSON has the same `detail.*` keys as the backend (`detailText` translates it); an unknown key shows as it is.
 - Adding a language: a new JSON file here (registered in `src/i18n/index.ts`) and a new `messages_<language>.properties` in the backend.
 
+## The menu
+
+Every signed-in page sits in the **shell** (`Shell`): a **side panel** on the left and the page; there is no top bar. The panel has, from top to bottom, the logo and name (Ward), the **menu** (`SideMenu`) and, at its foot, the PT | EN switch and the user's photo (`Profile`: a click opens the name and "Sign out"). The menu has its pages in groups, each page with an icon; the current page has a cyan bar and `aria-current`:
+
+| Group | Page | Path |
+|---|---|---|
+| Monitoring | Projects | `/` |
+| How | How Ward works | `/how-it-works` |
+| How | How to get a key | `/how-to-get-a-key` |
+
+- **Collapse:** a round handle on the panel's right edge, halfway down, shrinks the panel to its icons (its arrow turns, and the same handle opens it again): the logo alone, the page icons, PT over EN and the photo. Collapsed, each page's name is still read by screen readers and shows on hover. The choice is kept in this browser (`localStorage`, `ward.menu.collapsed`); if the browser refuses its storage, the menu just starts open.
+- **Phone:** the panel hides behind the ☰ button of a thin bar (☰ and the logo, phone only) and opens over the page, always open (no collapse); choosing a page, Escape or a tap outside closes it.
+- The shell also puts the screen and the account on the same language (`useAccountLanguage`), whatever the page.
+
+## How Ward works
+
+`/how-it-works` (`HowItWorks`) explains the check, with a link to [How to get a key](#how-to-get-a-key):
+
+- **How a provider is checked:** the four steps in order, as blocks with arrows (down on a phone): inventory → layer 1, the provider (its public status page) → layer 2, the project (the read-only key: billing, then each resource) → up, each saying where it comes from and what turns a row red; then why the order matters, what happens when a status page does not answer, and what is not checked. The same as the main README's [How a provider is checked](../README.md#how-a-provider-is-checked).
+## How to get a key
+
+`/how-to-get-a-key` (`GetAKey`) shows how to create each provider's read-only key:
+
+- A button per provider with key instructions (`GET /api/providers`, kept by `keys.ts`); Cloudflare and Neon show as "soon", disabled. The chosen one shows its console steps and its CLI (Google: `gcloud`), where to run it and each command with what it does, plus how to send the key (in the project's window, which checks it). The key itself is never typed on this page.
+- The steps come from `KeyInstructions`, the same component as the project modal's guide, so both always say the same.
+
 ## The dashboard
 
 - One card per project, plus the "Add project" card. Without projects, an invitation shows.
 - **Order:** drag a card to another place (mouse or touch on the whole card, after 8 px of movement, so clicks on its buttons still work; keyboard: Tab to the card, Space, arrows, Space, or Esc to cancel). The dashboard changes right away and the order is saved in the account (`PUT /api/projects/order`); if the API refuses, the cards go back and a message shows. A new project goes to the end.
 - **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `nothing to check`). Down = products down plus boxes that could not be read; sleeping and existing products count as fine. With something down, the border turns red. The footer shows `3 providers · 7 products` and the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without providers. The next time is in the project's time zone.
 - **Check now** (↻ next to the ⋯, only when the project has providers): `POST /api/projects/{id}/check`. The icon spins while the API checks (up to ~15 s), then the dashboard is fetched again. It only sends a report if something went down or came back up. An error (e.g. another check still running) shows under the card's footer until the next try.
-- **Boxes** (one per connected provider, stacked in the project's order): only the provider's name ("Google Cloud") and how many products. Before its first read: "checking…"; read without products: "no products found". A provider that could not be read: red border, "no access", the reason, and its products dimmed with their last status.
-- **Rows** (one per product): the status mark, only the product's name ("Google Cloud Run", never a resource such as "pack-api"), the number of resources in cyan next to the name when there are several, and a short detail on the right. A row with resources opens their names on click (and closes on a second click).
+- **Boxes** (one per connected provider, stacked in the project's order): only the provider's name ("Google Cloud") and how many products. Before its first read: "checking…"; read without products: "no products found". A provider that could not be read: red border, "no access", the reason, and its products dimmed with their last status. A provider read with every product fine (up, sleeping or existing): green border and "up" beside the count (`providerUp` in `status.ts`); with a product down or still checking it stays neutral, and the rows say what is wrong.
+- **Rows** (one per product): the status mark, only the product's name ("Google Cloud Run", never a resource such as "pack-api"), the number of resources in cyan next to the name when there are several, and on the right the status in a word (or, when down, the reason). A row with resources opens their names on click (and closes on a second click).
 
   | Status | Mark | On the right |
   |---|---|---|
-  | `UP` | solid mint diamond | the provider's detail, or "ok 4 min ago" |
+  | `UP` | solid mint diamond | "up" in mint; the provider's detail, or "ok 4 min ago", on hover |
   | `DOWN` | red diamond, pulsing | the provider's detail (`HTTP 503`) |
   | `SLEEPING` | grey diamond, half filled | "sleeping" |
   | `PRESENT` | grey circle | "exists" (for a provider that cannot say more; Google Cloud no longer uses it, see [How a provider is checked](../README.md#how-a-provider-is-checked)) |
@@ -175,6 +208,7 @@ Based on the Tesseract project (`Projects/Ideas/(Frontend)Tesseract`), following
 | `down` | `#ff6b81` | Product down, box without access |
 | `idle` | `#8b88a0` | Product sleeping or that only exists |
 
+- **Symbol** (`Logo` in `Brand.tsx`, `public/favicon.svg`): a watchtower seen from above, a square guarding a diamond (from Tesseract). Shown at 26 px; on its 24 grid the square and the diamond have 1.4 px lines and the dot is small, all with the same weight; the tab icon has its own 16 px drawing (1 px lines on whole pixels, the same weight at that size) instead of the 24 px one shrunk, its square, one pixel in from the edge, holds the dark background, and outside it the icon is transparent, so no background shows around it. The first drawing and the eye option are kept in [docs/brand](docs/brand).
 - Glass cards (`.glass`), pill buttons (`.btn`, `.btn-solid`), the thin background grid (`.grid-bg`), the title label (`.eyebrow`) and the gradient text (`.gradient-text`).
 - **Forms** (`Modal.tsx`): a field is a line (`fieldStyle`, cyan while focused); a section is a soft rounded panel (`panelStyle`) with a small title marked by a cyan dot (`legendStyle`), so a section never looks like a field. In the project modal each connected provider is its own numbered row; in the notifications modal each channel is a panel whose border turns cyan while it is on.
 - Everything clickable shows the hand cursor (a rule in `@layer base`: Tailwind 4 leaves buttons with the arrow).

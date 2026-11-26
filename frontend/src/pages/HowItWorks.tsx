@@ -1,0 +1,79 @@
+import { motion } from 'motion/react'
+import { Link } from '@tanstack/react-router'
+import { Fragment, useId } from 'react'
+import { useTranslation } from 'react-i18next'
+
+// "How Ward works": how Ward checks a provider (the same as the README's "How a provider is checked"). How to get each
+// provider's read-only key is its own page (GetAKey).
+
+// The steps of a check, in order: [title, where it comes from, what it does, what makes a row red (none for "up")]
+const STEPS = ['inventory', 'layer1', 'layer2', 'up'] as const
+
+export function HowItWorks() {
+  const { t } = useTranslation()
+  return (
+    <main className="mx-auto max-w-[1100px] px-[clamp(16px,4vw,56px)] pt-10 pb-24">
+      <p className="eyebrow">
+        <span>{t('how.eyebrow')}</span>
+      </p>
+      <h1 className="mt-3.5 text-[clamp(30px,4vw,46px)] leading-none">{t('how.title')}</h1>
+      <p className="mt-4 max-w-[68ch] text-soft">{t('how.intro')}</p>
+      <p className="mt-2 max-w-[68ch] text-soft">
+        {t('how.keysLink')}{' '}
+        <Link to="/how-to-get-a-key" className="text-cyan underline underline-offset-2">
+          {t('menu.getKey')}
+        </Link>
+        .
+      </p>
+
+      <CheckSection />
+    </main>
+  )
+}
+
+function CheckSection() {
+  const { t } = useTranslation()
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="mt-12">
+      <h2 id={titleId} className="text-2xl">
+        {t('how.check.title')}
+      </h2>
+      <p className="mt-3 max-w-[68ch] text-sm text-soft">{t('how.check.intro')}</p>
+
+      <ol aria-label={t('how.check.steps')} className="mt-6 grid gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] md:items-stretch">
+        {STEPS.map((step, i) => (
+          <Fragment key={step}>
+            {i > 0 && (
+              <li aria-hidden="true" className="grid place-items-center text-cyan">
+                <span className="md:hidden">↓</span>
+                <span className="hidden md:inline">→</span>
+              </li>
+            )}
+            <motion.li
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className={`grid content-start gap-2 border p-4 ${step === 'up' ? 'border-up/35' : 'border-line bg-glass'}`}
+            >
+              <p className="text-[11px] tracking-[0.14em] text-muted uppercase">{t(`how.check.${step}.source`)}</p>
+              <h3 className={`font-body text-[15px] font-bold tracking-normal ${step === 'up' ? 'text-up' : ''}`}>
+                {t(`how.check.${step}.title`)}
+              </h3>
+              <p className="text-sm text-soft">{t(`how.check.${step}.what`)}</p>
+              {step !== 'up' && step !== 'inventory' && (
+                <p className="text-sm text-down">{t(`how.check.${step}.red`)}</p>
+              )}
+            </motion.li>
+          </Fragment>
+        ))}
+      </ol>
+
+      <ul className="mt-6 grid max-w-[80ch] list-disc gap-2 pl-5 text-sm text-soft marker:text-cyan">
+        <li>{t('how.check.order')}</li>
+        <li>{t('how.check.statusPageDown')}</li>
+        <li>{t('how.check.notChecked')}</li>
+      </ul>
+    </section>
+  )
+}

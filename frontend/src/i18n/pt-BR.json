@@ -28,7 +28,9 @@
       "login-failed": "Não foi possível entrar. Tente de novo."
     }
   },
-  "topBar": {
+  "profile": {
+    "of": "Perfil de {{name}}",
+    "label": "Perfil",
     "signOut": "Sair"
   },
   "dashboard": {
@@ -163,12 +165,14 @@
     "checking": "verificando…",
     "empty": "nenhum produto encontrado",
     "noAccess": "sem acesso",
+    "up": "no ar",
     "resources": "Recursos de {{name}}",
     "others_one": "+ {{count}} outro: {{names}}",
     "others_other": "+ {{count}} outros: {{names}}",
     "othersList": "Outros produtos de {{name}}"
   },
   "product": {
+    "up": "no ar",
     "sleeping": "dormindo",
     "present": "existe",
     "checking": "verificando…",
@@ -217,5 +221,75 @@
     "resource-manager-off": "ative a Cloud Resource Manager API no projeto {{0}}",
     "billing-api-off": "ative a Cloud Billing API no projeto {{0}}",
     "key-id": "isto é o ID da chave, não a chave: envie o arquivo JSON baixado ao criar a chave"
+  },
+  "menu": {
+    "label": "Menu",
+    "panel": "Painel lateral",
+    "groups": {
+      "monitoring": "Monitoramento",
+      "how": "Como"
+    },
+    "projects": "Projetos",
+    "howWorks": "Como o Ward funciona",
+    "getKey": "Como pegar a chave",
+    "open": "Abrir o menu",
+    "close": "Fechar o menu",
+    "collapse": "Recolher o menu",
+    "expand": "Expandir o menu"
+  },
+  "how": {
+    "eyebrow": "Guia",
+    "title": "Como o Ward funciona",
+    "intro": "O Ward vigia os produtos que os seus projetos usam em cada provedor e diz, para cada um, se está funcionando agora. Abaixo: como isso é checado.",
+    "keysLink": "Para dar ao Ward a chave só de leitura de que ele precisa, veja",
+    "check": {
+      "title": "Como um provedor é checado",
+      "intro": "Para cada produto que um projeto usa num provedor, uma pergunta: ele está funcionando agora para este projeto? Não importa se o produto é reservado ao projeto (um serviço do Cloud Run) ou compartilhado por todos (Cloud Storage, Artifact Registry): a aplicação depende dele, então ele tem status.",
+      "steps": "As etapas de uma checagem",
+      "inventory": {
+        "source": "Ao conectar a chave · chave de leitura",
+        "title": "Inventário",
+        "what": "O Ward lista quais produtos o projeto usa e em que regiões estão. Só esses são checados."
+      },
+      "layer1": {
+        "source": "A cada checagem · página de status pública",
+        "title": "Camada 1 · o provedor",
+        "what": "O Ward lê a página de status pública do provedor e procura uma pane aberta neste produto, na região dos seus recursos.",
+        "red": "Vermelho: uma pane (interrupção ou queda) no produto na sua região, ou global. A camada 2 não é lida."
+      },
+      "layer2": {
+        "source": "A cada checagem · chave de leitura",
+        "title": "Camada 2 · o projeto",
+        "what": "Com a chave, o Ward lê o estado do próprio projeto: primeiro o faturamento, depois cada recurso em que o provedor informa um estado (um serviço pronto, a última execução de uma tarefa).",
+        "red": "Vermelho: faturamento desligado (todos os produtos), ou um recurso que não está pronto (com o motivo do provedor)."
+      },
+      "up": {
+        "source": "Resultado",
+        "title": "No ar",
+        "what": "Passou nas duas camadas. Um produto sem estado próprio (Storage, Secret Manager…) fica no ar quando está no inventário, sem pane e com faturamento ligado."
+      },
+      "order": "A ordem importa: a camada 1 vem primeiro, e a linha diz qual camada falhou, porque uma pane do provedor e um problema no projeto pedem ações diferentes.",
+      "statusPageDown": "Se uma página de status não responder, a camada 1 é pulada naquela checagem: uma página de status fora do ar nunca deixa os seus projetos vermelhos.",
+      "notChecked": "Não checado: o código da sua aplicação (uma chave ou conexão errada dentro dela). Um erro ali impede uma versão nova de ficar pronta, o que a camada 2 mostra."
+    },
+    "keys": {
+      "title": "Como pegar a chave",
+      "intro": "O Ward lê cada provedor com uma chave que só lê, criada na sua própria conta: nada liga a sua conta à do Ward. Escolha o provedor:",
+      "soon": "em breve",
+      "send": "Depois envie a chave na janela do projeto: Projetos → + Novo projeto (ou Editar) → + Provedor → {{name}}. O Ward confere a chave antes de aceitar."
+    }
+  },
+  "keys": {
+    "console": "No console do {{name}}",
+    "cli": "Pelo {{tool}}",
+    "google": {
+      "cli": {
+        "where": "Rode no Cloud Shell (o botão >_ no topo do console), onde o gcloud já está pronto, ou num computador com o gcloud. Troque PROJECT pelo id do seu projeto (gcloud projects list mostra). Os comandos não têm como errar o papel.",
+        "apis": "Ativa as três APIs que o Ward usa: Cloud Asset (o que existe), Cloud Resource Manager (o que a chave pode fazer) e Cloud Billing (se o faturamento está ligado).",
+        "account": "Cria a conta de serviço ward-reader, que existe só para o Ward ler.",
+        "roles": "Dá à conta só os quatro papéis de leitura.",
+        "key": "Cria o arquivo da chave ward-key.json na pasta atual. Envie ao Ward e depois apague do seu computador."
+      }
+    }
   }
 }

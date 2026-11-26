@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '../i18n'
 import { product, project, provider } from '../test/data'
-import { detailText, nextCheckText, projectSummary, relativeTime, totals } from './status'
+import { detailText, nextCheckText, projectSummary, providerUp, relativeTime, totals } from './status'
 
 const t = i18n.t.bind(i18n)
+
+describe('providerUp', () => {
+  it('a provider read, with every product fine (up, sleeping or existing), is up', () => {
+    expect(providerUp(provider('A', [product('Run', 'UP'), product('Db', 'SLEEPING'), product('Key', 'PRESENT')]))).toBe(true)
+  })
+
+  it('not up: a product down or still checking, no access, not read yet, or no products', () => {
+    expect(providerUp(provider('A', [product('Run', 'UP'), product('Sql', 'DOWN')]))).toBe(false)
+    expect(providerUp(provider('A', [product('Run', 'CHECKING')]))).toBe(false)
+    expect(providerUp(provider('A', [product('Run', 'UP')], { unreachable: true }))).toBe(false)
+    expect(providerUp(provider('A', [], { inspectedAt: null }))).toBe(false)
+    expect(providerUp(provider('A', []))).toBe(false)
+  })
+})
 
 describe('projectSummary', () => {
   it('counts the products down', () => {

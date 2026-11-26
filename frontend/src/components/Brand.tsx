@@ -1,19 +1,13 @@
-// Ward's logo: a watchtower seen from above, a square guarding a diamond.
-export function Logo({ size = 24 }: { size?: number }) {
+// Ward's symbol: a watchtower seen from above, a square guarding a diamond (from Tesseract). Drawn on a 24 grid, shown at
+// 26 px: the square and the diamond with 1.4 px lines (1.5 px on screen) and a small dot, all with the same weight. The tab icon
+// (public/favicon.svg) has its own 16 px drawing. The first drawing is kept in docs/brand/symbol-tesseract.svg; the
+// eye option in symbol-eye.svg.
+export function Logo({ size = 26 }: { size?: number }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.4}
-      aria-hidden="true"
-      className="text-cyan"
-    >
-      <rect x="3" y="3" width="18" height="18" />
-      <path d="M12 6.5 17.5 12 12 17.5 6.5 12Z" />
-      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" className="block shrink-0 text-cyan">
+      <rect x="3.5" y="3.5" width="17" height="17" strokeWidth={1.4} />
+      <path d="M12 7 17 12 12 17 7 12Z" strokeWidth={1.4} />
+      <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
     </svg>
   )
 }

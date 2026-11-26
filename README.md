@@ -55,6 +55,9 @@ each check ──────► layer 1 · the provider: an open incident on th
 - **Not checked:** the app's own code (a wrong key or connection inside it). An error there keeps a new revision from
   getting ready, which layer 2 shows. The HTTP check of a URL still exists.
 - **Today:** Google Cloud. Cloudflare and Neon will follow the same two layers (both have a public status page).
+- **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same, and
+  **How to get a key** (`/how-to-get-a-key`) shows how to create each provider's read-only key, in its console or with
+  its CLI.
 
 ## Stack
 
