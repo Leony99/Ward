@@ -4,22 +4,27 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import type { KeyCheck, ProjectRequest, ProviderInfo } from '../api/types'
 import i18n from '../i18n'
-import { pack, project, provider } from '../test/data'
+import { info, pack, project, provider } from '../test/data'
 import { ProjectModal } from './ProjectModal'
 
 // Create and edit a project: name, description, the connected providers (in the order of the boxes) and the schedule.
 
 const AVAILABLE: ProviderInfo[] = [
-  { key: 'cloudflare', name: 'Cloudflare', needsCredentials: false, choosesResources: false },
-  { key: 'google-cloud', name: 'Google Cloud', needsCredentials: true, choosesResources: false },
-  { key: 'neon', name: 'Neon', needsCredentials: false, choosesResources: false },
+  info('cloudflare', 'Cloudflare', 'STATUS_PAGE'),
+  info('google-cloud', 'Google Cloud', 'READ_ONLY_KEY'),
+  info('neon', 'Neon', 'STATUS_PAGE'),
 ]
 
 // Cloudflare as Ward offers it: a token that reaches the whole account, so the project's resources are ticked
 const WITH_CLOUDFLARE: ProviderInfo[] = [
-  { key: 'cloudflare', name: 'Cloudflare', needsCredentials: true, choosesResources: true },
-  { key: 'google-cloud', name: 'Google Cloud', needsCredentials: true, choosesResources: false },
+  info('cloudflare', 'Cloudflare', 'READ_ONLY_KEY', true),
+  info('google-cloud', 'Google Cloud', 'READ_ONLY_KEY'),
 ]
+
+// Neon as Ward offers it: a direct connection to the database, with a user that can only read
+const WITH_NEON: ProviderInfo[] = [info('neon', 'Neon', 'DIRECT')]
+
+const NEON = 'postgresql://ward_reader:pw@ep-cool-1.sa-east-1.aws.neon.tech/neondb'
 
 const CLOUDFLARE_ACCEPTED: KeyCheck = {
   account: 'Pack · ward-reader',
@@ -289,6 +294,41 @@ describe('ProjectModal', () => {
     expect(onSave.mock.calls[0][0].providers).toEqual([
       { provider: 'cloudflare', credentials: null, resources: { workers: ['pack-loja', 'blog'] } },
     ])
+  })
+
+  it('Neon: the guide asks for a connection string, shows the SQL and no file, and saving sends the string', async () => {
+    const user = userEvent.setup()
+    const onCheckKey = vi
+      .fn<(provider: string, credentials: string) => Promise<KeyCheck>>()
+      .mockResolvedValue({ account: 'neondb · ward_reader · sa-east-1', problems: [], resources: {} })
+    const { onSave } = renderModal({ available: WITH_NEON, onCheckKey })
+
+    await user.type(screen.getByLabelText('Project name'), 'Pack')
+    await user.click(screen.getByRole('button', { name: '+ Provider' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Neon' }))
+    const guide = screen.getByRole('region', { name: 'Connect Neon' })
+    const steps = within(guide).getByRole('list', { name: 'In the Neon console' })
+    expect(within(steps).getByText(/CREATE ROLE ward_reader/)).toBeInTheDocument()
+    expect(within(guide).queryByLabelText('Key file (JSON)')).not.toBeInTheDocument()
+    expect(within(guide).queryByText(/gcloud/)).not.toBeInTheDocument()
+
+    await user.type(within(guide).getByLabelText('Paste the connection string'), NEON)
+    await user.click(within(guide).getByRole('button', { name: 'Check connection' }))
+    expect(onCheckKey).toHaveBeenCalledWith('neon', NEON)
+    expect(within(guide).getByText('Connection accepted: neondb · ward_reader · sa-east-1')).toBeInTheDocument()
+    expect(within(guide).queryByRole('group', { name: 'Which resources does this project use?' })).not.toBeInTheDocument()
+    await user.click(within(guide).getByRole('button', { name: 'Connect' }))
+    await user.click(screen.getByRole('button', { name: 'Create project' }))
+
+    expect(onSave.mock.calls[0][0].providers).toEqual([{ provider: 'neon', credentials: NEON, resources: null }])
+  })
+
+  it('is wide, and its panels can shrink, so a long account never makes it scroll sideways', () => {
+    renderModal({ project: pack() })
+
+    // a fieldset is as wide as its widest content unless told otherwise; min-w-0 lets the long account truncate
+    expect(screen.getByRole('group', { name: 'Providers' })).toHaveClass('min-w-0')
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-[760px]')
   })
 
   it('a 400 from the backend shows in the modal, which stays open', async () => {

@@ -149,6 +149,7 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onLoadRes
       title={editing ? t('projectModal.editTitle') : t('projectModal.newTitle')}
       description={t('projectModal.description')}
       onClose={onClose}
+      width="max-w-[760px]"
     >
       <form onSubmit={submit} className="mt-5 grid gap-4">
         <div className={`${panelStyle} grid gap-5`}>
@@ -266,6 +267,7 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onLoadRes
                 provider={guide.provider}
                 replacing={guide.replacing}
                 choosesResources={info(guide.provider)?.choosesResources ?? false}
+                form={info(guide.provider)?.connectionForm}
                 chosenBefore={connections.find((c) => c.provider === guide.provider)?.resources ?? null}
                 onCheck={onCheckKey}
                 onUse={useKey}

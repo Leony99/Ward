@@ -204,11 +204,16 @@
     "cloudflare-limit-reached": "the free plan's {{0}} daily requests were reached",
     "cloudflare-limit-close": "{{0}} % of the free plan's {{1}} daily requests used",
     "cloudflare-database-full": "the database {{0}} is full",
-    "cloudflare-database-close": "the database {{0}} is {{1}} % full"
+    "cloudflare-database-close": "the database {{0}} is {{1}} % full",
+    "neon-ok": "Flyway {{0}} · {{1}}",
+    "neon-size": "{{0}}",
+    "neon-unreachable": "cannot connect: {{0}}",
+    "neon-quota": "Neon stopped the database: {{0}}",
+    "neon-full": "the database {{0}} reached its {{1}} limit: writes fail",
+    "neon-close": "the database {{0}} is {{1}} % of its {{2}} limit"
   },
   "guide": {
     "title": "Connect {{name}}",
-    "intro": "Ward reads your project with a key that can only read. Create it in your own project:",
     "step1": "Turn on three APIs in the project: the Cloud Asset API (to list what exists), the Cloud Resource Manager API (to check what the key can do) and the Cloud Billing API (to know whether billing is on).",
     "step1Asset": "Open the Cloud Asset API",
     "step1ResourceManager": "Open the Cloud Resource Manager API",
@@ -220,13 +225,24 @@
     "commands": "Or do it with gcloud, which cannot pick a wrong role (in the Cloud Shell, or replace PROJECT with your project id)",
     "organization": "In an organization? Since 2024 new organizations block key creation by default: an admin can turn off the policy “Disable service account key creation” for this project.",
     "file": "Key file (JSON)",
-    "paste": "Or paste the key",
-    "stored": "The key is checked again when you save, stored encrypted and never shown again.",
-    "check": "Check key",
     "checking": "Checking…",
-    "accepted": "Key accepted: {{account}}",
     "connect": "Connect",
-    "use": "Use this key"
+    "key": {
+      "intro": "Ward reads your project with a key that can only read. Create it in your own project:",
+      "paste": "Or paste the key",
+      "stored": "The key is checked again when you save, stored encrypted and never shown again.",
+      "check": "Check key",
+      "accepted": "Key accepted: {{account}}",
+      "use": "Use this key"
+    },
+    "direct": {
+      "intro": "Ward connects to your database with a user that can only read. Create it in your own database:",
+      "paste": "Paste the connection string",
+      "stored": "The connection string is checked again when you save, stored encrypted and never shown again.",
+      "check": "Check connection",
+      "accepted": "Connection accepted: {{account}}",
+      "use": "Use this connection"
+    }
   },
   "key": {
     "invalid": "this is not a valid key",
@@ -243,7 +259,12 @@
     "cloudflare-one-account": "the token must reach exactly one account: in \"Account Resources\" choose only this project's account",
     "cloudflare-can-write": "the token can change things ({{0}}): Ward only accepts Read permissions",
     "cloudflare-missing": "the token lacks the permission {{0}}",
-    "cloudflare-cannot-confirm": "Ward cannot read the token's permissions to confirm it only reads: add \"API Tokens Read\" (Account → API Tokens Read, or User → API Tokens Read for a user token)"
+    "cloudflare-cannot-confirm": "Ward cannot read the token's permissions to confirm it only reads: add \"API Tokens Read\" (Account → API Tokens Read, or User → API Tokens Read for a user token)",
+    "neon-not-a-connection": "This is not a connection string: paste it as postgresql://user:password@host/database",
+    "neon-not-neon": "Ward only connects to Neon: the host must end in .neon.tech (port 5432)",
+    "neon-refused": "Neon refused the user or the password: check them, or create the user again",
+    "neon-unreachable": "Ward could not reach the database: {{0}}",
+    "neon-can-write": "this user can change the database ({{0}}): create one that can only read, as in the steps"
   },
   "menu": {
     "label": "Menu",
@@ -254,6 +275,7 @@
     },
     "projects": "Projects",
     "howWorks": "How Ward works",
+    "providers": "Providers",
     "getKey": "How to get a key",
     "open": "Open the menu",
     "close": "Close the menu",
@@ -299,7 +321,8 @@
       "title": "How to get a key",
       "intro": "Ward reads each provider with a key that can only read, created in your own account: nothing links your account to Ward's. Choose the provider:",
       "soon": "soon",
-      "send": "Then send the key in the project's window: Projects → + New project (or Edit) → + Provider → {{name}}. Ward checks it before accepting."
+      "send": "Then send the key in the project's window: Projects → + New project (or Edit) → + Provider → {{name}}. Ward checks it before accepting.",
+      "sendConnection": "Then paste the connection string in the project's window: Projects → + New project (or Edit) → + Provider → {{name}}. Ward checks it before accepting."
     }
   },
   "keys": {
@@ -325,6 +348,16 @@
       "step5": "Paste it here and check it; then tick which Workers, Pages, buckets or databases this project uses.",
       "step5Page": "Keep the token: you paste it in the project's window (see below), where you also tick which resources this project uses.",
       "note": "A Cloudflare account often holds several sites, and a token reaches the whole account: Ward only checks the resources you tick for the project."
+    },
+    "neon": {
+      "step1": "Open the project in the Neon console → SQL Editor, on the database the app uses.",
+      "step1Link": "Open the Neon console",
+      "step2": "Run this, with a long password of <b>letters and numbers only</b> (it goes inside the connection string):",
+      "step2Note": "The second line only if the app uses Flyway. <b>Create the user with SQL, not on the Roles page</b>: users made there can change the database, and Ward refuses them.",
+      "step3": "Click Connect and copy the host of the connection (ep-….neon.tech).",
+      "step4": "Paste it here in this shape and check it:",
+      "step4Page": "Keep the string, in this shape: you paste it in the project's window (see below).",
+      "note": "Ward connects on the project's schedule: a sleeping database wakes up for each check, and uses compute time."
     }
   },
   "resources": {
@@ -339,5 +372,41 @@
       "d1": "D1",
       "kv": "Workers KV"
     }
+  },
+  "providers": {
+    "title": "Providers",
+    "intro": "What Ward watches at each provider. Layer 1 is the provider's public status page; layer 2 is your project inside it, read with a key or a connection that can only read. Red stops the project, yellow is a warning, green is up.",
+    "statusPage": "Status page:",
+    "everyProduct": "On every product",
+    "form": {
+      "STATUS_PAGE": "Status page only",
+      "READ_ONLY_KEY": "Read-only key",
+      "DIRECT": "Direct connection"
+    },
+    "columns": {
+      "product": "Product",
+      "layer1": "Layer 1 · status page",
+      "layer2": "Layer 2 · your project"
+    }
+  },
+  "catalog": {
+    "exists": "exists, with no incident = up",
+    "cloudflare-gone": "a ticked resource no longer exists in the account",
+    "cloudflare-no-deployment": "nothing published (no active deployment)",
+    "cloudflare-domain-inactive": "a custom domain or route on a zone that is not active",
+    "cloudflare-certificate": "a certificate not active or expired",
+    "cloudflare-limit-reached": "free plan: the daily requests limit reached",
+    "cloudflare-certificate-expiring": "a certificate expires within 14 days",
+    "cloudflare-limit-close": "free plan: 80 % of the daily requests used",
+    "cloudflare-database-full": "a database at its size limit (writes fail)",
+    "cloudflare-database-close": "a database at 80 % of its size limit",
+    "google-billing-off": "billing turned off (Google stops the project's services)",
+    "google-run-not-ready": "a service is not ready",
+    "google-run-revision-failed": "the newest revision failed; the previous one still serves",
+    "google-job-failed": "a job's last run failed",
+    "neon-unreachable": "Ward cannot connect (timeout, database off, Neon's own error)",
+    "neon-quota": "a Neon quota ran out (compute time, data transfer)",
+    "neon-full": "the database at its size limit (writes fail)",
+    "neon-close": "the database at 80 % of its size limit"
   }
 }

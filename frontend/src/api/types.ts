@@ -38,13 +38,38 @@ export interface Provider {
   resources: Record<string, string[]> | null
 }
 
-// GET /api/providers: a provider a project can be connected to. needsCredentials: connecting asks for a key.
-// choosesResources: the key reaches more than the project (a Cloudflare account), so its resources are ticked.
+// How Ward connects to a provider: only its status page, a key that can only read (Google Cloud, Cloudflare), or a
+// direct connection with a user that can only read (Neon's database)
+export type ConnectionForm = 'STATUS_PAGE' | 'READ_ONLY_KEY' | 'DIRECT'
+
+// What Ward watches at a provider (the Providers page): the status page of layer 1, checks that apply to every
+// product, and each product with its status-page component (layer 1) and its own checks (layer 2). A check's code is a
+// message key under "catalog."; status UP is "exists = up".
+export interface CatalogCheck {
+  status: 'UP' | 'WARNING' | 'DOWN'
+  code: string
+}
+export interface CatalogProduct {
+  name: string
+  statusComponent: string
+  checks: CatalogCheck[]
+}
+export interface Catalog {
+  statusPage: string | null
+  everyProduct: CatalogCheck[]
+  products: CatalogProduct[]
+}
+
+// GET /api/providers: a provider a project can be connected to. needsCredentials: connecting asks for a key or a
+// connection string. choosesResources: the key reaches more than the project (a Cloudflare account), so its resources
+// are ticked.
 export interface ProviderInfo {
   key: string
   name: string
+  connectionForm: ConnectionForm
   needsCredentials: boolean
   choosesResources: boolean
+  catalog: Catalog
 }
 
 // POST /api/providers/{key}/validate: whose key it is, or why it is refused (empty problems = accepted)

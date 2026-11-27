@@ -6,7 +6,7 @@ What sets it apart from tools like UptimeRobot is showing the **architecture**, 
 
 The screens and the reports speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
 
-> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md). One status rule for every provider (green, yellow, red) and the second provider, Cloudflare: [design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) and [plan](docs/superpowers/plans/2026-11-26-status-rule-and-cloudflare.md).
+> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md). One status rule for every provider (green, yellow, red) and the second provider, Cloudflare: [design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) and [plan](docs/superpowers/plans/2026-11-26-status-rule-and-cloudflare.md). The third, Neon, connected directly to the database, the connection forms and the Providers page: [design](docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md) and [plan](docs/superpowers/plans/2026-11-27-neon-and-providers-page.md).
 
 ## Contents
 
@@ -79,10 +79,27 @@ each check ──────► layer 1 · the provider: an incident on its pub
   | Layer 2: D1 | a database at its size limit (500 MB free, 10 GB paid) | 80 % of it |
   | Layer 2: R2, KV | — (green while they exist) | — |
 
-- **Today:** Google Cloud and Cloudflare. Neon waits: its API has no read-only key.
-- **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same, and
-  **How to get a key** (`/how-to-get-a-key`) shows how to create each provider's read-only key, in its console or with
-  its CLI.
+- **Neon** has no read-only API key, so Ward connects **directly to the database** with a Postgres user that can only
+  read, created with SQL (`CREATE ROLE ward_reader …`). The person pastes a connection string; Ward connects only to
+  `*.neon.tech` (port 5432), builds its own connection from it (verified TLS, short timeouts, read-only; every pasted
+  parameter ignored) and refuses a user that can write, naming what it can do. Connecting wakes a sleeping database:
+  the project's schedule says how often.
+
+  | Step | Red | Yellow |
+  |---|---|---|
+  | Layer 1: `neonstatus.com` (status.io), "Database Connectivity" in the database's region | partial or full service disruption (Ward does not connect) | maintenance, degraded performance, a security event |
+  | Layer 2: the database | cannot connect (timeout, database off, Neon's error); a quota that ran out; the database at its size limit (`neon.max_cluster_size`) | 80 % of the size limit |
+
+  A wrong password or a removed user is Ward losing access (the box says "no access"), not the project breaking. Green
+  shows the newest Flyway version and the size; a failed migration is the app's code and never changes the colour.
+- **Connection forms:** every provider says how Ward connects — **status page only**, **read-only key** (Google Cloud,
+  Cloudflare) or **direct connection** (Neon) — and the key guide words itself by it.
+- **Today:** Google Cloud, Cloudflare and Neon.
+- **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same,
+  **Providers** (`/providers`) lists each provider's connection form, status page and, product by product, what layer 1
+  follows and what layer 2 checks (from the backend's catalog, so a new provider shows up by itself), and **How to get a
+  key** (`/how-to-get-a-key`) shows how to create each provider's read-only key or user, in its console or with its
+  CLI.
 
 ## Stack
 
@@ -210,6 +227,8 @@ A Google Cloud project of its own, apart from Pack's, so the watcher does not fa
 | [Provider map design](docs/superpowers/specs/2026-11-24-provider-map-design.md) | One box per provider, one row per product |
 | [Google Cloud provider design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) | The read-only key, the inventory and the statuses |
 | [Status rule and Cloudflare design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) | Green, yellow and red for every provider; the Cloudflare provider and the resources ticked per project |
+| [Neon and Providers page design](docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md) | Neon connected directly (a read-only Postgres user), the connection forms and the Providers page |
+| [Neon and Providers page plan](docs/superpowers/plans/2026-11-27-neon-and-providers-page.md) | Its tasks |
 | [Two-layer check design](docs/superpowers/specs/2026-11-25-two-layer-check-design.md) | How a provider is checked: its status page, then the project |
 | [Visual sketch](docs/sketch/ward-sketch.html) | The approved screens (open in the browser; drawn in Portuguese, before the languages) |
 

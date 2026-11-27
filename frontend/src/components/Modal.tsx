@@ -84,7 +84,9 @@ export function Modal({ title, description, onClose, children, width = 'max-w-[6
 
 // A form section: a soft panel instead of a dividing line, so sections never look like the fields (which are lines).
 // (A channel in NotificationsModal uses the same shape, with a cyan border while it is on.)
-export const panelStyle = 'rounded-xl border border-line bg-ink/[0.025] p-4 sm:p-5'
+// min-w-0: a fieldset is otherwise as wide as its widest content, so a long line inside (an account) would not truncate
+// and the modal would scroll sideways.
+export const panelStyle = 'min-w-0 rounded-xl border border-line bg-ink/[0.025] p-4 sm:p-5'
 // The section's title, marked by a cyan dot
 export const legendStyle =
   "mb-3 flex items-center gap-2 p-0 text-[11px] font-semibold tracking-[0.14em] text-soft uppercase before:size-1.5 before:rounded-full before:bg-cyan before:content-['']"

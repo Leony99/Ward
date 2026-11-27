@@ -1,5 +1,6 @@
 package com.leonycosta.ward.support;
 
+import com.leonycosta.ward.provider.ConnectionForm;
 import com.leonycosta.ward.provider.Detail;
 import com.leonycosta.ward.provider.Inspection;
 import com.leonycosta.ward.provider.Provider;
@@ -31,8 +32,8 @@ public class FakePickProvider implements Provider {
     }
 
     @Override
-    public boolean needsCredentials() {
-        return true;
+    public ConnectionForm connectionForm() {
+        return ConnectionForm.READ_ONLY_KEY;
     }
 
     @Override

@@ -1,14 +1,15 @@
 import { type ChangeEvent, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { KeyCheck } from '../api/types'
+import type { ConnectionForm, KeyCheck } from '../api/types'
 import { KeyCli, KeyNotes, KeySteps } from './KeyInstructions'
-import { hasCli } from './keys'
+import { guideWords, hasCli } from './keys'
 import { ResourcePicker } from './ResourcePicker'
 import { nothingTicked, type Resources, tickedOnly } from './resources'
 import { detailText } from './status'
 
-// The guide shown when a provider needs a key (Google Cloud, Cloudflare): how to create a read-only key in the person's
-// own project or account, then the key itself (Google's downloaded file, or pasted) and "Check key". Ward's answer is
+// The guide shown when a provider needs a key (Google Cloud, Cloudflare) or a connection string (Neon): how to create
+// it, read-only, in the person's own project, account or database, then the key itself (Google's downloaded file, or
+// pasted) and "Check key" — or, for a direct connection, "Check connection" (the words follow the connection form). Ward's answer is
 // the account the key belongs to, or why it was refused (translated). Only a checked key can be used; for a provider
 // whose key reaches a whole account (Cloudflare), at least one of its resources must also be ticked. The key goes back to the modal only
 // through onUse, and the backend checks it again when the project is saved. The steps themselves are KeyInstructions',
@@ -21,6 +22,8 @@ interface Props {
   replacing: boolean
   // the key reaches more than the project (Cloudflare): after the check, its resources are ticked
   choosesResources?: boolean
+  // a key, or a direct connection (a connection string): only the words change
+  form?: ConnectionForm
   // the resources ticked before (replacing a key), kept when they still exist
   chosenBefore?: Resources | null
   onCheck: (provider: string, credentials: string) => Promise<KeyCheck>
@@ -33,6 +36,7 @@ export function ProviderKeyGuide({
   provider,
   replacing,
   choosesResources = false,
+  form,
   chosenBefore = null,
   onCheck,
   onUse,
@@ -45,6 +49,7 @@ export function ProviderKeyGuide({
   const [result, setResult] = useState<KeyCheck | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [chosen, setChosen] = useState<Resources>({})
+  const words = guideWords(form)
 
   const changeKey = (text: string) => {
     setCredentials(text)
@@ -87,7 +92,7 @@ export function ProviderKeyGuide({
       <h3 id={titleId} className="font-body text-[15px] font-bold tracking-normal">
         {t('guide.title', { name })}
       </h3>
-      <p className="text-sm text-soft">{t('guide.intro')}</p>
+      <p className="text-sm text-soft">{t(`${words}.intro`)}</p>
 
       <KeySteps provider={provider} name={name} />
 
@@ -109,7 +114,7 @@ export function ProviderKeyGuide({
         </label>
       )}
       <label className="grid gap-1.5 text-[11px] tracking-[0.14em] text-muted uppercase">
-        {t('guide.paste')}
+        {t(`${words}.paste`)}
         <textarea
           value={credentials}
           onChange={(e) => changeKey(e.target.value)}
@@ -119,7 +124,7 @@ export function ProviderKeyGuide({
           className="rounded border border-line bg-night/60 p-2 font-mono text-xs tracking-normal normal-case text-soft outline-none focus:border-cyan"
         />
       </label>
-      <p className="text-xs text-muted">{t('guide.stored')}</p>
+      <p className="text-xs text-muted">{t(`${words}.stored`)}</p>
 
       {result && result.problems.length > 0 && (
         <ul role="alert" className="grid gap-1 rounded-lg border border-down/45 bg-down/10 px-3 py-2 text-sm text-down">
@@ -133,7 +138,7 @@ export function ProviderKeyGuide({
           {failure}
         </p>
       )}
-      {accepted && <p className="text-sm text-up">{t('guide.accepted', { account: result.account })}</p>}
+      {accepted && <p className="text-sm text-up">{t(`${words}.accepted`, { account: result.account })}</p>}
       {accepted && choosesResources && (
         <ResourcePicker available={result.resources ?? {}} chosen={chosen} onChange={setChosen} />
       )}
@@ -149,11 +154,11 @@ export function ProviderKeyGuide({
             disabled={mustTick}
             onClick={() => onUse(credentials.trim(), result.account!, choosesResources ? tickedOnly(chosen) : null)}
           >
-            {replacing ? t('guide.use') : t('guide.connect')}
+            {replacing ? t(`${words}.use`) : t('guide.connect')}
           </button>
         ) : (
           <button type="button" className="btn btn-solid" disabled={checking || credentials.trim() === ''} onClick={check}>
-            {checking ? t('guide.checking') : t('guide.check')}
+            {checking ? t('guide.checking') : t(`${words}.check`)}
           </button>
         )}
       </div>

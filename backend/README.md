@@ -13,6 +13,7 @@ Ward's API, sign-in, the checks of each project's providers and products, the re
 - [Packages](#packages)
 - [Google Cloud provider](#google-cloud-provider)
 - [Cloudflare provider](#cloudflare-provider)
+- [Neon provider](#neon-provider)
 - [Alert channels](#alert-channels)
 - [The screens inside Spring](#the-screens-inside-spring)
 - [Ticks, schedules and reports](#ticks-schedules-and-reports)
@@ -114,7 +115,7 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
 | `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no provider is connected; 409 if a tick kept running for over 60 s; 404 for someone else's project |
 | `DELETE /api/projects/{id}` | yes | Deletes the project, its providers, products, history and channels (204) |
-| `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, needsCredentials, choosesResources}]`, sorted by name. Each provider is a `Provider` bean. `choosesResources`: the key reaches more than the project (Cloudflare), so its resources are ticked |
+| `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, connectionForm, needsCredentials, choosesResources, catalog}]`, sorted by name. Each provider is a `Provider` bean. `connectionForm`: `STATUS_PAGE`, `READ_ONLY_KEY` (Google Cloud, Cloudflare) or `DIRECT` (Neon); `needsCredentials` follows from it. `choosesResources`: the key reaches more than the project (Cloudflare), so its resources are ticked. `catalog`: what Ward watches (`Catalog`: the status page, checks on every product, and per product its status-page component and its checks as `{status, code}` with `catalog.*` message keys), for the Providers page |
 | `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}], resources}` (200 even with problems; 404 for an unknown provider). `resources`: what the key reaches by product (`{"workers": ["pack-loja"]}`), for providers that choose resources |
 | `GET /api/projects/{id}/providers/{provider}/resources` | yes | What a connected provider's stored key reaches now, by product, to tick again when editing (404 for someone else's project or a provider not connected) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
@@ -204,6 +205,19 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
   - A read the token cannot do (403/404) skips that check; a refused `GET /accounts` makes the box "no access". The worker's own errors are never read.
   - Not read yet: KV and D1 daily read/write limits, R2 limits, Pages certificates' expiry.
 - **Addresses:** `ward.cloudflare.api-url` and `ward.cloudflare.status-url`; the tests point both to a fake Cloudflare (`MockWebServer`).
+
+## Neon provider
+
+`provider/neon/NeonProvider` (key `neon`, `ConnectionForm.DIRECT`), with `NeonAddress` (the connection string), `NeonStatusPage` (layer 1) and `NeonConnector` / `JdbcNeonConnector` (opens the connection; the tests point it at a Testcontainers Postgres). Design: [Neon and the Providers page](../docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md).
+
+- **Why a direct connection:** Neon's API key cannot be made read-only, so Ward does not use it. The person creates, in Neon's SQL Editor, a user that can only read (`CREATE ROLE ward_reader WITH LOGIN PASSWORD '…'; GRANT SELECT ON flyway_schema_history TO ward_reader;`) and pastes `postgresql://ward_reader:<password>@<host>/<database>`.
+- **The string** (`NeonAddress`): a `postgres://` or `postgresql://` URL with user, password, host and database (else `key.neon-not-a-connection`); the host under `.neon.tech`, port 5432 (else `key.neon-not-neon`: Ward connects nowhere else). Ward builds **its own** JDBC URL from host, port and database only — `sslmode=verify-full` with Java's trust store, connect/login 10 s, socket 15 s, read-only — and ignores every pasted parameter (some pgjdbc parameters load classes). User and password go as connection properties, never in a URL; `toString` hides the password. The region comes from the host (`ep-….sa-east-1.aws.neon.tech` → `sa-east-1`; Azure → `azure-…`).
+- **Validation** (`validate`): it connects (wrong user or password, SQLState `28P01` / `28000` → `key.neon-refused`; anything else → `key.neon-unreachable` with Neon's message, cleaned of the password), then refuses a user that can write, naming the first power found (`key.neon-can-write`): superuser, `CREATEROLE`, `CREATEDB`, `BYPASSRLS`, member of `neon_superuser`, `CREATE` on the database or a schema, `INSERT` / `UPDATE` / `DELETE` / `TRUNCATE` on a table. Account shown: `{database} · {user} · {region}`.
+- **Reading, on each run** (the project's schedule; connecting wakes a sleeping database): one product, `postgres` "Neon Postgres", whose resource is the database.
+  1. **Layer 1:** `NeonStatusPage` reads `ward.neon.status-url` (status.io's API for neonstatus.com, no key), at most once a minute: the component "Database Connectivity", in the container of the database's region (matched ignoring case, dashes and the "AWS" prefix). Codes 400 / 500 = **down** (`detail.provider-incident`, Ward does not connect); 200 / 300 / 600 = **warning** (`detail.provider-notice`) unless layer 2 finds worse. A region not on the page, or the page not answering, skips layer 1.
+  2. **Layer 2:** connect (5 s statement timeout). Cannot connect = **down** (`detail.neon-unreachable`, or `detail.neon-quota` when Neon's message says a quota was exceeded). The branch's size (`pg_database_size` of every non-template database) against Neon's own `neon.max_cluster_size` (MB; missing or `-1` = no check): at the limit = **down** (`detail.neon-full`), ≥ 80 % = **warning** (`detail.neon-close`). Otherwise **up** with `detail.neon-ok` (the newest successful `flyway_schema_history` version and the size) or `detail.neon-size` without Flyway.
+  - A wrong password or a removed user makes `inspect` throw: the box says "no access" — Ward lost its access, the project may be fine. A failed migration never changes the status.
+- **Catalog** (`catalog()`): neonstatus.com; "Neon Postgres" follows "Database Connectivity"; its checks as above.
 
 ## Alert channels
 
@@ -313,7 +327,7 @@ Dashboard: https://ward-….run.app
 
 ## Database
 
-The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards, [V4__project_providers.sql](src/main/resources/db/migration/V4__project_providers.sql) the providers connected to a project and their products, [V5__products_replace_components.sql](src/main/resources/db/migration/V5__products_replace_components.sql) removes the hand-made components (and their history) and makes the history per product, [V6__provider_credentials.sql](src/main/resources/db/migration/V6__provider_credentials.sql) adds a connection's encrypted key and its account, [V7__three_statuses.sql](src/main/resources/db/migration/V7__three_statuses.sql) turns the old `SLEEPING` / `PRESENT` history into `UP`, and [V8__provider_resources.sql](src/main/resources/db/migration/V8__provider_resources.sql) adds the resources ticked for a connection. Hibernate only validates (`ddl-auto=validate`).
+The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards, [V4__project_providers.sql](src/main/resources/db/migration/V4__project_providers.sql) the providers connected to a project and their products, [V5__products_replace_components.sql](src/main/resources/db/migration/V5__products_replace_components.sql) removes the hand-made components (and their history) and makes the history per product, [V6__provider_credentials.sql](src/main/resources/db/migration/V6__provider_credentials.sql) adds a connection's encrypted key and its account, [V7__three_statuses.sql](src/main/resources/db/migration/V7__three_statuses.sql) turns the old `SLEEPING` / `PRESENT` history into `UP`, and [V8__provider_resources.sql](src/main/resources/db/migration/V8__provider_resources.sql) adds the resources ticked for a connection. Neon needs no migration: its connection string is stored like a key (encrypted, `project_provider.credentials`). Hibernate only validates (`ddl-auto=validate`).
 
 | Table | What it stores |
 |---|---|

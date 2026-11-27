@@ -1,6 +1,8 @@
 package com.leonycosta.ward.provider.cloudflare;
 
 import com.leonycosta.ward.config.HttpClients;
+import com.leonycosta.ward.provider.Catalog;
+import com.leonycosta.ward.provider.ConnectionForm;
 import com.leonycosta.ward.provider.Detail;
 import com.leonycosta.ward.provider.Inspection;
 import com.leonycosta.ward.provider.ProductReport;
@@ -112,8 +114,13 @@ public class CloudflareProvider implements Provider {
     }
 
     @Override
-    public boolean needsCredentials() {
-        return true;
+    public ConnectionForm connectionForm() {
+        return ConnectionForm.READ_ONLY_KEY;
+    }
+
+    @Override
+    public Catalog catalog() {
+        return CloudflareProducts.catalog();
     }
 
     // a token reaches the whole account: the person ticks the project's resources

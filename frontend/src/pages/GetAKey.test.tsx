@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n'
 import { renderApp } from '../test/app'
+import { info } from '../test/data'
 
 // How to get a key: choose a provider, see how to create its read-only key (in the console or with its CLI).
 
@@ -15,8 +16,9 @@ function answerApi(locale = 'en') {
           ? { id: '1', email: 'leony@test.com', name: 'Leony', avatarUrl: null, locale }
           : url === '/api/providers'
             ? [
-                { key: 'cloudflare', name: 'Cloudflare', needsCredentials: true, choosesResources: true },
-                { key: 'google-cloud', name: 'Google Cloud', needsCredentials: true, choosesResources: false },
+                info('cloudflare', 'Cloudflare', 'READ_ONLY_KEY', true),
+                info('google-cloud', 'Google Cloud', 'READ_ONLY_KEY'),
+                info('neon', 'Neon', 'DIRECT'),
               ]
             : { projects: [] }
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
@@ -31,15 +33,29 @@ describe('GetAKey', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('lists the providers; Neon, not ready yet, says "soon" and cannot be chosen', async () => {
+  it('lists the providers, Neon among them, with nothing left "soon"', async () => {
     renderApp('/how-to-get-a-key')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'How to get a key' })).toBeInTheDocument()
     const main = screen.getByRole('main')
     expect(await within(main).findByRole('button', { name: 'Cloudflare' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(main).getByRole('button', { name: 'Google Cloud' })).toHaveAttribute('aria-pressed', 'false')
-    expect(within(main).getByRole('button', { name: 'Neon soon' })).toBeDisabled()
-    expect(within(main).queryByRole('button', { name: 'Cloudflare soon' })).not.toBeInTheDocument()
+    expect(within(main).getByRole('button', { name: 'Neon' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(main).queryByRole('button', { name: /soon/ })).not.toBeInTheDocument()
+  })
+
+  it('Neon shows the console steps with the SQL that creates the read-only user, and no CLI', async () => {
+    const user = userEvent.setup()
+    renderApp('/how-to-get-a-key')
+
+    const main = await screen.findByRole('main')
+    await user.click(await within(main).findByRole('button', { name: 'Neon' }))
+
+    const steps = within(main).getByRole('list', { name: 'In the Neon console' })
+    expect(within(steps).getByText(/CREATE ROLE ward_reader WITH LOGIN PASSWORD/)).toBeInTheDocument()
+    expect(within(steps).getByText(/GRANT SELECT ON flyway_schema_history TO ward_reader/)).toBeInTheDocument()
+    expect(within(steps).getByText(/postgresql:\/\/ward_reader:/)).toBeInTheDocument()
+    expect(within(main).queryByRole('list', { name: /^With / })).not.toBeInTheDocument()
   })
 
   it('Cloudflare shows the dashboard steps, naming each Read permission, and no CLI', async () => {
@@ -88,7 +104,7 @@ describe('GetAKey', () => {
     renderApp('/how-to-get-a-key')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Como pegar a chave' })).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Neon em breve' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Neon' })).toBeEnabled()
     expect(screen.getByRole('list', { name: 'No painel da Cloudflare' })).toBeInTheDocument()
   })
 })

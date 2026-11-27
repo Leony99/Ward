@@ -7,8 +7,8 @@ import { hasCli, hasKeyInstructions, stepsTitle } from '../components/keys'
 // "How to get a key": choose a provider, see how to create its read-only key, in its console and with its CLI. The key
 // itself is sent in the project's window, which checks it.
 
-// Providers on the way: shown as "soon", not choosable
-const SOON = ['Neon']
+// Providers on the way: shown as "soon", not choosable (none right now)
+const SOON: string[] = []
 
 export function GetAKey() {
   const { t } = useTranslation()
@@ -61,7 +61,9 @@ export function GetAKey() {
           )}
           <div className="grid gap-2 md:col-span-2">
             <KeyNotes provider={current.key} />
-            <p className="text-sm text-soft">{t('how.keys.send', { name: current.name })}</p>
+            <p className="text-sm text-soft">
+              {t(current.connectionForm === 'DIRECT' ? 'how.keys.sendConnection' : 'how.keys.send', { name: current.name })}
+            </p>
           </div>
         </div>
       )}

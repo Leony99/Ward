@@ -1,6 +1,8 @@
 package com.leonycosta.ward.provider.google;
 
 import com.leonycosta.ward.config.HttpClients;
+import com.leonycosta.ward.provider.Catalog;
+import com.leonycosta.ward.provider.ConnectionForm;
 import com.leonycosta.ward.provider.Detail;
 import com.leonycosta.ward.provider.Inspection;
 import com.leonycosta.ward.provider.ProductReport;
@@ -144,8 +146,13 @@ public class GoogleCloudProvider implements Provider {
     }
 
     @Override
-    public boolean needsCredentials() {
-        return true;
+    public ConnectionForm connectionForm() {
+        return ConnectionForm.READ_ONLY_KEY;
+    }
+
+    @Override
+    public Catalog catalog() {
+        return GoogleProducts.catalog();
     }
 
     // ------------------------------------------------------------------ validate

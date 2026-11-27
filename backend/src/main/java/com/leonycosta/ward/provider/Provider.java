@@ -10,10 +10,20 @@ public interface Provider {
     // shown on the box: "Google Cloud"
     String name();
 
-    // Whether connecting needs a key (credentials). Ward stores it encrypted and hands it back, decrypted, in
-    // ProviderConnection on every run.
+    // How Ward connects to it: only its status page, a read-only key, or a direct read-only connection
+    default ConnectionForm connectionForm() {
+        return ConnectionForm.STATUS_PAGE;
+    }
+
+    // Whether connecting needs a key or a connection string (credentials): every form but the status page. Ward stores
+    // it encrypted and hands it back, decrypted, in ProviderConnection on every run.
     default boolean needsCredentials() {
-        return false;
+        return connectionForm() != ConnectionForm.STATUS_PAGE;
+    }
+
+    // What Ward watches at this provider, product by product and layer by layer (the Providers page)
+    default Catalog catalog() {
+        return Catalog.EMPTY;
     }
 
     // Checks a key before it is stored: that it works, that it can read what Ward needs, and that it cannot do more

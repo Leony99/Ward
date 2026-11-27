@@ -1,6 +1,13 @@
-import type { Product, ProductStatus, Project, Provider, Schedule } from '../api/types'
+import type { Catalog, ConnectionForm, Product, ProductStatus, Project, Provider, ProviderInfo, Schedule } from '../api/types'
 
 // Sample data for the screen tests.
+
+export const NO_CATALOG: Catalog = { statusPage: null, everyProduct: [], products: [] }
+
+// A provider Ward offers (GET /api/providers)
+export function info(key: string, name: string, connectionForm: ConnectionForm, choosesResources = false, catalog = NO_CATALOG): ProviderInfo {
+  return { key, name, connectionForm, needsCredentials: connectionForm !== 'STATUS_PAGE', choosesResources, catalog }
+}
 
 // Every 60 min, São Paulo time (the default of a new project)
 export const HOURLY: Schedule = { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [], timeZone: 'America/Sao_Paulo' }
