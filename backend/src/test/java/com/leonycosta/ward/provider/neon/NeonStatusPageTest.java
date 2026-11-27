@@ -65,14 +65,14 @@ class NeonStatusPageTest {
     }
 
     private ProductStatus statusOf(String region) {
-        return statusPage.notice(region).map(NeonStatusPage.Notice::status).orElse(null);
+        return statusPage.notice("Database Connectivity", region).map(NeonStatusPage.Notice::status).orElse(null);
     }
 
     @Test
     void operationalIsNothing() {
         components = "[" + component("Database Connectivity", "AWS sa-east-1:100:Operational") + "]";
 
-        assertThat(statusPage.notice("sa-east-1")).isEmpty();
+        assertThat(statusPage.notice("Database Connectivity", "sa-east-1")).isEmpty();
     }
 
     @Test
@@ -80,7 +80,7 @@ class NeonStatusPageTest {
         components = "[" + component("Database Connectivity", "AWS sa-east-1:300:Degraded Performance") + "]";
 
         assertThat(statusOf("sa-east-1")).isEqualTo(ProductStatus.WARNING);
-        assertThat(statusPage.notice("sa-east-1").orElseThrow().description())
+        assertThat(statusPage.notice("Database Connectivity", "sa-east-1").orElseThrow().description())
                 .isEqualTo("Database Connectivity (AWS sa-east-1): Degraded Performance");
     }
 
@@ -112,28 +112,29 @@ class NeonStatusPageTest {
     }
 
     @Test
-    void otherComponentsAreIgnored() {
-        components = "[" + component("Console API", "AWS sa-east-1:500:Service Disruption") + ","
+    void eachComponentIsReadOnItsOwn() {
+        components = "[" + component("Managed Better Auth", "AWS sa-east-1:500:Service Disruption") + ","
                 + component("Database Connectivity", "AWS sa-east-1:100:Operational") + "]";
 
-        assertThat(statusPage.notice("sa-east-1")).isEmpty();
+        assertThat(statusPage.notice("Database Connectivity", "sa-east-1")).isEmpty();
+        assertThat(statusPage.notice("Managed Better Auth", "sa-east-1").orElseThrow().status()).isEqualTo(ProductStatus.DOWN);
     }
 
     @Test
     void anUnknownRegionOrAFailingPageIsNothing() {
         components = "[" + component("Database Connectivity", "AWS sa-east-1:500:Service Disruption") + "]";
-        assertThat(statusPage.notice("eu-west-9")).isEmpty();
-        assertThat(statusPage.notice(null)).isEmpty();
+        assertThat(statusPage.notice("Database Connectivity", "eu-west-9")).isEmpty();
+        assertThat(statusPage.notice("Database Connectivity", null)).isEmpty();
 
         NeonStatusPage failing = new NeonStatusPage(page.url("/nope").toString(), RestClient.builder().build(),
                 Clock.systemUTC());
-        assertThat(failing.notice("sa-east-1")).isEmpty();
+        assertThat(failing.notice("Database Connectivity", "sa-east-1")).isEmpty();
     }
 
     @Test
     void cachedForAMinute() {
-        statusPage.notice("sa-east-1");
-        statusPage.notice("us-east-1");
+        statusPage.notice("Database Connectivity", "sa-east-1");
+        statusPage.notice("Database Connectivity", "us-east-1");
 
         assertThat(calls.get()).isEqualTo(1);
     }

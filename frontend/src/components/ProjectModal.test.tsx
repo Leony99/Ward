@@ -148,7 +148,7 @@ describe('ProjectModal', () => {
 
     const guide = screen.getByRole('region', { name: 'Connect Google Cloud' })
     expect(within(within(guide).getByRole('list', { name: 'In the Google Cloud console' })).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(guide).getByText(/Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser/)).toBeInTheDocument()
+    expect(within(guide).getByText(/only these roles: Cloud Asset Viewer and Browser/)).toBeInTheDocument()
     expect(within(guide).getByText('Not Admin, Developer or Editor')).toBeInTheDocument()
     expect(within(guide).getByRole('link', { name: 'Open the Cloud Asset API' })).toBeInTheDocument()
     expect(within(guide).getByRole('link', { name: 'Open the Cloud Resource Manager API' })).toHaveAttribute(
@@ -160,7 +160,7 @@ describe('ProjectModal', () => {
       'https://console.cloud.google.com/apis/library/cloudbilling.googleapis.com',
     )
     expect(within(guide).getByText(/cloudasset.googleapis.com cloudresourcemanager.googleapis.com cloudbilling.googleapis.com/)).toBeInTheDocument()
-    expect(within(guide).getByText(/cloudscheduler.viewer browser/)).toBeInTheDocument()
+    expect(within(guide).getByText(/for role in cloudasset.viewer browser/)).toBeInTheDocument()
     expect(within(guide).getByText(/gcloud iam service-accounts keys create/)).toBeInTheDocument()
     expect(within(guide).getByText(/new organizations block key creation by default/)).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Connected providers' })).not.toBeInTheDocument()
@@ -171,7 +171,7 @@ describe('ProjectModal', () => {
     const onCheckKey = vi.fn().mockResolvedValue({
       account: null,
       problems: [
-        { code: 'key.missing', args: ['run.services.get', 'Cloud Run Viewer'] },
+        { code: 'key.missing', args: ['resourcemanager.projects.get', 'Browser'] },
         { code: 'key.too-much', args: ['run.services.delete'] },
       ],
     })
@@ -183,7 +183,7 @@ describe('ProjectModal', () => {
 
     expect(onCheckKey).toHaveBeenCalledWith('google-cloud', 'bad key')
     const problems = await screen.findByRole('alert')
-    expect(problems).toHaveTextContent('the key lacks run.services.get: give the account the role Cloud Run Viewer')
+    expect(problems).toHaveTextContent('the key lacks resourcemanager.projects.get: give the account the role Browser')
     expect(problems).toHaveTextContent('the key can do more than read (run.services.delete)')
     expect(screen.queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument()
   })
@@ -268,7 +268,7 @@ describe('ProjectModal', () => {
     await user.click(connect)
 
     expect(within(connected()).getByText('Cloudflare')).toBeInTheDocument()
-    expect(within(connected()).getByText('Workers: pack-loja')).toBeInTheDocument()
+    expect(within(connected()).getByText('Cloudflare Workers: pack-loja')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Create project' }))
     expect(onSave.mock.calls[0][0].providers).toEqual([
       { provider: 'cloudflare', credentials: 'cf-token', resources: { workers: ['pack-loja'] } },

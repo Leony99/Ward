@@ -24,12 +24,14 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 // Cloudflare against a fake Cloudflare API (MockWebServer): the token is checked — active, one account, and only Read
-// permissions, which Ward sees by reading the token's own details — then the project's products are read.
+// permissions, which Ward sees by reading the token's own details — then the project's products are read the same way
+// as Google's: layer 1 the status page, layer 2 the state of each ticked resource from the product's own list (a
+// product with a state table) or exists = up (one without). Zones bring the features every zone has, and the ones a
+// zone setting turns on.
 class CloudflareProviderTest {
 
     private static final String TOKEN = "cf-secret-token-123";
@@ -49,9 +51,9 @@ class CloudflareProviderTest {
     // the rest of the API, by path: an answer ("result" of the envelope), or an error status
     final Map<String, String> api = new ConcurrentHashMap<>();
     final Map<String, Integer> errors = new ConcurrentHashMap<>();
-    volatile long requestsToday = 1_000;
     volatile String statusComponents = "[]";
-    final AtomicInteger layer2Calls = new AtomicInteger();
+    // every path Ward asked for
+    final List<String> requested = new CopyOnWriteArrayList<>();
 
     // "now" for the tests: 2026-11-26 15:00 UTC
     static final Instant NOW = Instant.parse("2026-11-26T15:00:00Z");
@@ -69,17 +71,9 @@ class CloudflareProviderTest {
         String base = cloudflare.url("").toString().replaceAll("/$", "");
         provider = new CloudflareProvider(new CloudflareEndpoints(base, base), RestClient.builder(),
                 Clock.fixed(NOW, ZoneOffset.UTC));
-        // the Pack's account: one Worker, deployed, reached at its workers.dev address only
+        // an account with one Worker and no zone
         api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"pack-loja\"}]");
-        api.put("/accounts/" + ACCOUNT + "/workers/scripts/pack-loja/deployments",
-                "{\"deployments\":[{\"id\":\"d1\",\"created_on\":\"2026-11-20T10:00:00Z\"}]}");
-        api.put("/accounts/" + ACCOUNT + "/workers/domains", "[]");
         api.put("/zones", "[]");
-        api.put("/accounts/" + ACCOUNT + "/pages/projects", "[]");
-        api.put("/accounts/" + ACCOUNT + "/r2/buckets", "{\"buckets\":[]}");
-        api.put("/accounts/" + ACCOUNT + "/d1/database", "[]");
-        api.put("/accounts/" + ACCOUNT + "/storage/kv/namespaces", "[]");
-        errors.put("/accounts/" + ACCOUNT + "/subscriptions", 403);
     }
 
     @AfterEach
@@ -109,18 +103,9 @@ class CloudflareProviderTest {
         };
     }
 
-    // the inventory and layer 2
+    // the product lists and the zone settings; anything not set is a 404
     MockResponse other(String path, RecordedRequest request) {
-        // the inventory lists are the catalog's; anything else is a layer 2 read
-        boolean inventory = CloudflareProducts.ALL.stream().anyMatch(p -> path.equals("/accounts/" + ACCOUNT + p.list()));
-        if (!inventory) {
-            layer2Calls.incrementAndGet();
-        }
-        if (path.equals("/graphql")) {
-            return new MockResponse.Builder().addHeader("Content-Type", "application/json")
-                    .body("{\"data\":{\"viewer\":{\"accounts\":[{\"workersInvocationsAdaptive\":[{\"sum\":{\"requests\":"
-                            + requestsToday + "}}]}]}},\"errors\":null}").build();
-        }
+        requested.add(path);
         if (errors.containsKey(path)) {
             return new MockResponse.Builder().code(errors.get(path)).addHeader("Content-Type", "application/json")
                     .body("{\"success\":false,\"errors\":[{\"code\":10000,\"message\":\"Authentication error\"}]}").build();
@@ -222,9 +207,16 @@ class CloudflareProviderTest {
 
     @Test
     void aMissingPermissionIsNamed() {
-        permissions.remove("D1 Read");
+        permissions.remove("Zone Read");
 
-        assertThat(provider.validate(TOKEN).problems()).containsExactly(Detail.of("key.cloudflare-missing", "D1 Read"));
+        assertThat(provider.validate(TOKEN).problems()).containsExactly(Detail.of("key.cloudflare-missing", "Zone Read"));
+    }
+
+    @Test
+    void onlyZoneReadIsRequiredEveryProductsPermissionIsOptional() {
+        permissions = new ArrayList<>(List.of("Zone Read"));
+
+        assertThat(provider.validate(TOKEN).valid()).isTrue();
     }
 
     @Test
@@ -283,6 +275,17 @@ class CloudflareProviderTest {
         assertThat(v.resources()).containsOnlyKeys("workers");
     }
 
+    @Test
+    void zonesAndWhatTheyHoldAreListedToTickButNotTheFeaturesEveryZoneHas() {
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+        api.put("/zones/z1/healthchecks", "[{\"name\":\"api-check\",\"status\":\"healthy\"}]");
+
+        Map<String, List<String>> resources = provider.validate(TOKEN).resources();
+
+        assertThat(resources).containsEntry("zones", List.of("pack.com")).containsEntry("health-checks", List.of("api-check"));
+        assertThat(resources).doesNotContainKeys("dns", "cdn-cache", "argo-smart-routing");
+    }
+
     // ------------------------------------------------------------------ inventory
 
     Inspection inspect(Map<String, List<String>> chosen) {
@@ -325,161 +328,128 @@ class CloudflareProviderTest {
     // ------------------------------------------------------------------ layer 1
 
     @Test
-    void anOutageOnTheStatusPageIsDownWithoutReadingLayer2() {
+    void anOutageOnTheStatusPageIsDown() {
         statusComponents = "[{\"id\":\"w\",\"name\":\"Workers\",\"status\":\"major_outage\"}]";
 
         ProductReport workers = product(inspect(Map.of("workers", List.of("pack-loja"))), "workers");
 
         assertThat(workers.status()).isEqualTo(ProductStatus.DOWN);
         assertThat(workers.detail()).isEqualTo(Detail.of("detail.provider-incident", "Workers: major outage"));
-        assertThat(layer2Calls.get()).isZero();
     }
 
     @Test
     void aDegradedProductIsAWarningUnlessLayer2FindsWorse() {
-        statusComponents = "[{\"id\":\"w\",\"name\":\"Workers\",\"status\":\"degraded_performance\"}]";
+        statusComponents = "[{\"id\":\"p\",\"name\":\"Pages\",\"status\":\"degraded_performance\"}]";
+        pagesProject("success");
 
-        ProductReport workers = product(inspect(Map.of("workers", List.of("pack-loja"))), "workers");
-        assertThat(workers.status()).isEqualTo(ProductStatus.WARNING);
-        assertThat(workers.detail()).isEqualTo(Detail.of("detail.provider-notice", "Workers: degraded performance"));
+        ProductReport pages = product(inspect(Map.of("pages", List.of("pack-site"))), "pages");
+        assertThat(pages.status()).isEqualTo(ProductStatus.WARNING);
+        assertThat(pages.detail()).isEqualTo(Detail.of("detail.provider-notice", "Pages: degraded performance"));
 
-        api.put("/accounts/" + ACCOUNT + "/workers/scripts/pack-loja/deployments", "{\"deployments\":[]}");
-        assertThat(product(inspect(Map.of("workers", List.of("pack-loja"))), "workers").status())
-                .isEqualTo(ProductStatus.DOWN);
+        pagesProject("failure");
+        assertThat(product(inspect(Map.of("pages", List.of("pack-site"))), "pages").status()).isEqualTo(ProductStatus.DOWN);
     }
 
-    // ------------------------------------------------------------------ layer 2: Workers
+    // ------------------------------------------------------------------ layer 2: the state, or exists = up
 
-    private void customDomain(String zoneStatus, String certStatus, String expiresOn) {
-        api.put("/accounts/" + ACCOUNT + "/workers/domains",
-                "[{\"hostname\":\"pack.com.br\",\"service\":\"pack-loja\",\"zone_id\":\"z1\",\"zone_name\":\"pack.com.br\"}]");
-        api.put("/zones/z1", "{\"id\":\"z1\",\"name\":\"pack.com.br\",\"status\":\"" + zoneStatus + "\"}");
-        api.put("/zones/z1/ssl/certificate_packs", "[{\"hosts\":[\"pack.com.br\"],\"status\":\"" + certStatus + "\","
-                + "\"certificates\":[{\"expires_on\":\"" + expiresOn + "\"}]}]");
-    }
-
-    private ProductReport workers() {
-        return product(inspect(Map.of("workers", List.of("pack-loja"))), "workers");
+    private void pagesProject(String stage) {
+        api.put("/accounts/" + ACCOUNT + "/pages/projects", "[{\"name\":\"pack-site\",\"latest_deployment\":"
+                + "{\"latest_stage\":{\"name\":\"deploy\",\"status\":\"" + stage + "\"}}}]");
     }
 
     @Test
-    void aWorkerWithoutADeploymentIsDown() {
-        api.put("/accounts/" + ACCOUNT + "/workers/scripts/pack-loja/deployments", "{\"deployments\":[]}");
+    void aProductWithAStateIsReadByItsTableFromItsOwnList() {
+        pagesProject("success");
+        assertThat(product(inspect(Map.of("pages", List.of("pack-site"))), "pages").status()).isEqualTo(ProductStatus.UP);
 
-        assertThat(workers().status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(workers().detail()).isEqualTo(Detail.of("detail.cloudflare-no-deployment", "pack-loja"));
+        pagesProject("failure");
+        ProductReport failed = product(inspect(Map.of("pages", List.of("pack-site"))), "pages");
+        assertThat(failed.status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(failed.detail()).isEqualTo(Detail.of("detail.resource-state", "pack-site", "failure"));
     }
 
     @Test
-    void aCustomDomainWhoseZoneIsNotActiveIsDown() {
-        customDomain("pending", "active", "2027-02-01T00:00:00Z");
+    void theWorstTickedResourceDecides() {
+        api.put("/accounts/" + ACCOUNT + "/cfd_tunnel", "[{\"name\":\"office\",\"status\":\"healthy\"},"
+                + "{\"name\":\"db\",\"status\":\"degraded\"},{\"name\":\"old\",\"status\":\"down\"}]");
 
-        assertThat(workers().status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(workers().detail()).isEqualTo(Detail.of("detail.cloudflare-domain-inactive", "pack.com.br"));
+        assertThat(product(inspect(Map.of("tunnel", List.of("office", "db"))), "tunnel").status()).isEqualTo(ProductStatus.WARNING);
+        ProductReport down = product(inspect(Map.of("tunnel", List.of("office", "db", "old"))), "tunnel");
+        assertThat(down.status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(down.detail()).isEqualTo(Detail.of("detail.resource-state", "old", "down"));
     }
 
     @Test
-    void aCertificateNotActiveIsDownAndOneExpiringSoonIsAWarning() {
-        customDomain("active", "expired", "2026-11-20T00:00:00Z");
-        assertThat(workers().status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(workers().detail()).isEqualTo(Detail.of("detail.cloudflare-certificate", "pack.com.br"));
+    void aStateTheTableDoesNotKnowFollowsTheWordRule() {
+        api.put("/accounts/" + ACCOUNT + "/cfd_tunnel", "[{\"name\":\"office\",\"status\":\"brand_new_error\"}]");
 
-        customDomain("active", "active", "2026-12-06T15:00:00Z");
-        assertThat(workers().status()).isEqualTo(ProductStatus.WARNING);
-        assertThat(workers().detail()).isEqualTo(Detail.of("detail.cloudflare-certificate-expiring", "pack.com.br", "10"));
-
-        customDomain("active", "active", "2027-02-01T00:00:00Z");
-        assertThat(workers().status()).isEqualTo(ProductStatus.UP);
+        assertThat(product(inspect(Map.of("tunnel", List.of("office"))), "tunnel").status()).isEqualTo(ProductStatus.DOWN);
     }
 
     @Test
-    void aRouteOnAZoneThatIsNotActiveIsDown() {
-        api.put("/zones", "[{\"id\":\"z2\",\"name\":\"pack.dev\",\"status\":\"moved\"}]");
-        api.put("/zones/z2/workers/routes", "[{\"pattern\":\"pack.dev/*\",\"script\":\"pack-loja\"}]");
-
-        assertThat(workers().status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(workers().detail()).isEqualTo(Detail.of("detail.cloudflare-domain-inactive", "pack.dev"));
-    }
-
-    @Test
-    void theFreePlansDailyLimitReachedIsDownAndCloseToItIsAWarning() {
-        requestsToday = 100_000;
-        assertThat(workers().status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(workers().detail()).isEqualTo(Detail.of("detail.cloudflare-limit-reached", "100000"));
-
-        requestsToday = 85_000;
-        assertThat(workers().status()).isEqualTo(ProductStatus.WARNING);
-        assertThat(workers().detail()).isEqualTo(Detail.of("detail.cloudflare-limit-close", "85", "100000"));
-    }
-
-    @Test
-    void aPaidPlanHasNoDailyLimit() {
-        errors.remove("/accounts/" + ACCOUNT + "/subscriptions");
-        api.put("/accounts/" + ACCOUNT + "/subscriptions", "[{\"rate_plan\":{\"id\":\"workers_paid\"}}]");
-        requestsToday = 2_000_000;
-
-        assertThat(workers().status()).isEqualTo(ProductStatus.UP);
-    }
-
-    @Test
-    void errorsOfTheWorkersOwnCodeNeverCount() {
-        // the API reports invocations, not their outcome: only the request count is read, so a Worker throwing
-        // exceptions stays UP (Leony's rule: the app's own code is not checked)
-        requestsToday = 5_000;
-
-        assertThat(workers().status()).isEqualTo(ProductStatus.UP);
-    }
-
-    // ------------------------------------------------------------------ layer 2: the other products
-
-    @Test
-    void aPagesProjectWithoutAProductionDeploymentOrWithAnInactiveDomainIsDown() {
-        api.put("/accounts/" + ACCOUNT + "/pages/projects", "[{\"name\":\"docs\",\"canonical_deployment\":null}]");
-        api.put("/accounts/" + ACCOUNT + "/pages/projects/docs/domains", "[]");
-        ProductReport pages = product(inspect(Map.of("pages", List.of("docs"))), "pages");
-        assertThat(pages.status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(pages.detail()).isEqualTo(Detail.of("detail.cloudflare-no-deployment", "docs"));
-
-        api.put("/accounts/" + ACCOUNT + "/pages/projects", "[{\"name\":\"docs\",\"canonical_deployment\":{\"id\":\"x\"}}]");
-        api.put("/accounts/" + ACCOUNT + "/pages/projects/docs/domains", "[{\"name\":\"docs.pack.com.br\",\"status\":\"pending\"}]");
-        pages = product(inspect(Map.of("pages", List.of("docs"))), "pages");
-        assertThat(pages.status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(pages.detail()).isEqualTo(Detail.of("detail.cloudflare-domain-inactive", "docs.pack.com.br"));
-
-        api.put("/accounts/" + ACCOUNT + "/pages/projects/docs/domains", "[{\"name\":\"docs.pack.com.br\",\"status\":\"active\"}]");
-        assertThat(product(inspect(Map.of("pages", List.of("docs"))), "pages").status()).isEqualTo(ProductStatus.UP);
-    }
-
-    @Test
-    void aD1DatabaseAtItsSizeLimitIsDownAndCloseToItIsAWarning() {
-        // free plan: 500 MB per database
-        api.put("/accounts/" + ACCOUNT + "/d1/database", "[{\"uuid\":\"u1\",\"name\":\"main\",\"file_size\":524288000}]");
-        ProductReport d1 = product(inspect(Map.of("d1", List.of("main"))), "d1");
-        assertThat(d1.status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(d1.detail()).isEqualTo(Detail.of("detail.cloudflare-database-full", "main"));
-
-        api.put("/accounts/" + ACCOUNT + "/d1/database", "[{\"uuid\":\"u1\",\"name\":\"main\",\"file_size\":440401920}]");
-        d1 = product(inspect(Map.of("d1", List.of("main"))), "d1");
-        assertThat(d1.status()).isEqualTo(ProductStatus.WARNING);
-        assertThat(d1.detail()).isEqualTo(Detail.of("detail.cloudflare-database-close", "main", "84"));
-    }
-
-    @Test
-    void r2AndKvWithoutAStateOfTheirOwnAreUpWhileTheyExist() {
+    void aProductWithoutAStateIsUpWhileItExistsAndNothingElseIsAsked() {
         api.put("/accounts/" + ACCOUNT + "/r2/buckets", "{\"buckets\":[{\"name\":\"fotos\"}]}");
-        api.put("/accounts/" + ACCOUNT + "/storage/kv/namespaces", "[{\"id\":\"n1\",\"title\":\"sessions\"}]");
 
-        Inspection i = inspect(Map.of("r2", List.of("fotos"), "kv", List.of("sessions")));
+        Inspection i = inspect(Map.of("workers", List.of("pack-loja"), "r2", List.of("fotos")));
 
-        assertThat(i.products()).extracting(ProductReport::product).containsExactly("r2", "kv");
-        assertThat(i.products()).allSatisfy(p -> assertThat(p.status()).isEqualTo(ProductStatus.UP));
+        assertThat(i.products()).extracting(ProductReport::status).containsOnly(ProductStatus.UP);
+        // no deployments, domains, certificates or daily requests: only the lists
+        assertThat(requested).noneMatch(p -> p.contains("deployments") || p.contains("graphql") || p.contains("certificate"));
+    }
+
+    // ------------------------------------------------------------------ zones
+
+    @Test
+    void aTickedZoneIsReadByItsStateAndBringsTheFeaturesEveryZoneHas() {
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+
+        Inspection i = inspect(Map.of("zones", List.of("pack.com")));
+
+        assertThat(product(i, "zones").status()).isEqualTo(ProductStatus.UP);
+        assertThat(product(i, "dns").resources()).containsExactly("pack.com");
+        assertThat(product(i, "cdn-cache").resources()).containsExactly("pack.com");
+
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"pending\"}]");
+        assertThat(product(inspect(Map.of("zones", List.of("pack.com"))), "zones").status()).isEqualTo(ProductStatus.WARNING);
+
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"moved\"}]");
+        assertThat(product(inspect(Map.of("zones", List.of("pack.com"))), "zones").status()).isEqualTo(ProductStatus.DOWN);
     }
 
     @Test
-    void aCheckThatCannotBeReadIsSkipped() {
-        customDomain("active", "active", "2027-02-01T00:00:00Z");
-        errors.put("/zones/z1/ssl/certificate_packs", 403);
+    void anOutageOfAZoneFeatureReachesTheProjectsWithZones() {
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+        statusComponents = "[{\"id\":\"d\",\"name\":\"Authoritative DNS\",\"status\":\"major_outage\"}]";
 
-        assertThat(workers().status()).isEqualTo(ProductStatus.UP);
+        assertThat(product(inspect(Map.of("zones", List.of("pack.com"))), "dns").status()).isEqualTo(ProductStatus.DOWN);
+        // without a zone, DNS is not there
+        assertThat(inspect(Map.of("workers", List.of("pack-loja"))).products()).extracting(ProductReport::product)
+                .doesNotContain("dns");
+    }
+
+    @Test
+    void aFeatureAZoneTurnsOnShowsOnlyWhereItIsOn() {
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"},"
+                + "{\"id\":\"z2\",\"name\":\"blog.com\",\"status\":\"active\"}]");
+        api.put("/zones/z1/argo/smart_routing", "{\"id\":\"smart_routing\",\"value\":\"on\"}");
+        api.put("/zones/z2/argo/smart_routing", "{\"id\":\"smart_routing\",\"value\":\"off\"}");
+
+        ProductReport argo = product(inspect(Map.of("zones", List.of("pack.com", "blog.com"))), "argo-smart-routing");
+
+        assertThat(argo.resources()).containsExactly("pack.com");
+        api.put("/zones/z1/argo/smart_routing", "{\"id\":\"smart_routing\",\"value\":\"off\"}");
+        assertThat(inspect(Map.of("zones", List.of("pack.com", "blog.com"))).products()).extracting(ProductReport::product)
+                .doesNotContain("argo-smart-routing");
+    }
+
+    @Test
+    void whatAZoneHoldsIsTickedAndReadByItsState() {
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+        api.put("/zones/z1/healthchecks", "[{\"name\":\"api-check\",\"status\":\"unhealthy\"}]");
+
+        ProductReport checks = product(inspect(Map.of("health-checks", List.of("api-check"))), "health-checks");
+
+        assertThat(checks.status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(checks.detail()).isEqualTo(Detail.of("detail.resource-state", "api-check", "unhealthy"));
     }
 }

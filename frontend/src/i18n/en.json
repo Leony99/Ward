@@ -209,7 +209,8 @@
     "neon-unreachable": "cannot connect: {{0}}",
     "neon-quota": "Neon stopped the database: {{0}}",
     "neon-full": "the database {{0}} reached its {{1}} limit: writes fail",
-    "neon-close": "the database {{0}} is {{1}} % of its {{2}} limit"
+    "neon-close": "the database {{0}} is {{1}} % of its {{2}} limit",
+    "resource-state": "{{0}} is {{1}}"
   },
   "guide": {
     "title": "Connect {{name}}",
@@ -218,7 +219,7 @@
     "step1ResourceManager": "Open the Cloud Resource Manager API",
     "step1Billing": "Open the Cloud Billing API",
     "step2": "Create a service account (IAM & Admin → Service accounts → Create), for example <code>ward-reader</code>.",
-    "step3": "Give it only these roles: Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser (to read whether billing is on). <b>Not Admin, Developer or Editor</b>: the search lists them side by side, and Ward refuses keys that can change things or read secret values. Skip the optional step \"Principals with access\".",
+    "step3": "Give it only these roles: Cloud Asset Viewer and Browser (to read whether billing is on). Cloud Asset Viewer reads the whole inventory, with the state of each resource: that is all of layer 2. <b>Not Admin, Developer or Editor</b>: the search lists them side by side, and Ward refuses keys that can change things or read secret values. Skip the optional step \"Principals with access\".",
     "step4": "Create a JSON key (the account → Keys → Add key → Create new key → JSON) and download it.",
     "step5": "Send the file here, or paste its content, and check it.",
     "commands": "Or do it with gcloud, which cannot pick a wrong role (in the Cloud Shell, or replace PROJECT with your project id)",
@@ -284,44 +285,111 @@
   "how": {
     "eyebrow": "Guide",
     "title": "How Ward works",
-    "intro": "Ward watches the products your projects use at each provider and tells you, for each one, whether it is working right now. Below: how that is checked.",
-    "keysLink": "To give Ward the read-only key it needs, see",
+    "intro": "Ward watches the products your projects use at each provider and says, for each one, whether it works right now. Below: how to use it, how it checks, and what each provider covers.",
     "check": {
       "title": "How a provider is checked",
-      "intro": "For each product a project uses at a provider, one question: is it working right now for this project? It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status.",
+      "intro": "For each product a project uses at a provider, one question: does it work right now, for this project? It does not matter whether the product is the project's own (a Cloud Run service) or shared by all (Cloud Storage, Artifact Registry): the app depends on it, so it has a status.",
       "steps": "The steps of a check",
       "inventory": {
         "source": "When the key is connected · read-only key",
         "title": "Inventory",
-        "what": "Ward lists which products the project uses and in which regions they are. Only those are checked."
+        "what": "Ward lists which products the project uses and in which regions: a product shows when the project has a resource of it (an instance, a bucket, a cluster) or an API turned on for it (products you only call, such as Translation or Gemini). Without the key, Ward cannot know that: it is the key that says which products matter, so only an incident on a product the project uses, in its region, reaches the project. Only these are checked."
       },
       "layer1": {
-        "source": "Each check · public status page",
+        "source": "Every check · public status page",
         "title": "Layer 1 · the provider",
-        "what": "Ward reads the provider's public status page and looks for an open incident on this product, in the region of its resources.",
-        "red": "Red: an incident (disruption or outage) on the product in its region, or global. Layer 2 is not read."
+        "what": "Ward reads the provider's public status page and looks for an open incident on this product, in the region of its resources. An incident on a product the project does not use is ignored.",
+        "red": "Red: an outage (disruption or outage) of the product in your region, or global. Layer 2 is not read."
       },
       "layer2": {
-        "source": "Each check · read-only key",
+        "source": "Every check · read-only key",
         "title": "Layer 2 · the project",
-        "what": "With the key, Ward reads the project's own state: billing first, then each resource where the provider gives one (a service ready, a job's last run).",
-        "red": "Red: billing is off (every product), or a resource is not ready (with the provider's reason)."
+        "what": "With the key, Ward reads the project itself: at Google only from the inventory, first billing; at Cloudflare from each product's own list. Then the state of each product, which falls into one of two kinds (below).",
+        "red": "Red: billing is off (every product), or a resource failed, stopped or was paused."
       },
       "up": {
         "source": "Result",
         "title": "Up",
-        "what": "Both layers passed. A product without a state of its own (Storage, Secret Manager…) is up when it is in the inventory, without an incident, with billing on."
+        "what": "It passed both layers: no incident, billing on, and — for a product with a state — every resource in a good state."
       },
       "order": "The order matters: layer 1 comes first, and the row says which layer failed, because a provider incident and a problem in the project call for different actions.",
       "statusPageDown": "If a status page does not answer, layer 1 is skipped in that check: a status page down never turns your projects red.",
-      "notChecked": "Not checked: your app's own code (a wrong key or connection inside it). An error there keeps a new version from getting ready, which layer 2 shows."
+      "notChecked": "Not checked: your app's own code (an exception in a Worker, a 500 from your API, a failed migration) nor whether the site answers over HTTP. An error in the code shows only indirectly: it keeps a new revision from getting ready, which layer 2 shows.",
+      "background": "What the provider creates by itself (Google's build bucket, the default network, the log buckets) is background: Ward watches it too, but it never turns a project red, at most yellow.",
+      "kinds": {
+        "label": "Layer 2: two kinds of product",
+        "source": "Layer 2",
+        "withState": {
+          "title": "With a state",
+          "text": "Cloud SQL, VMs, GKE, Scheduler on Google; a zone, a Tunnel, a Pages deployment, a certificate on Cloudflare… Ward reads the state of each resource (Google: in the inventory; Cloudflare: in the product's own list), and the worst one decides: failed, stopped, paused or off (even on purpose) = red; being created, updated or under maintenance = yellow; running or ready = green. The warning names the resource and its state."
+        },
+        "noState": {
+          "title": "No state",
+          "text": "Storage, Secret Manager, APIs you only call on Google; Workers, R2, KV, D1 on Cloudflare… There is nothing more to ask them: exists + no incident (+ billing on, at Google) = up."
+        }
+      }
     },
     "keys": {
       "title": "How to get a key",
       "intro": "Ward reads each provider with a key that can only read, created in your own account: nothing links your account to Ward's. Choose the provider:",
-      "soon": "soon",
       "send": "Then send the key in the project's window: Projects → + New project (or Edit) → + Provider → {{name}}. Ward checks it before accepting.",
       "sendConnection": "Then paste the connection string in the project's window: Projects → + New project (or Edit) → + Provider → {{name}}. Ward checks it before accepting."
+    },
+    "use": {
+      "title": "How to use Ward",
+      "intro": "From nothing to a project being watched, in five steps.",
+      "steps": "Using Ward, step by step",
+      "key": {
+        "title": "Create a read-only key",
+        "text": "In each provider your project uses, create a key that can only read (Google Cloud and Cloudflare) or a database user that can only read (Neon). Ward refuses a key that can change anything. The steps for each provider are in"
+      },
+      "project": {
+        "title": "Create the project",
+        "text": "Projects → + New project: a name, a description and when to check — every 15 min, 30 min, 1, 2, 6 or 12 hours, or up to 6 times a day."
+      },
+      "provider": {
+        "title": "Connect the providers",
+        "text": "In the same window, + Provider: paste the key and press Check key. Google Cloud finds the products by itself; Cloudflare lists the account's resources so you tick the ones of this project; Neon takes the connection string. Each provider becomes a box on the card, in the order you choose."
+      },
+      "notifications": {
+        "title": "Choose where the report goes",
+        "text": "On the card, ⋯ → Notifications: an e-mail (empty = yours) and a Discord webhook, with Send test. In the project, Report: only when something goes down or comes back up, or after every scheduled check."
+      },
+      "card": {
+        "title": "Read the card",
+        "text": "Each box is a provider: green up, yellow warning, red down, \"no access\" when the key stopped working. With a problem, the product's name shows; click the box to read the warning. ↻ checks now. At the top, the totals count providers by colour."
+      }
+    },
+    "run": {
+      "title": "When a check runs",
+      "items": {
+        "schedule": "In production, a timer calls Ward every 5 minutes; each time, Ward runs the projects whose time has come (their interval or their daily times). ↻ on the card runs one project right away.",
+        "together": "The projects run at the same time, and inside a project every provider too, each with a time limit, so a provider that hangs does not hold the others.",
+        "retry": "A provider that fails, or says a product is down, gets a second chance: Ward waits 5 s and asks once more. Only two failures in a row make a product down — fewer false alarms.",
+        "record": "The current status stays in memory; the database keeps only the changes (went down, came back, a warning started or ended), which is the history.",
+        "report": "A change always goes out to the project's channels. A product that stays down is not reported again, and saving a project, a restart or ↻ only send a report when something changed."
+      }
+    },
+    "coverage": {
+      "title": "What each provider covers",
+      "intro": "Which products of each provider enter a project, and what layer 2 reads for them. Every product, check by check, is on the page",
+      "columns": {
+        "provider": "Provider",
+        "products": "Which products enter",
+        "layer2": "What layer 2 reads"
+      },
+      "google": {
+        "products": "Every product of Google's status page a project can use (about 190): found by a resource in the inventory or by its API turned on. The few that no project shows (the console, Cloud Shell, separate services such as Looker Studio) are left out, each with why, in the catalog file.",
+        "layer2": "Billing off = every product down. Then, from the inventory: about 50 products have a state (Cloud SQL, VMs, GKE, Memorystore, Spanner, Scheduler, Functions…), read resource by resource; the others have none and are up while they exist, with no incident and billing on."
+      },
+      "cloudflare": {
+        "products": "Only the resources you ticked for the project: one Cloudflare account often holds several sites, and a token cannot be limited to some of them. Every component of cloudflarestatus.com that is a product is in the catalog (about 75): a ticked zone also brings what every zone has (DNS, CDN, WAF, rules) and what its settings turn on (Argo, Always Online…). A product shows only when the token can read it.",
+        "layer2": "The same as Google: a product with a state is read resource by resource from its own list — a zone (active, pending, moved), a Tunnel (healthy, degraded, down), a Pages project's last deployment, a certificate, a health check… —, the worst decides; one without a state (Workers, R2, KV, D1…) is up while it exists. A ticked resource that is gone is down."
+      },
+      "neon": {
+        "products": "The database (\"Neon Postgres\") always; and what Ward finds inside it: Neon Auth (its neon_auth schema) and the Data API (its pg_session_jwt extension). Neon's API key cannot be made read-only, so Ward connects to the database itself: what does not live in it (Object Storage, Functions, AI Gateway) and managing Neon (console, branch operations) are left out.",
+        "layer2": "The same as the others: the database has a state, its connection — connected = up; unreachable or a quota that ran out = down, with Neon's words. Neon Auth and the Data API have none: up while the database has them. Connecting wakes a sleeping database, so checking more often uses more of Neon's hours."
+      }
     }
   },
   "keys": {
@@ -334,17 +402,17 @@
         "where": "Run these in the Cloud Shell (the >_ button at the top of the console), where gcloud is ready, or on a computer with gcloud. Replace PROJECT with your project id (gcloud projects list shows it). The commands cannot pick a wrong role.",
         "apis": "Turns on the three APIs Ward uses: Cloud Asset (what exists), Cloud Resource Manager (what the key can do) and Cloud Billing (whether billing is on).",
         "account": "Creates the service account ward-reader, which exists only for Ward to read with.",
-        "roles": "Gives the account only the four read roles.",
+        "roles": "Gives the account only the two read roles.",
         "key": "Creates the key file ward-key.json in the current folder. Send it to Ward, then delete it from your computer."
       }
     },
     "cloudflare": {
       "step1": "Open API Tokens (My Profile → API Tokens, or Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
       "step1Link": "Open API Tokens",
-      "step2": "Permissions, all <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read and API Tokens Read;<br/>Zone → Zone Read, SSL and Certificates Read and Workers Routes Read.<br/><b>Optional</b>, only if the project uses them: Queues Read, Hyperdrive Read, Vectorize Read and Workflows Read (without one, that product just does not show).<br/>A token made in <b>My Profile</b> also needs <b>User → API Tokens Read</b>, so Ward can read its own permissions.<br/><b>Nothing with Edit or Write</b>: Ward refuses tokens that can change things.",
+      "step2": "Permissions, all <b>Read</b>.<br/><b>Required: Zone Read</b> (Zone → Zone Read).<br/>Then, for each product the project uses, its Read permission (Account or Zone) — without one, that product just does not show: Workers Scripts Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read, Queues Read, Hyperdrive Read, Vectorize Read, Workflows Read, Pipelines Read, Containers Read, Workers AI Read, AI Gateway Read, AutoRAG Read, Cloudflare Images Read, Stream Read, Calls Read, Turnstile Sites Read, Account Analytics Read, Logs Read, Notifications Read, Account Filter Lists Read, Registrar Domains Read, Email Sending Read, Access: Apps and Policies Read, Workers R2 Data Catalog Read, Browser Rendering Read, Artifacts Read, Cloudflare Tunnel Read, Zero Trust Read, Magic Transit Read, Magic WAN Read, IP Prefixes Read, DNS Firewall Read, Account: Secondary DNS Read, SSL and Certificates Read, Load Balancers Read, Health Checks Read, Waiting Rooms Read, Email Routing Rules Read.<br/>A token made in <b>My Profile</b> also needs <b>User → API Tokens Read</b>, so Ward can read its own permissions.<br/><b>Nothing with Edit or Write</b>: Ward refuses tokens that can change things.",
       "step3": "<b>Account Resources:</b> include only the account of this project. <b>Zone Resources:</b> the zones of its site (or all zones of that account).",
       "step4": "Create the token and copy it: Cloudflare shows it only once.",
-      "step5": "Paste it here and check it; then tick which Workers, Pages, buckets or databases this project uses.",
+      "step5": "Paste it here and check it; then tick the zones, Workers, Pages projects, buckets, tunnels… this project uses.",
       "step5Page": "Keep the token: you paste it in the project's window (see below), where you also tick which resources this project uses.",
       "note": "A Cloudflare account often holds several sites, and a token reaches the whole account: Ward only checks the resources you tick for the project."
     },
@@ -352,7 +420,7 @@
       "step1": "Open the project in the Neon console → SQL Editor, on the database the app uses.",
       "step1Link": "Open the Neon console",
       "step2": "Run this, with a long password of <b>letters and numbers only</b> (it goes inside the connection string):",
-      "step2Note": "The second line only if the app uses Flyway. <b>Create the user with SQL, not on the Roles page</b>: users made there can change the database, and Ward refuses them.",
+      "step2Note": "<b>Create the user with SQL, not on the Roles page</b>: users made there can change the database, and Ward refuses them. Ward only connects and reads the catalogs every user can read (to see whether the database has Neon Auth or the Data API).",
       "step3": "Click Connect and copy the host of the connection (ep-….neon.tech).",
       "step4": "Paste it here in this shape and check it:",
       "step4Page": "Keep the string, in this shape: you paste it in the project's window (see below).",
@@ -362,19 +430,72 @@
   "resources": {
     "question": "Which resources does this project use?",
     "tickOne": "Tick at least one.",
-    "none": "The account has no resources Ward knows yet (Workers, Pages, R2, D1, KV).",
+    "none": "The account has no resources Ward knows yet (zones, Workers, Pages, R2, Tunnels…).",
     "use": "Use these",
     "products": {
-      "workers": "Workers",
-      "pages": "Pages",
-      "r2": "R2",
-      "d1": "D1",
-      "kv": "Workers KV"
+      "workers": "Cloudflare Workers",
+      "pages": "Cloudflare Pages",
+      "r2": "Cloudflare R2",
+      "d1": "Cloudflare D1",
+      "kv": "Workers KV",
+      "queues": "Cloudflare Queues",
+      "durable-objects": "Durable Objects",
+      "hyperdrive": "Hyperdrive",
+      "vectorize": "Vectorize",
+      "workflows": "Cloudflare Workflows",
+      "pipelines": "Cloudflare Pipelines",
+      "containers": "Cloudflare Containers",
+      "workers-ai": "Workers AI",
+      "ai-gateway": "AI Gateway",
+      "ai-search": "AI Search",
+      "images": "Cloudflare Images",
+      "stream": "Cloudflare Stream",
+      "realtime-sfu": "Realtime SFU",
+      "realtime-turn": "Realtime TURN",
+      "turnstile": "Turnstile",
+      "web-analytics": "Web Analytics",
+      "logpush": "Logs (Logpush)",
+      "notifications": "Notifications",
+      "lists": "Lists",
+      "registrar": "Registrar",
+      "email-sending": "Email Sending",
+      "mcp-portal": "MCP Portal",
+      "r2-data-catalog": "R2 Data Catalog",
+      "browser-run": "Browser Run",
+      "artifacts": "Artifacts",
+      "tunnel": "Cloudflare Tunnel",
+      "access": "Cloudflare Access",
+      "gateway": "Cloudflare Gateway",
+      "warp": "WARP",
+      "casb": "Cloud Access Security Broker",
+      "dlp": "Data Loss Prevention",
+      "dex": "Digital Experience Monitoring",
+      "email-security": "Email Security",
+      "magic-transit": "Magic Transit",
+      "cloudflare-wan": "Cloudflare WAN",
+      "cni": "Network Interconnect",
+      "byoip": "Bring Your Own IP",
+      "dns-firewall": "DNS Firewall",
+      "secondary-dns": "Secondary DNS",
+      "mesh": "Mesh",
+      "workers-vpc": "Workers VPC",
+      "zones": "Zones",
+      "ssl": "SSL/TLS",
+      "load-balancing": "Load Balancing",
+      "health-checks": "Health Checks",
+      "waiting-room": "Waiting Room",
+      "spectrum": "Spectrum",
+      "ssl-for-saas": "SSL for SaaS",
+      "email-routing": "Email Routing",
+      "snippets": "Snippets",
+      "api-shield": "API Shield",
+      "keyless-ssl": "Keyless SSL",
+      "geo-key-manager": "Geo Key Manager"
     }
   },
   "providers": {
     "title": "Providers",
-    "intro": "What Ward watches at each provider. Layer 1 is the provider's public status page; layer 2 is your project inside it, read with a key or a connection that can only read. Red stops the project, yellow is a warning, green is up.",
+    "intro": "What Ward watches at each provider, and how. Every provider is checked the same way: Ward finds the products the project uses, then reads two layers for each one.",
     "statusPage": "Status page:",
     "everyProduct": "On every product",
     "form": {
@@ -392,7 +513,50 @@
     "search": "Search a product of {{name}}",
     "searchPlaceholder": "Search a product…",
     "count": "{{shown}} of {{total}} products",
-    "noMatch": "No product matches “{{query}}”."
+    "noMatch": "No product matches “{{query}}”.",
+    "withState": "With a state",
+    "noState": "No state",
+    "noStateText": "exists + no incident + billing on = up",
+    "statesOf": "States of {{name}}",
+    "layers": {
+      "title": "How the two layers work",
+      "layer1": {
+        "source": "Every check · public, no key",
+        "title": "Layer 1 · the provider",
+        "text": "The provider's public status page: is there an incident on this product, in the region of the project's resources? An outage = red, and layer 2 is not read; a degraded service or maintenance = yellow. Only the products the project uses count, which is why Ward finds them first."
+      },
+      "layer2": {
+        "source": "Every check · read-only",
+        "title": "Layer 2 · your project",
+        "text": "The project inside the provider, read with a key or a connection that can only read. Each product is one of two kinds:"
+      },
+      "withState": "Ward reads the state of each resource, and the worst one decides: failed, stopped, paused or off (even on purpose) = red; being created, updated or under maintenance = yellow; running or ready = green.",
+      "noState": "There is nothing more to ask it: exists + no incident (+ billing on, at Google) = green."
+    },
+    "how": {
+      "label": "How {{name}} is checked",
+      "find": "Finding the products",
+      "layer1": "Layer 1 · status page",
+      "layer2": "Layer 2 · your project"
+    },
+    "stateCount": "{{with}} with a state · {{without}} without",
+    "byProvider": {
+      "google-cloud": {
+        "find": "With the key, Ward reads the project's whole inventory (Cloud Asset Inventory): a product shows when the project has a resource of it, or an API of it turned on (products you only call, such as Translation or Gemini).",
+        "layer1": "status.cloud.google.com, in the regions of the project's resources; wider titles such as \"Operations\" count for the products they cover.",
+        "layer2": "Only the inventory: first billing (off = every product red), then each resource's state. A product with a state lists its values below; one without is green while it exists."
+      },
+      "cloudflare": {
+        "find": "A Cloudflare token reaches the whole account, so you tick the project's resources (zones, Workers, Pages projects, buckets, tunnels…) from each product's own list. A ticked zone also brings what every zone has (DNS, CDN, WAF) and what its settings turn on (Argo, Always Online…).",
+        "layer1": "cloudflarestatus.com, by product component (data centres ignored); \"Zero Trust\" also counts for Tunnel, Access and Gateway.",
+        "layer2": "Each product's own list: a product with a state (a zone, a Tunnel, a Pages deployment, a certificate…) is read resource by resource; one without (Workers, R2, KV, D1…) is green while it exists. A ticked resource that is gone is red."
+      },
+      "neon": {
+        "find": "Neon's API key cannot be made read-only, so Ward connects to the database itself with a user that can only read, and finds everything in the database: the database always; Neon Auth (its neon_auth schema) and the Data API (its pg_session_jwt extension) when it has them.",
+        "layer1": "neonstatus.com, each product's component in the database's region; when the database's is out, Ward does not even connect.",
+        "layer2": "The database has a state, its connection: connected = green; unreachable or a quota that ran out = red, with Neon's words. Neon Auth and the Data API have none. Connecting wakes a sleeping database."
+      }
+    }
   },
   "catalog": {
     "exists": "exists, with no incident = up",

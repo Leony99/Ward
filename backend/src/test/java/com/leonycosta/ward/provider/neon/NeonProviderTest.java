@@ -90,8 +90,7 @@ class NeonProviderTest {
         if (page != null) {
             page.close();
         }
-        superuser("ALTER ROLE ward_reader RESET neon.max_cluster_size");
-        superuser("DELETE FROM flyway_schema_history WHERE installed_rank > 2");
+        superuser("DROP SCHEMA IF EXISTS neon_auth");
     }
 
     private static void superuser(String sql) throws SQLException {
@@ -101,32 +100,32 @@ class NeonProviderTest {
         }
     }
 
-    // the size Ward measures: every database of the branch (here, of the container) but the templates
-    private static long sizeInBytes() throws SQLException {
-        try (Connection c = DriverManager.getConnection(DB.getJdbcUrl(), DB.getUsername(), DB.getPassword());
-             Statement s = c.createStatement();
-             var r = s.executeQuery("SELECT sum(pg_database_size(datname)) FROM pg_database WHERE NOT datistemplate")) {
-            r.next();
-            return r.getLong(1);
-        }
-    }
-
     // the provider with a fake status page whose "Database Connectivity" in AWS sa-east-1 has this code and status
     private void withStatusPage(int code, String status) throws Exception {
+        withStatusPage("Database Connectivity", code, status);
+    }
+
+    private void withStatusPage(String component, int code, String status) throws Exception {
         page = new MockWebServer();
         page.enqueue(new MockResponse.Builder().addHeader("Content-Type", "application/json")
-                .body("{\"result\":{\"status\":[{\"name\":\"Database Connectivity\",\"containers\":[{\"name\":"
+                .body("{\"result\":{\"status\":[{\"name\":\"" + component + "\",\"containers\":[{\"name\":"
                         + "\"AWS sa-east-1\",\"status_code\":" + code + ",\"status\":\"" + status + "\"}]}]}}").build());
         page.start();
         provider = new NeonProvider(toContainer,
                 new NeonStatusPage(page.url("/status").toString(), RestClient.builder().build(), Clock.systemUTC()));
     }
 
+    // the database's row (other products show only when the database has them)
     private ProductReport inspect(String credentials) {
-        List<ProductReport> products = provider.inspect(
-                new ProviderConnection(UUID.randomUUID(), UUID.randomUUID(), "neon", credentials)).products();
-        assertThat(products).hasSize(1);
-        return products.getFirst();
+        return product(products(credentials), "postgres");
+    }
+
+    private List<ProductReport> products(String credentials) {
+        return provider.inspect(new ProviderConnection(UUID.randomUUID(), UUID.randomUUID(), "neon", credentials)).products();
+    }
+
+    private static ProductReport product(List<ProductReport> products, String key) {
+        return products.stream().filter(p -> p.product().equals(key)).findFirst().orElseThrow();
     }
 
     private static List<String> codes(Validation v) {
@@ -203,58 +202,55 @@ class NeonProviderTest {
     // ------------------------------------------------------------------ the check (layers 1 and 2)
 
     @Test
-    void aHealthyDatabaseIsUpWithFlywayAndSize() {
-        ProductReport r = inspect(READER);
+    void aDatabaseThatConnectsIsUpAndNothingElseIsRead() throws SQLException {
+        // the size against Neon's limit and the Flyway version are no longer read (Leony: the same pattern as Google)
+        superuser("ALTER ROLE ward_reader SET neon.max_cluster_size = '1'");
+        try {
+            ProductReport r = inspect(READER);
 
-        assertThat(r.product()).isEqualTo("postgres");
-        assertThat(r.name()).isEqualTo("Neon Postgres");
-        assertThat(r.resources()).containsExactly("test");
-        assertThat(r.status()).isEqualTo(ProductStatus.UP);
-        assertThat(r.detail().code()).isEqualTo("detail.neon-ok");
-        assertThat(r.detail().args().get(0)).isEqualTo("2");
-        assertThat(r.detail().args().get(1)).matches("\\d+ MB");
+            assertThat(r.product()).isEqualTo("postgres");
+            assertThat(r.name()).isEqualTo("Neon Postgres");
+            assertThat(r.resources()).containsExactly("test");
+            assertThat(r.status()).isEqualTo(ProductStatus.UP);
+            assertThat(r.detail()).isNull();
+        } finally {
+            superuser("ALTER ROLE ward_reader RESET neon.max_cluster_size");
+        }
     }
 
     @Test
-    void withoutFlywayOnlyTheSize() {
-        ProductReport r = inspect(as("no_flyway", "no-flyway-pw"));
-
-        assertThat(r.status()).isEqualTo(ProductStatus.UP);
-        assertThat(r.detail().code()).isEqualTo("detail.neon-size");
+    void withoutNeonAuthOrTheDataApiOnlyTheDatabaseShows() {
+        assertThat(products(READER)).extracting(ProductReport::product).containsExactly("postgres");
     }
 
     @Test
-    void aFailedMigrationDoesNotChangeTheStatus() throws SQLException {
-        superuser("INSERT INTO flyway_schema_history VALUES (3, '3', false)");
+    void neonAuthIsFoundByItsSchemaInTheDatabase() throws SQLException {
+        superuser("CREATE SCHEMA neon_auth");
 
-        ProductReport r = inspect(READER);
+        ProductReport auth = product(products(READER), "neon-auth");
 
-        assertThat(r.status()).isEqualTo(ProductStatus.UP);
-        assertThat(r.detail().args().get(0)).isEqualTo("2");
+        assertThat(auth.name()).isEqualTo("Neon Auth");
+        assertThat(auth.resources()).containsExactly("test");
+        assertThat(auth.status()).isEqualTo(ProductStatus.UP);
     }
 
     @Test
-    void fullIsDownAndCloseIsAWarning() throws SQLException {
-        long mb = sizeInBytes() / (1024 * 1024);
+    void anIncidentOnAnotherComponentReachesItsProduct() throws Exception {
+        superuser("CREATE SCHEMA neon_auth");
+        withStatusPage("Managed Better Auth", 500, "Service Disruption");
 
-        superuser("ALTER ROLE ward_reader SET neon.max_cluster_size = '" + mb + "'");
-        ProductReport full = inspect(READER);
-        assertThat(full.status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(full.detail().code()).isEqualTo("detail.neon-full");
+        List<ProductReport> products = products(READER);
 
-        superuser("ALTER ROLE ward_reader SET neon.max_cluster_size = '" + (mb * 100 / 90 + 1) + "'");
-        ProductReport close = inspect(READER);
-        assertThat(close.status()).isEqualTo(ProductStatus.WARNING);
-        assertThat(close.detail().code()).isEqualTo("detail.neon-close");
-
-        superuser("ALTER ROLE ward_reader SET neon.max_cluster_size = '-1'");
-        assertThat(inspect(READER).status()).isEqualTo(ProductStatus.UP);
+        assertThat(product(products, "neon-auth").status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(product(products, "postgres").status()).isEqualTo(ProductStatus.UP);
     }
 
     @Test
     void cannotConnectIsDown() {
         neonSays = new SQLException("Connection to ep-cool-1.sa-east-1.aws.neon.tech:5432 refused", "08001");
 
+        // without a connection Ward cannot see what else the database has: only the database shows
+        assertThat(products(READER)).extracting(ProductReport::product).containsExactly("postgres");
         ProductReport r = inspect(READER);
 
         assertThat(r.status()).isEqualTo(ProductStatus.DOWN);

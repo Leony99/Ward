@@ -9,6 +9,7 @@ import com.leonycosta.ward.provider.ProductReport;
 import com.leonycosta.ward.provider.ProductStatus;
 import com.leonycosta.ward.provider.Provider;
 import com.leonycosta.ward.provider.ProviderConnection;
+import com.leonycosta.ward.provider.StateWords;
 import com.leonycosta.ward.provider.Validation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,14 +49,16 @@ import java.util.concurrent.ConcurrentHashMap;
 //               layer 1, the provider: an open incident on Google's public status page for this product, in one of
 //                        its regions (GoogleStatusPage): a disruption or outage = down, and layer 2 is not read; an
 //                        informative one = a warning, unless layer 2 finds worse;
-//               layer 2, the project:  billing off = every product down; then the resource's own state where Google
-//                        gives one (Cloud Run services ready — ready but with a failed newest revision = a warning —,
-//                        Scheduler jobs' last run, the services functions run on). A product without its own state
-//                        (Storage, Secret Manager…) is up by being in the inventory with billing on.
+//               layer 2, the project:  billing off = every product down; then, only from the inventory (Leony: one
+//                        way for every product, no product's own API), each resource's "state". A product with a
+//                        state table in the catalog (Cloud SQL, GKE, VMs, Scheduler, Functions…) takes the worst state
+//                        of its resources — stopped or paused is down even on purpose —, naming that resource; a value
+//                        the table does not list follows the word rule (StateWords). A product without a state
+//                        (Storage, Secret Manager, Cloud Run services…) is up while it exists: in the inventory, no
+//                        incident, billing on. A type the catalog does not know is read by the word rule.
 //             A function (2nd gen) runs on a Cloud Run service of the same name: that service shows only under Cloud
-//             Functions, whose status is its own.
-//   The app's own code is not checked (Leony's call): an error there keeps a revision from getting ready, which
-//   layer 2 shows.
+//             Functions, with the function's state.
+//   The app's own code is not checked (Leony's call). The inventory can take a few minutes to show a change.
 //
 // The token is the OAuth 2.0 service-account flow done by hand: a JWT signed with the key (RS256) exchanged at the
 // key's token_uri, which GoogleKey only accepts when it is Google's. Scope: cloud-platform, because the Cloud Asset
@@ -73,11 +76,8 @@ public class GoogleCloudProvider implements Provider {
     static final Map<String, String> REQUIRED = new LinkedHashMap<>();
 
     static {
+        // the inventory, with each resource's state: all of layer 2
         REQUIRED.put("cloudasset.assets.searchAllResources", "Cloud Asset Viewer");
-        REQUIRED.put("run.services.get", "Cloud Run Viewer");
-        REQUIRED.put("run.services.list", "Cloud Run Viewer");
-        REQUIRED.put("cloudscheduler.jobs.get", "Cloud Scheduler Viewer");
-        REQUIRED.put("cloudscheduler.jobs.list", "Cloud Scheduler Viewer");
         // to read whether billing is on (Cloud Billing's billingInfo asks for it)
         REQUIRED.put("resourcemanager.projects.get", "Browser");
     }
@@ -120,12 +120,10 @@ public class GoogleCloudProvider implements Provider {
     public GoogleCloudProvider(@Value("${ward.google.token-uri}") String tokenUri,
                                @Value("${ward.google.resource-manager-url}") String resourceManager,
                                @Value("${ward.google.asset-url}") String asset,
-                               @Value("${ward.google.run-url}") String run,
-                               @Value("${ward.google.scheduler-url}") String scheduler,
                                @Value("${ward.google.billing-url}") String billing,
                                @Value("${ward.google.status-url}") String status,
                                RestClient.Builder http, Clock clock) {
-        this(new GoogleEndpoints(tokenUri, resourceManager, asset, run, scheduler, billing, status), http, clock);
+        this(new GoogleEndpoints(tokenUri, resourceManager, asset, billing, status), http, clock);
     }
 
     GoogleCloudProvider(GoogleEndpoints endpoints, RestClient.Builder http, Clock clock) {
@@ -242,6 +240,8 @@ public class GoogleCloudProvider implements Provider {
         // every page of the inventory, grouped by product, with the region of each resource
         Map<String, List<String>> pathsByType = new LinkedHashMap<>();
         Map<String, String> locations = new java.util.HashMap<>();
+        // each resource's state, when the inventory gives one
+        Map<String, String> states = new java.util.HashMap<>();
         // the resources Google labels as its own (goog-managed-by…): background, whatever their name
         java.util.Set<String> googleManaged = new java.util.HashSet<>();
         String page = null;
@@ -253,6 +253,10 @@ public class GoogleCloudProvider implements Provider {
                     String path = path(r.get("name").asString());
                     pathsByType.computeIfAbsent(r.get("assetType").asString(), t -> new ArrayList<>()).add(path);
                     locations.put(path, r.get("location") == null ? "global" : r.get("location").asString());
+                    JsonNode state = r.get("state");
+                    if (state != null && !state.isNull() && !state.asString().isBlank()) {
+                        states.put(path, state.asString());
+                    }
                     JsonNode labels = r.get("labels");
                     if (labels != null && labels.propertyNames().stream().anyMatch(l -> l.startsWith("goog-managed-by"))) {
                         googleManaged.add(path);
@@ -275,6 +279,15 @@ public class GoogleCloudProvider implements Provider {
                 .filter(services::contains)
                 .toList();
 
+        // the APIs turned on in the project (an API listed as off does not count)
+        java.util.Set<String> apisOn = new java.util.HashSet<>();
+        pathsByType.getOrDefault("serviceusage.googleapis.com/Service", List.of()).forEach(path -> {
+            String state = states.get(path);
+            if (state == null || state.equals("ENABLED")) {
+                apisOn.add(lastSegment(path));
+            }
+        });
+
         // billing is read once, and only if some product gets past layer 1
         Boolean billing = null;
         List<ProductReport> products = new ArrayList<>();
@@ -283,17 +296,23 @@ public class GoogleCloudProvider implements Provider {
                     .flatMap(t -> pathsByType.getOrDefault(t, List.of()).stream())
                     .filter(path -> !product.key().equals(GoogleProducts.CLOUD_RUN) || !functionServices.contains(path))
                     .toList();
-            if (paths.isEmpty()) {
+            // no resource of its own: its APIs turned on still bring it (up while on); only default ones = background
+            List<String> apis = paths.isEmpty() ? product.apis().stream().filter(apisOn::contains).toList() : List.of();
+            if (paths.isEmpty() && apis.isEmpty()) {
                 continue;
             }
-            List<String> names = paths.stream().map(GoogleCloudProvider::lastSegment).toList();
+            List<String> names = paths.isEmpty() ? apis : paths.stream().map(GoogleCloudProvider::lastSegment).toList();
             // background: every resource is Google's own (by its name or its label), never by the type alone
-            boolean background = paths.stream()
-                    .allMatch(path -> googleManaged.contains(path) || product.isBackgroundName(lastSegment(path)));
+            boolean background = paths.isEmpty()
+                    ? apis.stream().allMatch(GoogleProducts.DEFAULT_APIS::contains)
+                    : paths.stream().allMatch(path -> googleManaged.contains(path) || product.isBackgroundName(lastSegment(path)));
 
-            // layer 1: the provider
-            List<String> where = paths.stream().map(locations::get).toList();
-            var incident = statusPage.incident(product.statusTitle(), where);
+            // layer 1: the provider, under each of its titles (an outage wins over a notice)
+            List<String> where = paths.isEmpty() ? List.of("global") : paths.stream().map(locations::get).toList();
+            var incident = product.statusTitles().stream()
+                    .map(title -> statusPage.incident(title, where))
+                    .flatMap(java.util.Optional::stream)
+                    .min((a, b) -> Boolean.compare(b.outage(), a.outage()));
             if (incident.isPresent() && incident.get().outage()) {
                 products.add(new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
                         Detail.of("detail.provider-incident", incident.get().description()), background));
@@ -309,14 +328,9 @@ public class GoogleCloudProvider implements Provider {
                         Detail.of("detail.billing-off"), background));
                 continue;
             }
-            ProductReport report = switch (product.key()) {
-                case GoogleProducts.CLOUD_RUN -> cloudRun(product, paths, names, token);
-                case GoogleProducts.CLOUD_FUNCTIONS -> functionServices.isEmpty()
-                        ? up(product, names)
-                        : cloudRun(product, functionServices, names, token);
-                case GoogleProducts.CLOUD_SCHEDULER -> scheduler(product, paths, names, token);
-                default -> up(product, names);
-            };
+            ProductReport report = product.hasState() && !paths.isEmpty()
+                    ? byState(product.key(), product.name(), paths, names, states, product::statusOf)
+                    : up(product, names);
             // a notice on the status page (an informative incident) is a warning, unless layer 2 found worse
             if (incident.isPresent() && report.status() == ProductStatus.UP) {
                 report = new ProductReport(product.key(), product.name(), names, ProductStatus.WARNING,
@@ -325,8 +339,9 @@ public class GoogleCloudProvider implements Provider {
             products.add(report.asBackground(background));
         }
 
-        // the types the catalog does not know (and does not ignore): layer 1 unknown, up while they exist (billing off
-        // still says so); background only when Google labels all their resources as its own
+        // the types the catalog does not know (and does not ignore): layer 1 unknown; layer 2 billing, then their state
+        // by the word rule (up while they exist when there is none); background only when Google labels all their
+        // resources as its own
         java.util.Set<String> known = new java.util.HashSet<>(GoogleProducts.assetTypes());
         List<String> others = pathsByType.keySet().stream()
                 .filter(t -> !known.contains(t) && !GoogleProducts.IGNORED.contains(t))
@@ -338,8 +353,11 @@ public class GoogleCloudProvider implements Provider {
             if (billing == null) {
                 billing = billingOn(key, token);
             }
-            products.add(new ProductReport(GoogleProducts.otherKey(type), GoogleProducts.otherName(type), names,
-                    billing ? ProductStatus.UP : ProductStatus.DOWN, billing ? null : Detail.of("detail.billing-off"), background));
+            products.add(billing
+                    ? byState(GoogleProducts.otherKey(type), GoogleProducts.otherName(type), pathsByType.get(type), names,
+                            states, StateWords::of).asBackground(background)
+                    : new ProductReport(GoogleProducts.otherKey(type), GoogleProducts.otherName(type), names,
+                            ProductStatus.DOWN, Detail.of("detail.billing-off"), background));
         }
         return new Inspection(products);
     }
@@ -357,54 +375,33 @@ public class GoogleCloudProvider implements Provider {
         return enabled != null && enabled.asBoolean();
     }
 
-    // Each service: its Ready condition. One not ready = the product is down (the detail names the first one). Ready
-    // but its newest revision failed (an older one still serves, not mid-deploy) = a warning.
-    // Also the status of Cloud Functions, from the services their functions run on.
-    private ProductReport cloudRun(GoogleProducts.Product product, List<String> paths, List<String> names, String token) {
-        String revision = null;
-        Detail warning = null;
-        for (String path : paths) {
-            JsonNode service = get(endpoints.run() + "/v2/" + path, token);
-            JsonNode condition = service.get("terminalCondition");
-            String state = condition == null || condition.get("state") == null ? "" : condition.get("state").asString();
-            if (!"CONDITION_SUCCEEDED".equals(state)) {
-                String message = condition == null || condition.get("message") == null ? state : condition.get("message").asString();
-                return new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
-                        Detail.of("detail.run-not-ready", lastSegment(path), message));
-            }
-            JsonNode ready = service.get("latestReadyRevision");
-            JsonNode created = service.get("latestCreatedRevision");
-            JsonNode reconciling = service.get("reconciling");
-            revision = ready == null ? null : lastSegment(ready.asString());
-            boolean deploying = reconciling != null && reconciling.asBoolean();
-            if (warning == null && !deploying && ready != null && created != null
-                    && !created.asString().equals(ready.asString())) {
-                warning = Detail.of("detail.run-revision-failed", lastSegment(path), lastSegment(created.asString()));
-            }
-        }
-        if (warning != null) {
-            return new ProductReport(product.key(), product.name(), names, ProductStatus.WARNING, warning);
-        }
-        Detail detail = paths.size() == 1 && revision != null ? Detail.of("detail.run-revision", revision) : null;
-        return new ProductReport(product.key(), product.name(), names, ProductStatus.UP, detail);
-    }
-
-    // Each job: its last attempt (a status code other than 0 = it failed). A paused job is fine, and said.
-    private ProductReport scheduler(GoogleProducts.Product product, List<String> paths, List<String> names, String token) {
+    // A product with a state: the worst state of its resources decides (a resource without one counts as up); the
+    // detail names that resource and its state ("pack-db", "MAINTENANCE")
+    private static ProductReport byState(String key, String name, List<String> paths, List<String> names,
+                                         Map<String, String> states,
+                                         java.util.function.Function<String, ProductStatus> colour) {
+        ProductStatus worst = ProductStatus.UP;
         Detail detail = null;
         for (String path : paths) {
-            JsonNode job = get(endpoints.scheduler() + "/v1/" + path, token);
-            JsonNode status = job.get("status");
-            int code = status == null || status.get("code") == null ? 0 : status.get("code").asInt();
-            if (code != 0) {
-                return new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
-                        Detail.of("detail.job-failed", lastSegment(path), String.valueOf(code)));
+            String state = states.get(path);
+            if (state == null) {
+                continue;
             }
-            if (detail == null && job.get("state") != null && "PAUSED".equals(job.get("state").asString())) {
-                detail = Detail.of("detail.job-paused", lastSegment(path));
+            ProductStatus status = colour.apply(state);
+            if (rank(status) > rank(worst)) {
+                worst = status;
+                detail = Detail.of("detail.resource-state", lastSegment(path), state);
             }
         }
-        return new ProductReport(product.key(), product.name(), names, ProductStatus.UP, detail);
+        return new ProductReport(key, name, names, worst, detail);
+    }
+
+    private static int rank(ProductStatus status) {
+        return switch (status) {
+            case DOWN -> 2;
+            case WARNING -> 1;
+            default -> 0;
+        };
     }
 
     // ------------------------------------------------------------------ Google calls

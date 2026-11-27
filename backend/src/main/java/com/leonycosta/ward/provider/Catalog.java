@@ -8,6 +8,9 @@ import java.util.List;
 //   products:     each product with the status-page component it follows (layer 1) and its own checks (layer 2)
 // A check is a status (DOWN or WARNING; UP for "exists = up") and a message key under "catalog." that the screen
 // translates.
+// states: for a provider whose layer 2 reads each resource's state (Google: from the inventory), the values a product's
+// resources can have and the colour of each; an empty list = a product without a state (up while it exists). null =
+// the provider does not split its products this way (yet).
 public record Catalog(String statusPage, List<Check> everyProduct, List<CatalogProduct> products) {
 
     public static final Catalog EMPTY = new Catalog(null, List.of(), List.of());
@@ -17,10 +20,19 @@ public record Catalog(String statusPage, List<Check> everyProduct, List<CatalogP
         products = List.copyOf(products);
     }
 
-    public record CatalogProduct(String name, String statusComponent, List<Check> checks) {
+    public record CatalogProduct(String name, String statusComponent, List<Check> checks, List<StateValue> states) {
         public CatalogProduct {
             checks = List.copyOf(checks);
+            states = states == null ? null : List.copyOf(states);
         }
+
+        public CatalogProduct(String name, String statusComponent, List<Check> checks) {
+            this(name, statusComponent, checks, null);
+        }
+    }
+
+    // a state a resource can be in ("RUNNABLE") and its colour
+    public record StateValue(String value, ProductStatus status) {
     }
 
     public record Check(ProductStatus status, String code) {

@@ -38,10 +38,12 @@ describe('GetAKey', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'How to get a key' })).toBeInTheDocument()
     const main = screen.getByRole('main')
-    expect(await within(main).findByRole('button', { name: 'Cloudflare' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(main).getByRole('button', { name: 'Google Cloud' })).toHaveAttribute('aria-pressed', 'false')
-    expect(within(main).getByRole('button', { name: 'Neon' })).toHaveAttribute('aria-pressed', 'false')
-    expect(within(main).queryByRole('button', { name: /soon/ })).not.toBeInTheDocument()
+    // the same tabs as the Providers page
+    const tabs = within(await within(main).findByRole('tablist', { name: 'Providers' })).getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual(['Cloudflare', 'Google Cloud', 'Neon'])
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(within(main).getByRole('tabpanel', { name: 'Cloudflare' })).toBeInTheDocument()
+    expect(within(main).queryByRole('tab', { name: /soon/ })).not.toBeInTheDocument()
   })
 
   it('Neon shows the console steps with the SQL that creates the read-only user, and no CLI', async () => {
@@ -49,11 +51,12 @@ describe('GetAKey', () => {
     renderApp('/how-to-get-a-key')
 
     const main = await screen.findByRole('main')
-    await user.click(await within(main).findByRole('button', { name: 'Neon' }))
+    await user.click(await within(main).findByRole('tab', { name: 'Neon' }))
 
     const steps = within(main).getByRole('list', { name: 'In the Neon console' })
     expect(within(steps).getByText(/CREATE ROLE ward_reader WITH LOGIN PASSWORD/)).toBeInTheDocument()
-    expect(within(steps).getByText(/GRANT SELECT ON flyway_schema_history TO ward_reader/)).toBeInTheDocument()
+    // only the user: Ward reads nothing but the connection and the catalogs every user can read
+    expect(within(steps).queryByText(/GRANT/)).not.toBeInTheDocument()
     expect(within(steps).getByText(/postgresql:\/\/ward_reader:/)).toBeInTheDocument()
     expect(within(main).queryByRole('list', { name: /^With / })).not.toBeInTheDocument()
   })
@@ -63,10 +66,12 @@ describe('GetAKey', () => {
     renderApp('/how-to-get-a-key')
 
     const main = await screen.findByRole('main')
-    await user.click(await within(main).findByRole('button', { name: 'Cloudflare' }))
+    await user.click(await within(main).findByRole('tab', { name: 'Cloudflare' }))
 
     const steps = within(main).getByRole('list', { name: 'In the Cloudflare dashboard' })
-    for (const permission of ['Workers Scripts Read', 'Account Analytics Read', 'API Tokens Read', 'SSL and Certificates Read']) {
+    // only Zone Read is required; each product's own Read permission is optional (without it, it just does not show)
+    expect(within(steps).getByText(/Required: Zone Read/)).toBeInTheDocument()
+    for (const permission of ['Workers Scripts Read', 'Pages Read', 'Cloudflare Tunnel Read', 'SSL and Certificates Read', 'Health Checks Read']) {
       expect(within(steps).getAllByText(new RegExp(permission)).length).toBeGreaterThan(0)
     }
     // a token made in My Profile (a user token) needs the user-level permission to read its own details
@@ -80,7 +85,7 @@ describe('GetAKey', () => {
     renderApp('/how-to-get-a-key')
 
     const main = await screen.findByRole('main')
-    await user.click(await within(main).findByRole('button', { name: 'Google Cloud' }))
+    await user.click(await within(main).findByRole('tab', { name: 'Google Cloud' }))
 
     const consoleSteps = within(main).getByRole('list', { name: 'In the Google Cloud console' })
     expect(within(consoleSteps).getAllByRole('listitem')).toHaveLength(5)
@@ -91,8 +96,8 @@ describe('GetAKey', () => {
     const cli = within(main).getByRole('list', { name: 'With gcloud' })
     expect(within(cli).getAllByRole('listitem')).toHaveLength(4)
     expect(within(cli).getByText(/cloudbilling.googleapis.com/)).toBeInTheDocument()
-    expect(within(cli).getByText(/cloudscheduler.viewer browser/)).toBeInTheDocument()
-    expect(within(cli).getByText('Gives the account only the four read roles.')).toBeInTheDocument()
+    expect(within(cli).getByText(/for role in cloudasset.viewer browser/)).toBeInTheDocument()
+    expect(within(cli).getByText('Gives the account only the two read roles.')).toBeInTheDocument()
     // the key itself is sent in the project's window, not here
     expect(within(main).queryByRole('button', { name: 'Check key' })).not.toBeInTheDocument()
   })
@@ -104,7 +109,7 @@ describe('GetAKey', () => {
     renderApp('/how-to-get-a-key')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Como pegar a chave' })).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Neon' })).toBeEnabled()
+    expect(await screen.findByRole('tab', { name: 'Neon' })).toBeEnabled()
     expect(screen.getByRole('list', { name: 'No painel da Cloudflare' })).toBeInTheDocument()
   })
 })

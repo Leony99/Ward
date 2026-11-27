@@ -1,5 +1,5 @@
 {
-  "_about": "Cloudflare products Ward knows, in the order of the rows. key: stable, stored; name: on the row; statusComponent: its exact name on cloudflarestatus.com (layer 1); list: where the account's resources are listed (under /accounts/{id}); listField: the field holding the list when it is not the result itself; nameField: the field that names a resource; checks: what layer 2 checks (catalog.* message keys; none = exists = up). permission: an optional Read permission the product needs (a token without it is still accepted; the product just does not show). required: the Read permissions a token must have. CloudflareCatalogTest checks it against cloudflarestatus.com.",
+  "_about": "Cloudflare products Ward knows — every component of cloudflarestatus.com that is a product —, in the order of the rows. key: stable, stored; name: on the row; statusComponent: its exact name on cloudflarestatus.com (layer 1); moreStatusComponents: other components that also cover it. How Ward finds it (Cloudflare has no inventory: the person ticks the project's resources, since a token reaches the whole account): list — where its resources are listed, {account} the account id, {zone} each zone of the account (listField: the field holding the list when it is not the result itself; nameField: the field that names a resource; whole: the product is one resource, named after it, when the list is not empty); zoneFeature — every zone has it: it comes with each ticked zone; zoneSetting — a zone has it when the setting at path has field = value. Layer 2: stateField (a dotted path in the resource) and states, its values by colour (UP / WARNING / DOWN; stopped, paused or off is DOWN even on purpose); a product without states has no state and is up while it exists; a value not listed follows the word rule (StateWords). permission: the token's Read permission the product needs (optional: without it, the product just does not show). required: the Read permissions every token must have. notDetectable: components no account shows, with why. CloudflareCatalogTest checks it against cloudflarestatus.com.",
   "statusPage": "https://www.cloudflarestatus.com",
   "everyProduct": [
     {
@@ -8,104 +8,74 @@
     }
   ],
   "required": [
-    "Workers Scripts Read",
-    "Account Analytics Read",
-    "Pages Read",
-    "Workers R2 Storage Read",
-    "D1 Read",
-    "Workers KV Storage Read",
-    "Zone Read",
-    "SSL and Certificates Read",
-    "Workers Routes Read"
+    "Zone Read"
   ],
   "products": [
     {
       "key": "workers",
       "name": "Cloudflare Workers",
       "statusComponent": "Workers",
-      "list": "/workers/scripts",
+      "moreStatusComponents": [
+        "Workers Assets"
+      ],
+      "list": "/accounts/{account}/workers/scripts",
       "nameField": "id",
-      "checks": [
-        {
-          "status": "DOWN",
-          "code": "catalog.cloudflare-no-deployment"
-        },
-        {
-          "status": "DOWN",
-          "code": "catalog.cloudflare-domain-inactive"
-        },
-        {
-          "status": "DOWN",
-          "code": "catalog.cloudflare-certificate"
-        },
-        {
-          "status": "DOWN",
-          "code": "catalog.cloudflare-limit-reached"
-        },
-        {
-          "status": "WARNING",
-          "code": "catalog.cloudflare-certificate-expiring"
-        },
-        {
-          "status": "WARNING",
-          "code": "catalog.cloudflare-limit-close"
-        }
-      ]
+      "permission": "Workers Scripts Read"
     },
     {
       "key": "pages",
       "name": "Cloudflare Pages",
       "statusComponent": "Pages",
-      "list": "/pages/projects",
+      "list": "/accounts/{account}/pages/projects",
       "nameField": "name",
-      "checks": [
-        {
-          "status": "DOWN",
-          "code": "catalog.cloudflare-no-deployment"
-        },
-        {
-          "status": "DOWN",
-          "code": "catalog.cloudflare-domain-inactive"
-        }
-      ]
+      "stateField": "latest_deployment.latest_stage.status",
+      "states": {
+        "UP": [
+          "success",
+          "skipped"
+        ],
+        "WARNING": [
+          "active",
+          "idle",
+          "queued"
+        ],
+        "DOWN": [
+          "failure",
+          "canceled"
+        ]
+      },
+      "permission": "Pages Read"
     },
     {
       "key": "r2",
       "name": "Cloudflare R2",
       "statusComponent": "R2",
-      "list": "/r2/buckets",
+      "list": "/accounts/{account}/r2/buckets",
       "listField": "buckets",
-      "nameField": "name"
+      "nameField": "name",
+      "permission": "Workers R2 Storage Read"
     },
     {
       "key": "d1",
       "name": "Cloudflare D1",
       "statusComponent": "D1",
-      "list": "/d1/database",
+      "list": "/accounts/{account}/d1/database",
       "nameField": "name",
-      "checks": [
-        {
-          "status": "DOWN",
-          "code": "catalog.cloudflare-database-full"
-        },
-        {
-          "status": "WARNING",
-          "code": "catalog.cloudflare-database-close"
-        }
-      ]
+      "permission": "D1 Read"
     },
     {
       "key": "kv",
       "name": "Workers KV",
       "statusComponent": "Workers KV",
-      "list": "/storage/kv/namespaces",
-      "nameField": "title"
+      "list": "/accounts/{account}/storage/kv/namespaces",
+      "nameField": "title",
+      "permission": "Workers KV Storage Read"
     },
     {
       "key": "queues",
       "name": "Cloudflare Queues",
       "statusComponent": "Queues",
-      "list": "/queues",
+      "list": "/accounts/{account}/queues",
       "nameField": "queue_name",
       "permission": "Queues Read"
     },
@@ -113,14 +83,15 @@
       "key": "durable-objects",
       "name": "Durable Objects",
       "statusComponent": "Durable Objects",
-      "list": "/workers/durable_objects/namespaces",
-      "nameField": "name"
+      "list": "/accounts/{account}/workers/durable_objects/namespaces",
+      "nameField": "name",
+      "permission": "Workers Scripts Read"
     },
     {
       "key": "hyperdrive",
       "name": "Hyperdrive",
       "statusComponent": "Hyperdrive",
-      "list": "/hyperdrive/configs",
+      "list": "/accounts/{account}/hyperdrive/configs",
       "nameField": "name",
       "permission": "Hyperdrive Read"
     },
@@ -128,7 +99,7 @@
       "key": "vectorize",
       "name": "Vectorize",
       "statusComponent": "Vectorize",
-      "list": "/vectorize/v2/indexes",
+      "list": "/accounts/{account}/vectorize/v2/indexes",
       "nameField": "name",
       "permission": "Vectorize Read"
     },
@@ -136,9 +107,929 @@
       "key": "workflows",
       "name": "Cloudflare Workflows",
       "statusComponent": "Workflows",
-      "list": "/workflows",
+      "list": "/accounts/{account}/workflows",
       "nameField": "name",
       "permission": "Workflows Read"
+    },
+    {
+      "key": "pipelines",
+      "name": "Cloudflare Pipelines",
+      "statusComponent": "Pipelines",
+      "list": "/accounts/{account}/pipelines",
+      "nameField": "name",
+      "permission": "Pipelines Read"
+    },
+    {
+      "key": "containers",
+      "name": "Cloudflare Containers",
+      "statusComponent": "Containers",
+      "list": "/accounts/{account}/containers/applications",
+      "nameField": "name",
+      "permission": "Containers Read"
+    },
+    {
+      "key": "workers-ai",
+      "name": "Workers AI",
+      "statusComponent": "Workers AI",
+      "list": "/accounts/{account}/ai/finetunes",
+      "whole": true,
+      "permission": "Workers AI Read"
+    },
+    {
+      "key": "ai-gateway",
+      "name": "AI Gateway",
+      "statusComponent": "AI Gateway",
+      "list": "/accounts/{account}/ai-gateway/gateways",
+      "nameField": "id",
+      "permission": "AI Gateway Read"
+    },
+    {
+      "key": "ai-search",
+      "name": "AI Search",
+      "statusComponent": "AI Search",
+      "list": "/accounts/{account}/autorag/rags",
+      "nameField": "id",
+      "permission": "AutoRAG Read"
+    },
+    {
+      "key": "images",
+      "name": "Cloudflare Images",
+      "statusComponent": "Images",
+      "list": "/accounts/{account}/images/v1",
+      "listField": "images",
+      "whole": true,
+      "permission": "Cloudflare Images Read"
+    },
+    {
+      "key": "stream",
+      "name": "Cloudflare Stream",
+      "statusComponent": "Stream",
+      "list": "/accounts/{account}/stream/live_inputs",
+      "nameField": "uid",
+      "permission": "Stream Read"
+    },
+    {
+      "key": "realtime-sfu",
+      "name": "Realtime SFU",
+      "statusComponent": "Realtime SFU",
+      "moreStatusComponents": [
+        "RealtimeKit"
+      ],
+      "list": "/accounts/{account}/calls/apps",
+      "nameField": "name",
+      "permission": "Calls Read"
+    },
+    {
+      "key": "realtime-turn",
+      "name": "Realtime TURN",
+      "statusComponent": "Realtime TURN Service",
+      "list": "/accounts/{account}/calls/turn_keys",
+      "nameField": "name",
+      "permission": "Calls Read"
+    },
+    {
+      "key": "turnstile",
+      "name": "Turnstile",
+      "statusComponent": "Turnstile",
+      "list": "/accounts/{account}/challenges/widgets",
+      "nameField": "name",
+      "permission": "Turnstile Sites Read"
+    },
+    {
+      "key": "web-analytics",
+      "name": "Web Analytics",
+      "statusComponent": "Web Analytics",
+      "list": "/accounts/{account}/rum/site_info/list",
+      "nameField": "host",
+      "permission": "Account Analytics Read"
+    },
+    {
+      "key": "logpush",
+      "name": "Logs (Logpush)",
+      "statusComponent": "Logs",
+      "list": "/accounts/{account}/logpush/jobs",
+      "nameField": "name",
+      "stateField": "enabled",
+      "states": {
+        "UP": [
+          "true"
+        ],
+        "DOWN": [
+          "false"
+        ]
+      },
+      "permission": "Logs Read"
+    },
+    {
+      "key": "notifications",
+      "name": "Notifications",
+      "statusComponent": "Notifications",
+      "list": "/accounts/{account}/alerting/v3/policies",
+      "nameField": "name",
+      "stateField": "enabled",
+      "states": {
+        "UP": [
+          "true"
+        ],
+        "DOWN": [
+          "false"
+        ]
+      },
+      "permission": "Notifications Read"
+    },
+    {
+      "key": "lists",
+      "name": "Lists",
+      "statusComponent": "Lists",
+      "list": "/accounts/{account}/rules/lists",
+      "nameField": "name",
+      "permission": "Account Filter Lists Read"
+    },
+    {
+      "key": "registrar",
+      "name": "Registrar",
+      "statusComponent": "Registrar",
+      "list": "/accounts/{account}/registrar/domains",
+      "nameField": "id",
+      "permission": "Registrar Domains Read"
+    },
+    {
+      "key": "email-sending",
+      "name": "Email Sending",
+      "statusComponent": "Email Sending",
+      "list": "/accounts/{account}/email/sending/domains",
+      "nameField": "name",
+      "permission": "Email Sending Read"
+    },
+    {
+      "key": "mcp-portal",
+      "name": "MCP Portal",
+      "statusComponent": "MCP Portal",
+      "list": "/accounts/{account}/access/ai-controls/mcp/portals",
+      "nameField": "name",
+      "permission": "Access: Apps and Policies Read"
+    },
+    {
+      "key": "r2-data-catalog",
+      "name": "R2 Data Catalog",
+      "statusComponent": "R2 Data Catalog",
+      "moreStatusComponents": [
+        "R2 SQL"
+      ],
+      "list": "/accounts/{account}/r2-catalog",
+      "listField": "warehouses",
+      "nameField": "name",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "active"
+        ],
+        "DOWN": [
+          "inactive"
+        ]
+      },
+      "permission": "Workers R2 Data Catalog Read"
+    },
+    {
+      "key": "browser-run",
+      "name": "Browser Run",
+      "statusComponent": "Browser Run",
+      "list": "/accounts/{account}/browser-rendering/sessions",
+      "whole": true,
+      "permission": "Browser Rendering Read"
+    },
+    {
+      "key": "artifacts",
+      "name": "Artifacts",
+      "statusComponent": "Artifacts",
+      "list": "/accounts/{account}/artifacts",
+      "whole": true,
+      "permission": "Artifacts Read"
+    },
+    {
+      "key": "tunnel",
+      "name": "Cloudflare Tunnel",
+      "statusComponent": "Tunnel",
+      "moreStatusComponents": [
+        "Zero Trust"
+      ],
+      "list": "/accounts/{account}/cfd_tunnel",
+      "nameField": "name",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "healthy"
+        ],
+        "WARNING": [
+          "degraded"
+        ],
+        "DOWN": [
+          "down",
+          "inactive"
+        ]
+      },
+      "permission": "Cloudflare Tunnel Read"
+    },
+    {
+      "key": "access",
+      "name": "Cloudflare Access",
+      "statusComponent": "Access",
+      "moreStatusComponents": [
+        "Zero Trust"
+      ],
+      "list": "/accounts/{account}/access/apps",
+      "nameField": "name",
+      "permission": "Access: Apps and Policies Read"
+    },
+    {
+      "key": "gateway",
+      "name": "Cloudflare Gateway",
+      "statusComponent": "Gateway",
+      "moreStatusComponents": [
+        "Zero Trust",
+        "Distributed Web Gateway"
+      ],
+      "list": "/accounts/{account}/gateway/rules",
+      "nameField": "name",
+      "stateField": "enabled",
+      "states": {
+        "UP": [
+          "true"
+        ],
+        "DOWN": [
+          "false"
+        ]
+      },
+      "permission": "Zero Trust Read"
+    },
+    {
+      "key": "warp",
+      "name": "WARP",
+      "statusComponent": "WARP",
+      "moreStatusComponents": [
+        "Zero Trust",
+        "Cloudflare One Client"
+      ],
+      "list": "/accounts/{account}/devices",
+      "whole": true,
+      "permission": "Zero Trust Read"
+    },
+    {
+      "key": "casb",
+      "name": "Cloud Access Security Broker",
+      "statusComponent": "Cloud Access Security Broker (CASB)",
+      "list": "/accounts/{account}/casb/integrations",
+      "whole": true,
+      "permission": "Zero Trust Read"
+    },
+    {
+      "key": "dlp",
+      "name": "Data Loss Prevention",
+      "statusComponent": "Data Loss Prevention (DLP)",
+      "list": "/accounts/{account}/dlp/profiles",
+      "whole": true,
+      "permission": "Zero Trust Read"
+    },
+    {
+      "key": "dex",
+      "name": "Digital Experience Monitoring",
+      "statusComponent": "Digital Experience Monitoring (DEX)",
+      "list": "/accounts/{account}/dex/devices/dex_tests",
+      "whole": true,
+      "permission": "Zero Trust Read"
+    },
+    {
+      "key": "email-security",
+      "name": "Email Security",
+      "statusComponent": "Email Security (Zero Trust)",
+      "moreStatusComponents": [
+        "Email Security (Area1)",
+        "Area 1 - API",
+        "Area 1 - Dash"
+      ],
+      "list": "/accounts/{account}/email-security/settings/domains",
+      "whole": true,
+      "permission": "Zero Trust Read"
+    },
+    {
+      "key": "magic-transit",
+      "name": "Magic Transit",
+      "statusComponent": "Magic Transit",
+      "moreStatusComponents": [
+        "Cloudflare Network Firewall"
+      ],
+      "list": "/accounts/{account}/magic/gre_tunnels",
+      "listField": "gre_tunnels",
+      "nameField": "name",
+      "permission": "Magic Transit Read"
+    },
+    {
+      "key": "cloudflare-wan",
+      "name": "Cloudflare WAN",
+      "statusComponent": "Cloudflare WAN",
+      "moreStatusComponents": [
+        "Cloudflare One Appliance"
+      ],
+      "list": "/accounts/{account}/magic/sites",
+      "nameField": "name",
+      "permission": "Magic WAN Read"
+    },
+    {
+      "key": "cni",
+      "name": "Network Interconnect",
+      "statusComponent": "Cloud Network Interconnect (CNI)",
+      "list": "/accounts/{account}/cni/interconnects",
+      "listField": "items",
+      "nameField": "name",
+      "permission": "Magic Transit Read"
+    },
+    {
+      "key": "byoip",
+      "name": "Bring Your Own IP",
+      "statusComponent": "Bring Your Own IP (BYOIP)",
+      "list": "/accounts/{account}/addressing/prefixes",
+      "nameField": "cidr",
+      "permission": "IP Prefixes Read"
+    },
+    {
+      "key": "dns-firewall",
+      "name": "DNS Firewall",
+      "statusComponent": "DNS Firewall",
+      "list": "/accounts/{account}/dns_firewall",
+      "nameField": "name",
+      "permission": "DNS Firewall Read"
+    },
+    {
+      "key": "secondary-dns",
+      "name": "Secondary DNS",
+      "statusComponent": "Secondary DNS",
+      "list": "/accounts/{account}/secondary_dns/primaries",
+      "nameField": "name",
+      "permission": "Account: Secondary DNS Read"
+    },
+    {
+      "key": "mesh",
+      "name": "Mesh",
+      "statusComponent": "Mesh",
+      "list": "/accounts/{account}/mesh",
+      "whole": true,
+      "permission": "Zero Trust Read"
+    },
+    {
+      "key": "workers-vpc",
+      "name": "Workers VPC",
+      "statusComponent": "Workers VPC",
+      "list": "/accounts/{account}/workers/vpc/services",
+      "nameField": "name",
+      "permission": "Workers Scripts Read"
+    },
+    {
+      "key": "zones",
+      "name": "Zones",
+      "statusComponent": "Zones",
+      "moreStatusComponents": [
+        "Zone Versioning"
+      ],
+      "list": "/zones?account.id={account}",
+      "nameField": "name",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "active"
+        ],
+        "WARNING": [
+          "pending",
+          "initializing"
+        ],
+        "DOWN": [
+          "moved",
+          "deleted",
+          "deactivated"
+        ]
+      },
+      "permission": "Zone Read"
+    },
+    {
+      "key": "dns",
+      "name": "DNS",
+      "statusComponent": "Authoritative DNS",
+      "moreStatusComponents": [
+        "DNS Updates",
+        "DNSSEC Updates"
+      ],
+      "zoneFeature": true
+    },
+    {
+      "key": "cdn-cache",
+      "name": "CDN / Cache",
+      "statusComponent": "CDN/Cache",
+      "moreStatusComponents": [
+        "CDN Cache Purge"
+      ],
+      "zoneFeature": true
+    },
+    {
+      "key": "firewall",
+      "name": "WAF / Firewall",
+      "statusComponent": "Firewall",
+      "zoneFeature": true
+    },
+    {
+      "key": "rules",
+      "name": "Rules",
+      "statusComponent": "Rules",
+      "zoneFeature": true
+    },
+    {
+      "key": "ssl",
+      "name": "SSL/TLS",
+      "statusComponent": "SSL Certificate Provisioning",
+      "list": "/zones/{zone}/ssl/certificate_packs",
+      "nameField": "id",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "active",
+          "backup_issued"
+        ],
+        "WARNING": [
+          "initializing",
+          "pending_validation",
+          "pending_issuance",
+          "pending_deployment",
+          "pending_cleanup",
+          "holding_deployment",
+          "pending_deletion"
+        ],
+        "DOWN": [
+          "expired",
+          "deleted",
+          "validation_timed_out",
+          "issuance_timed_out",
+          "deployment_timed_out",
+          "deletion_timed_out",
+          "deactivating",
+          "inactive"
+        ]
+      },
+      "permission": "SSL and Certificates Read"
+    },
+    {
+      "key": "challenge-platform",
+      "name": "Challenge Platform",
+      "statusComponent": "Challenge Platform",
+      "zoneFeature": true
+    },
+    {
+      "key": "custom-pages",
+      "name": "Custom Pages",
+      "statusComponent": "Custom Pages",
+      "zoneFeature": true
+    },
+    {
+      "key": "speed",
+      "name": "Speed Optimizations",
+      "statusComponent": "Speed Optimizations",
+      "zoneFeature": true
+    },
+    {
+      "key": "analytics",
+      "name": "Analytics",
+      "statusComponent": "Analytics",
+      "zoneFeature": true
+    },
+    {
+      "key": "network",
+      "name": "Network",
+      "statusComponent": "Network",
+      "moreStatusComponents": [
+        "Infrastructure"
+      ],
+      "zoneFeature": true
+    },
+    {
+      "key": "argo-smart-routing",
+      "name": "Argo Smart Routing",
+      "statusComponent": "Argo Smart Routing",
+      "zoneSetting": {
+        "path": "/zones/{zone}/argo/smart_routing",
+        "field": "value",
+        "value": "on"
+      }
+    },
+    {
+      "key": "always-online",
+      "name": "Always Online",
+      "statusComponent": "Always Online",
+      "zoneSetting": {
+        "path": "/zones/{zone}/settings/always_online",
+        "field": "value",
+        "value": "on"
+      }
+    },
+    {
+      "key": "websockets",
+      "name": "WebSockets",
+      "statusComponent": "WebSockets",
+      "zoneSetting": {
+        "path": "/zones/{zone}/settings/websockets",
+        "field": "value",
+        "value": "on"
+      }
+    },
+    {
+      "key": "ip-geolocation",
+      "name": "IP Geolocation",
+      "statusComponent": "IP Geolocation",
+      "zoneSetting": {
+        "path": "/zones/{zone}/settings/ip_geolocation",
+        "field": "value",
+        "value": "on"
+      }
+    },
+    {
+      "key": "image-resizing",
+      "name": "Image Resizing",
+      "statusComponent": "Image Resizing",
+      "zoneSetting": {
+        "path": "/zones/{zone}/settings/image_resizing",
+        "field": "value",
+        "value": "on"
+      }
+    },
+    {
+      "key": "cache-reserve",
+      "name": "Cache Reserve",
+      "statusComponent": "Cache Reserve",
+      "zoneSetting": {
+        "path": "/zones/{zone}/cache/cache_reserve",
+        "field": "value",
+        "value": "on"
+      }
+    },
+    {
+      "key": "page-shield",
+      "name": "Page Shield",
+      "statusComponent": "Page Shield",
+      "zoneSetting": {
+        "path": "/zones/{zone}/page_shield",
+        "field": "enabled",
+        "value": "true"
+      }
+    },
+    {
+      "key": "bot-management",
+      "name": "Bot Management",
+      "statusComponent": "Bot Management",
+      "zoneSetting": {
+        "path": "/zones/{zone}/bot_management",
+        "field": "fight_mode",
+        "value": "true"
+      }
+    },
+    {
+      "key": "zaraz",
+      "name": "Zaraz",
+      "statusComponent": "Zaraz",
+      "zoneSetting": {
+        "path": "/zones/{zone}/settings/zaraz/workflow",
+        "field": "value",
+        "value": "realtime"
+      }
+    },
+    {
+      "key": "china-network",
+      "name": "China Network",
+      "statusComponent": "China Network",
+      "zoneSetting": {
+        "path": "/zones/{zone}/settings/china_network",
+        "field": "value",
+        "value": "on"
+      }
+    },
+    {
+      "key": "load-balancing",
+      "name": "Load Balancing",
+      "statusComponent": "Load Balancing and Monitoring",
+      "list": "/zones/{zone}/load_balancers",
+      "nameField": "name",
+      "stateField": "enabled",
+      "states": {
+        "UP": [
+          "true"
+        ],
+        "DOWN": [
+          "false"
+        ]
+      },
+      "permission": "Load Balancers Read"
+    },
+    {
+      "key": "health-checks",
+      "name": "Health Checks",
+      "statusComponent": "Health Checks",
+      "list": "/zones/{zone}/healthchecks",
+      "nameField": "name",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "healthy"
+        ],
+        "WARNING": [
+          "unknown"
+        ],
+        "DOWN": [
+          "unhealthy",
+          "suspended"
+        ]
+      },
+      "permission": "Health Checks Read"
+    },
+    {
+      "key": "waiting-room",
+      "name": "Waiting Room",
+      "statusComponent": "Waiting Room",
+      "list": "/zones/{zone}/waiting_rooms",
+      "nameField": "name",
+      "stateField": "suspended",
+      "states": {
+        "UP": [
+          "false"
+        ],
+        "DOWN": [
+          "true"
+        ]
+      },
+      "permission": "Waiting Rooms Read"
+    },
+    {
+      "key": "spectrum",
+      "name": "Spectrum",
+      "statusComponent": "Spectrum",
+      "list": "/zones/{zone}/spectrum/apps",
+      "nameField": "id",
+      "permission": "Zone Read"
+    },
+    {
+      "key": "ssl-for-saas",
+      "name": "SSL for SaaS",
+      "statusComponent": "SSL for SaaS Provisioning",
+      "list": "/zones/{zone}/custom_hostnames",
+      "nameField": "hostname",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "active"
+        ],
+        "WARNING": [
+          "pending",
+          "pending_validation",
+          "pending_deployment",
+          "active_redeploying",
+          "pending_blocked",
+          "pending_migration",
+          "pending_provisioned",
+          "test_pending"
+        ],
+        "DOWN": [
+          "moved",
+          "deleted",
+          "blocked",
+          "test_blocked",
+          "test_failed"
+        ]
+      },
+      "permission": "SSL and Certificates Read"
+    },
+    {
+      "key": "email-routing",
+      "name": "Email Routing",
+      "statusComponent": "Email Routing",
+      "list": "/zones/{zone}/email/routing/rules",
+      "nameField": "tag",
+      "stateField": "enabled",
+      "states": {
+        "UP": [
+          "true"
+        ],
+        "DOWN": [
+          "false"
+        ]
+      },
+      "permission": "Email Routing Rules Read"
+    },
+    {
+      "key": "snippets",
+      "name": "Snippets",
+      "statusComponent": "Snippets",
+      "list": "/zones/{zone}/snippets",
+      "nameField": "snippet_name",
+      "permission": "Zone Read"
+    },
+    {
+      "key": "api-shield",
+      "name": "API Shield",
+      "statusComponent": "API Shield",
+      "list": "/zones/{zone}/api_gateway/operations",
+      "whole": true,
+      "permission": "Zone Read"
+    },
+    {
+      "key": "keyless-ssl",
+      "name": "Keyless SSL",
+      "statusComponent": "Keyless SSL",
+      "list": "/zones/{zone}/keyless_certificates",
+      "nameField": "id",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "active"
+        ],
+        "DOWN": [
+          "deleted"
+        ]
+      },
+      "permission": "SSL and Certificates Read"
+    },
+    {
+      "key": "geo-key-manager",
+      "name": "Geo Key Manager",
+      "statusComponent": "Geo-Key Manager",
+      "list": "/zones/{zone}/custom_certificates",
+      "nameField": "id",
+      "stateField": "status",
+      "states": {
+        "UP": [
+          "active"
+        ],
+        "WARNING": [
+          "pending",
+          "initializing"
+        ],
+        "DOWN": [
+          "expired",
+          "deleted"
+        ]
+      },
+      "permission": "SSL and Certificates Read"
+    }
+  ],
+  "notDetectable": [
+    {
+      "component": "API",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Dashboard",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Developer's Site",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Community Site",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Blog",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Marketing Site",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Support Site",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "FedRamp Dashboard",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Zero Trust Dashboard",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Wrangler",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Workers Preview",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Workers Builds",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Workers Observability",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Observatory",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Trace",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Log Explorer",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Security Center",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "URL Scanner",
+      "why": "a tool or site people use, not something an app runs on"
+    },
+    {
+      "component": "Account Management",
+      "why": "the account itself (dashboard, billing, profile): not something an app runs on"
+    },
+    {
+      "component": "Audit Logs",
+      "why": "the account itself (dashboard, billing, profile): not something an app runs on"
+    },
+    {
+      "component": "Billing",
+      "why": "the account itself (dashboard, billing, profile): not something an app runs on"
+    },
+    {
+      "component": "Subscriptions",
+      "why": "the account itself (dashboard, billing, profile): not something an app runs on"
+    },
+    {
+      "component": "User Profiles",
+      "why": "the account itself (dashboard, billing, profile): not something an app runs on"
+    },
+    {
+      "component": "Abuse Reports",
+      "why": "the account itself (dashboard, billing, profile): not something an app runs on"
+    },
+    {
+      "component": "Recursive DNS",
+      "why": "a public service of Cloudflare, not part of an account"
+    },
+    {
+      "component": "DNS Root Servers",
+      "why": "a public service of Cloudflare, not part of an account"
+    },
+    {
+      "component": "Time Services",
+      "why": "a public service of Cloudflare, not part of an account"
+    },
+    {
+      "component": "Randomness Beacon",
+      "why": "a public service of Cloudflare, not part of an account"
+    },
+    {
+      "component": "Radar",
+      "why": "a public service of Cloudflare, not part of an account"
+    },
+    {
+      "component": "Registration Data Access Protocol (RDAP)",
+      "why": "a public service of Cloudflare, not part of an account"
+    },
+    {
+      "component": "Ethereum Gateway",
+      "why": "a public service of Cloudflare, not part of an account"
+    },
+    {
+      "component": "Brand Protection",
+      "why": "Cloudflare gives no list that shows an account uses it"
+    },
+    {
+      "component": "Cloudforce One Reports",
+      "why": "Cloudflare gives no list that shows an account uses it"
+    },
+    {
+      "component": "Cloud App Control / Kivera",
+      "why": "Cloudflare gives no list that shows an account uses it"
+    },
+    {
+      "component": "Cloud Connector",
+      "why": "Cloudflare gives no list that shows an account uses it"
+    },
+    {
+      "component": "Data Localization Suite",
+      "why": "Cloudflare gives no list that shows an account uses it"
+    },
+    {
+      "component": "Precursor",
+      "why": "Cloudflare gives no list that shows an account uses it"
+    },
+    {
+      "component": "Replicate",
+      "why": "Cloudflare gives no list that shows an account uses it"
+    },
+    {
+      "component": "Browser Isolation",
+      "why": "Cloudflare gives no list that shows an account uses it"
     }
   ]
 }

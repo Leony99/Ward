@@ -1,0 +1,70 @@
+{
+  "_about": "Neon products Ward knows — every component of neonstatus.com —, in the order of the rows. Neon has no read-only API key, so Ward connects to the database itself (a read-only user) and finds everything there: the database is always a product; another product shows when foundBy (a query) returns a row. key: stable, stored; name: on the row; statusComponent: its exact name on neonstatus.com (layer 1, in the database's region). Layer 2: states, by colour, of the database's connection (connected, unreachable, quota-exceeded); a product without states is up while the database has it. notDetectable: components no project shows from its database, with why. NeonCatalogTest checks it against neonstatus.com.",
+  "statusPage": "https://neonstatus.com",
+  "products": [
+    {
+      "key": "postgres",
+      "name": "Neon Postgres",
+      "statusComponent": "Database Connectivity",
+      "states": {
+        "UP": [
+          "connected"
+        ],
+        "DOWN": [
+          "unreachable",
+          "quota-exceeded"
+        ]
+      }
+    },
+    {
+      "key": "neon-auth",
+      "name": "Neon Auth",
+      "statusComponent": "Managed Better Auth",
+      "foundBy": "SELECT 1 FROM pg_namespace WHERE nspname = 'neon_auth'"
+    },
+    {
+      "key": "data-api",
+      "name": "Neon Data API",
+      "statusComponent": "Data API",
+      "foundBy": "SELECT 1 FROM pg_extension WHERE extname = 'pg_session_jwt'"
+    }
+  ],
+  "notDetectable": [
+    {
+      "component": "Object Storage",
+      "why": "not in the database: Ward connects only to the database, since Neon's API key cannot be made read-only"
+    },
+    {
+      "component": "Functions",
+      "why": "not in the database: Ward connects only to the database, since Neon's API key cannot be made read-only"
+    },
+    {
+      "component": "AI Gateway",
+      "why": "not in the database: Ward connects only to the database, since Neon's API key cannot be made read-only"
+    },
+    {
+      "component": "Project/Branch Operations",
+      "why": "managing Neon (console, API, sign-in, the website): it does not take a running database down"
+    },
+    {
+      "component": "Console API",
+      "why": "managing Neon (console, API, sign-in, the website): it does not take a running database down"
+    },
+    {
+      "component": "Console Frontend",
+      "why": "managing Neon (console, API, sign-in, the website): it does not take a running database down"
+    },
+    {
+      "component": "Console Login",
+      "why": "managing Neon (console, API, sign-in, the website): it does not take a running database down"
+    },
+    {
+      "component": "Account Creation",
+      "why": "managing Neon (console, API, sign-in, the website): it does not take a running database down"
+    },
+    {
+      "component": "Website",
+      "why": "managing Neon (console, API, sign-in, the website): it does not take a running database down"
+    }
+  ]
+}

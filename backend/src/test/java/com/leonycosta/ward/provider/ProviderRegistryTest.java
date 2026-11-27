@@ -42,22 +42,29 @@ class ProviderRegistryTest extends IntegrationTest {
         assertThat(r.list(cloudflare + ".statusPage")).containsExactly("https://www.cloudflarestatus.com");
         String workers = cloudflare + ".products[?(@.name == 'Cloudflare Workers')]";
         assertThat(r.list(workers + ".statusComponent")).containsExactly("Workers");
-        assertThat(r.list(workers + ".checks[*].code"))
-                .contains("catalog.cloudflare-no-deployment", "catalog.cloudflare-limit-close");
-        assertThat(r.list(workers + ".checks[?(@.code == 'catalog.cloudflare-no-deployment')].status")).containsExactly("DOWN");
-        assertThat(r.list(workers + ".checks[?(@.code == 'catalog.cloudflare-limit-close')].status")).containsExactly("WARNING");
+        // Cloudflare, the same as Google: a Worker has no state (exists = up); a Tunnel has one
+        assertThat(r.list(workers + ".checks[*].code")).containsExactly("catalog.exists");
+        assertThat(r.list(workers + ".states[*]")).isEmpty();
+        String tunnel = cloudflare + ".products[?(@.name == 'Cloudflare Tunnel')]";
+        assertThat(r.list(tunnel + ".states[?(@.value == 'healthy')].status")).containsExactly("UP");
+        assertThat(r.list(tunnel + ".states[?(@.value == 'down')].status")).containsExactly("DOWN");
 
         String google = "$[?(@.key == 'google-cloud')].catalog";
         assertThat(r.list(google + ".everyProduct[*].code")).contains("catalog.google-billing-off");
-        String run = google + ".products[?(@.name == 'Google Cloud Run')]";
-        assertThat(r.list(run + ".checks[?(@.code == 'catalog.google-run-revision-failed')].status")).containsExactly("WARNING");
+        // with a state: its values and their colours; without: "exists" and an empty list of states
+        String sql = google + ".products[?(@.name == 'Cloud SQL')]";
+        assertThat(r.list(sql + ".states[?(@.value == 'RUNNABLE')].status")).containsExactly("UP");
+        assertThat(r.list(sql + ".states[?(@.value == 'FAILED')].status")).containsExactly("DOWN");
         assertThat(r.list(google + ".products[?(@.name == 'Secret Manager')].checks[*].code")).containsExactly("catalog.exists");
+        assertThat(r.list(google + ".products[?(@.name == 'Secret Manager')].states[*]")).isEmpty();
 
         String neon = "$[?(@.key == 'neon')].catalog";
         assertThat(r.list(neon + ".statusPage")).containsExactly("https://neonstatus.com");
-        assertThat(r.list(neon + ".products[*].statusComponent")).containsExactly("Database Connectivity");
-        assertThat(r.list(neon + ".products[0].checks[*].code")).containsExactly(
-                "catalog.neon-unreachable", "catalog.neon-quota", "catalog.neon-full", "catalog.neon-close");
+        // Neon, the same as the others: the database has a state (its connection); Neon Auth and the Data API have none
+        assertThat(r.list(neon + ".products[*].statusComponent")).containsExactly("Database Connectivity", "Managed Better Auth", "Data API");
+        assertThat(r.list(neon + ".products[0].states[?(@.value == 'connected')].status")).containsExactly("UP");
+        assertThat(r.list(neon + ".products[0].states[?(@.value == 'unreachable')].status")).containsExactly("DOWN");
+        assertThat(r.list(neon + ".products[1].checks[*].code")).containsExactly("catalog.exists");
     }
 
     @Test

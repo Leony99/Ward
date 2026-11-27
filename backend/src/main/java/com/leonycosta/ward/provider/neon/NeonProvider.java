@@ -21,9 +21,12 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 // Neon, connected directly (ConnectionForm.DIRECT): Neon's API key cannot be made read-only, so Ward connects to the
 // database itself with a Postgres user that can only read, created by the person with SQL (see the "How to get a key"
@@ -32,14 +35,16 @@ import java.util.Optional;
 //   validate: the string is a Neon one (NeonAddress) → Ward connects → the user cannot write: not a superuser, no
 //             CREATEROLE / CREATEDB / BYPASSRLS, not in neon_superuser, no CREATE on the database or a schema, no
 //             INSERT / UPDATE / DELETE / TRUNCATE on a table. The first power found is named, and the string refused.
-//   inspect:  one product, "Neon Postgres", whose resource is the database:
-//               layer 1, the provider: "Database Connectivity" in the database's region on Neon's status page
-//                        (NeonStatusPage): a disruption = down, and Ward does not connect; maintenance, degraded or a
+//   inspect:  the same pattern as Google and Cloudflare (Leony). Ward connects to the database, which is always a
+//             product ("Neon Postgres"), and finds there what else the project uses (NeonProducts: Neon Auth by its
+//             schema, the Data API by its extension). For each product:
+//               layer 1, the provider: its component in the database's region on Neon's status page (NeonStatusPage):
+//                        a disruption = down (for the database, Ward does not even connect); maintenance, degraded or a
 //                        security event = a warning, unless layer 2 finds worse;
-//               layer 2, the database: Ward connects (it wakes a sleeping database: the project's schedule says how
-//                        often). Cannot connect = down with Neon's words (a quota that ran out is said apart); the
-//                        branch at its size limit (Neon's own neon.max_cluster_size) = down, at 80 % = a warning;
-//                        otherwise up, with the newest successful Flyway version and the size.
+//               layer 2: the database has a state, its connection (it wakes a sleeping database: the project's schedule
+//                        says how often): connected = up; unreachable or a quota that ran out = down, with Neon's words.
+//                        The others have none: up while the database has them. Nothing else is read (no size, no
+//                        Flyway version).
 //             A wrong password or a removed user is Ward losing access, not the project breaking: inspect throws, and
 //             the box says "no access". A failed migration is the app's code: it never changes the status.
 //
@@ -50,9 +55,6 @@ public class NeonProvider implements Provider {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final String SYSTEM_SCHEMAS =
             "n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'";
-
-    private static final String PRODUCT = "postgres";
-    private static final String PRODUCT_NAME = "Neon Postgres";
 
     private final NeonConnector connector;
     final NeonStatusPage statusPage;
@@ -84,15 +86,10 @@ public class NeonProvider implements Provider {
         return ConnectionForm.DIRECT;
     }
 
-    // What Ward watches at Neon (the Providers page); keep in step with inspect
+    // What Ward watches at Neon (the Providers page): the catalog file
     @Override
     public Catalog catalog() {
-        return new Catalog("https://neonstatus.com", List.of(), List.of(new Catalog.CatalogProduct(PRODUCT_NAME,
-                "Database Connectivity", List.of(
-                        Catalog.Check.down("catalog.neon-unreachable"),
-                        Catalog.Check.down("catalog.neon-quota"),
-                        Catalog.Check.down("catalog.neon-full"),
-                        Catalog.Check.warning("catalog.neon-close")))));
+        return NeonProducts.catalog();
     }
 
     @Override
@@ -121,96 +118,76 @@ public class NeonProvider implements Provider {
                 .orElseThrow(() -> new IllegalStateException("the stored connection is not a Neon connection string"));
         List<String> resources = List.of(address.database());
 
-        // layer 1, the provider
-        Optional<NeonStatusPage.Notice> notice = statusPage.notice(address.region());
-        if (notice.isPresent() && notice.get().status() == ProductStatus.DOWN) {
-            return report(resources, ProductStatus.DOWN, Detail.of("detail.provider-incident", notice.get().description()));
+        // layer 1 first: an outage of the database's component means Ward does not connect at all
+        Optional<NeonStatusPage.Notice> databaseNotice = notice(NeonProducts.byKey(NeonProducts.DATABASE), address);
+        boolean databaseOut = databaseNotice.isPresent() && databaseNotice.get().status() == ProductStatus.DOWN;
+
+        // layer 2: the connection's state, and what else the database has (only known when it connects)
+        Detail databaseDetail = null;
+        String state = null;
+        Set<String> found = new LinkedHashSet<>();
+        if (!databaseOut) {
+            try (Connection c = connector.open(address); Statement s = c.createStatement()) {
+                s.execute("SET statement_timeout = '5s'");
+                state = "connected";
+                for (NeonProducts.Product product : NeonProducts.ALL) {
+                    if (product.foundBy() != null && has(s, product.foundBy())) {
+                        found.add(product.key());
+                    }
+                }
+            } catch (SQLException e) {
+                if (refused(e)) {
+                    // Ward lost its access; the project itself may be fine
+                    throw new IllegalStateException("Neon refused Ward's read-only user: wrong password, or the user was removed");
+                }
+                String message = clean(e, address);
+                boolean quota = message.toLowerCase(Locale.ROOT).contains("exceeded")
+                        && message.toLowerCase(Locale.ROOT).contains("quota");
+                state = quota ? "quota-exceeded" : "unreachable";
+                // Neon's own words, never with the password
+                databaseDetail = Detail.of(quota ? "detail.neon-quota" : "detail.neon-unreachable", message);
+            }
         }
 
-        // layer 2, the database
-        Finding finding = database(address);
-        if (finding.status() == ProductStatus.UP && notice.isPresent()) {
-            return report(resources, ProductStatus.WARNING, Detail.of("detail.provider-notice", notice.get().description()));
+        List<ProductReport> products = new ArrayList<>();
+        for (NeonProducts.Product product : NeonProducts.ALL) {
+            boolean database = product.key().equals(NeonProducts.DATABASE);
+            if (!database && !found.contains(product.key())) {
+                continue;
+            }
+            Optional<NeonStatusPage.Notice> notice = database ? databaseNotice : notice(product, address);
+            if (notice.isPresent() && notice.get().status() == ProductStatus.DOWN) {
+                products.add(new ProductReport(product.key(), product.name(), resources, ProductStatus.DOWN,
+                        Detail.of("detail.provider-incident", notice.get().description())));
+                continue;
+            }
+            ProductStatus status = ProductStatus.UP;
+            Detail detail = null;
+            if (database && product.hasState()) {
+                ProductStatus known = product.states().get(state);
+                status = known == null ? ProductStatus.UP : known;
+                detail = status == ProductStatus.UP ? null : databaseDetail;
+            }
+            if (notice.isPresent() && status == ProductStatus.UP) {
+                status = ProductStatus.WARNING;
+                detail = Detail.of("detail.provider-notice", notice.get().description());
+            }
+            products.add(new ProductReport(product.key(), product.name(), resources, status, detail));
         }
-        return report(resources, finding.status(), finding.detail());
+        return new Inspection(products);
     }
 
-    private record Finding(ProductStatus status, Detail detail) {
+    private Optional<NeonStatusPage.Notice> notice(NeonProducts.Product product, NeonAddress address) {
+        return statusPage.notice(product.statusComponent(), address.region());
     }
 
-    private static Inspection report(List<String> resources, ProductStatus status, Detail detail) {
-        return new Inspection(List.of(new ProductReport(PRODUCT, PRODUCT_NAME, resources, status, detail)));
-    }
-
-    private Finding database(NeonAddress address) {
-        try (Connection c = connector.open(address); Statement s = c.createStatement()) {
-            s.execute("SET statement_timeout = '5s'");
-            long size = size(s);
-            long limit = limit(s);
-            if (limit > 0 && size >= limit) {
-                return new Finding(ProductStatus.DOWN, Detail.of("detail.neon-full", address.database(), readable(limit)));
-            }
-            if (limit > 0 && size * 100 / limit >= 80) {
-                return new Finding(ProductStatus.WARNING, Detail.of("detail.neon-close",
-                        address.database(), String.valueOf(size * 100 / limit), readable(limit)));
-            }
-            Optional<String> version = flyway(s);
-            return new Finding(ProductStatus.UP, version
-                    .map(v -> Detail.of("detail.neon-ok", v, readable(size)))
-                    .orElseGet(() -> Detail.of("detail.neon-size", readable(size))));
+    // whether a query returns a row (one the read-only user cannot run counts as no)
+    private static boolean has(Statement s, String sql) {
+        try (ResultSet r = s.executeQuery(sql)) {
+            return r.next();
         } catch (SQLException e) {
-            if (refused(e)) {
-                // Ward lost its access; the project itself may be fine
-                throw new IllegalStateException("Neon refused Ward's read-only user: wrong password, or the user was removed");
-            }
-            String message = clean(e, address);
-            boolean quota = message.toLowerCase(Locale.ROOT).contains("exceeded")
-                    && message.toLowerCase(Locale.ROOT).contains("quota");
-            return new Finding(ProductStatus.DOWN, Detail.of(quota ? "detail.neon-quota" : "detail.neon-unreachable", message));
+            return false;
         }
-    }
-
-    // The branch's size: every database but the templates (Neon's limit counts them all)
-    private static long size(Statement s) throws SQLException {
-        try (ResultSet r = s.executeQuery("SELECT coalesce(sum(pg_database_size(datname)), 0) FROM pg_database "
-                + "WHERE NOT datistemplate AND has_database_privilege(datname, 'CONNECT')")) {
-            return r.next() ? r.getLong(1) : 0;
-        }
-    }
-
-    // Neon's size limit for the branch, in bytes (its setting is in MB); 0 when there is none
-    private static long limit(Statement s) throws SQLException {
-        try (ResultSet r = s.executeQuery("SELECT current_setting('neon.max_cluster_size', true)")) {
-            String value = r.next() ? r.getString(1) : null;
-            if (value == null || value.isBlank()) {
-                return 0;
-            }
-            try {
-                long mb = Long.parseLong(value.strip());
-                return mb > 0 ? mb * 1024 * 1024 : 0;
-            } catch (NumberFormatException e) {
-                return 0;
-            }
-        }
-    }
-
-    // The newest successful migration's version; empty without Flyway or without the right to read its table
-    private static Optional<String> flyway(Statement s) {
-        try (ResultSet r = s.executeQuery("SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL "
-                + "ORDER BY installed_rank DESC LIMIT 1")) {
-            return r.next() ? Optional.ofNullable(r.getString(1)) : Optional.empty();
-        } catch (SQLException e) {
-            return Optional.empty();
-        }
-    }
-
-    // "42 MB", "1.2 GB"
-    static String readable(long bytes) {
-        double mb = bytes / (1024.0 * 1024.0);
-        if (mb < 1024) {
-            return Math.round(mb) + " MB";
-        }
-        return String.format(Locale.ROOT, "%.1f GB", mb / 1024);
     }
 
     // "neondb · ward_reader · sa-east-1" (without the region when the host has none)

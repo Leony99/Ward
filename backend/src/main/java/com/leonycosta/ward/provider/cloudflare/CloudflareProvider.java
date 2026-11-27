@@ -24,9 +24,6 @@ import java.net.URI;
 import java.util.regex.Pattern;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -43,29 +40,27 @@ import java.util.Set;
 //             places, which need "API Tokens Read"): every permission must be a Read one, and the ones Ward needs
 //             (CloudflareProducts.REQUIRED) must all be there. A token that can change anything is refused, naming
 //             the permission. A valid token also lists the account's resources by product, to tick.
-//   inspect:  a Cloudflare account often holds several sites, and a token cannot be limited to some of them: Ward checks
-//             only the resources ticked for the project (ProviderConnection.resources). For each product with ticked
-//             resources, in this order:
-//               layer 1, the provider: its component on cloudflarestatus.com (CloudflareStatusPage): an outage = down,
+//   inspect:  the same as Google (Leony: one pattern for every provider). Only how a product is found differs: Cloudflare
+//             has no inventory and a token reaches the whole account (often several sites), so the person ticks the
+//             project's resources (ProviderConnection.resources) from each product's own list (CloudflareProducts); a
+//             ticked zone also brings what every zone has (DNS, CDN, WAF…) and what its settings turn on (Argo…). For
+//             each product found, in this order:
+//               layer 1, the provider: its components on cloudflarestatus.com (CloudflareStatusPage): an outage = down,
 //                        and layer 2 is not read; degraded or in maintenance = a warning, unless layer 2 finds worse;
 //               then a ticked resource that no longer exists in the account = down;
-//               layer 2, the project: Workers — a published deployment; its custom domains and routes on an active
-//                        zone, with an active certificate (expiring within 14 days = warning); the free plan's daily
-//                        requests (100,000 per account: reached = down, 80 % = warning; a paid plan, when the token can
-//                        see it, has no limit). Pages — a production deployment, its custom domains active. D1 — each
-//                        database's size against its limit (500 MB free, 10 GB paid). R2 and KV — nothing of their
-//                        own to read: up while they exist. A check the read-only token cannot read is skipped.
-//             The Worker's own errors (exceptions in its code) are never read: the app's own code is not checked.
+//               layer 2, the project: a product with a state (a zone, a Tunnel, a Pages project's last deployment, a
+//                        certificate, a health check…) takes the worst state of its ticked resources, read from its own
+//                        list (stopped, paused or off = down even on purpose; a value its table does not list follows
+//                        the word rule); a product without one (Workers, R2, KV, D1…) is up while it exists.
+//             The app's own code is not checked.
 //
 // The token goes only in the Authorization header; it is never logged nor put in a problem or an exception.
 @Component
 public class CloudflareProvider implements Provider {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
-    private static final long FREE_DAILY_REQUESTS = 100_000;
-    private static final long D1_FREE_BYTES = 500L * 1024 * 1024;
-    private static final long D1_PAID_BYTES = 10L * 1024 * 1024 * 1024;
-    private static final Duration CERTIFICATE_SOON = Duration.ofDays(14);
+    // a list longer than this many pages is read only that far
+    private static final int MAX_PAGES = 50;
     // what a Cloudflare API token looks like: no spaces, quotes or line breaks
     private static final Pattern TOKEN_SHAPE = Pattern.compile("[A-Za-z0-9_-]+");
     private static final Logger log = LoggerFactory.getLogger(CloudflareProvider.class);
@@ -86,7 +81,6 @@ public class CloudflareProvider implements Provider {
 
     private final CloudflareEndpoints endpoints;
     private final RestClient http;
-    private final Clock clock;
     final CloudflareStatusPage statusPage;
 
     @Autowired
@@ -99,7 +93,6 @@ public class CloudflareProvider implements Provider {
     CloudflareProvider(CloudflareEndpoints endpoints, RestClient.Builder http, Clock clock) {
         this.endpoints = endpoints;
         this.http = http.requestFactory(HttpClients.withTimeout(TIMEOUT)).build();
-        this.clock = clock;
         this.statusPage = new CloudflareStatusPage(endpoints.statusPage(), this.http, clock);
     }
 
@@ -230,29 +223,56 @@ public class CloudflareProvider implements Provider {
 
     // ------------------------------------------------------------------ inventory
 
-    // The account's resources by product key, each as Cloudflare returns it (only products with resources)
-    private Map<String, List<JsonNode>> inventory(String accountId, String token) {
-        // every product of the catalog, where it says its resources are listed; one the token cannot read is left out
-        Map<String, List<JsonNode>> found = new LinkedHashMap<>();
+    // A resource of a ticked product: its name (as shown and ticked) and Cloudflare's answer for it (null for a product
+    // that is one resource as a whole)
+    private record Found(String name, JsonNode body) {
+    }
+
+    // The account's resources, by product key, for the products the person ticks (only the ones with resources; a list
+    // the token cannot read is left out)
+    private Map<String, List<Found>> inventory(String accountId, String token) {
+        Map<String, List<Found>> found = new LinkedHashMap<>();
+        List<JsonNode> zones = null;
         for (CloudflareProducts.Product product : CloudflareProducts.ALL) {
-            JsonNode answer = optional("/accounts/" + accountId + product.list(), token);
-            List<JsonNode> resources = list(answer == null || product.listField() == null ? answer : answer.get(product.listField()));
-            if (!resources.isEmpty()) {
-                found.put(product.key(), resources);
+            if (!product.ticked()) {
+                continue;
             }
+            List<JsonNode> resources = new ArrayList<>();
+            if (product.perZone()) {
+                if (zones == null) {
+                    zones = zones(accountId, token);
+                }
+                for (JsonNode zone : zones) {
+                    resources.addAll(listed(product, place(product.list(), accountId, text(zone, "id")), token));
+                }
+            } else {
+                resources = listed(product, place(product.list(), accountId, null), token);
+            }
+            if (resources.isEmpty()) {
+                continue;
+            }
+            found.put(product.key(), product.whole()
+                    ? List.of(new Found(product.name(), null))
+                    : resources.stream().map(r -> new Found(text(r, product.nameField()), r)).toList());
         }
         return found;
     }
 
-    // a resource's name, as shown and ticked: the field the catalog names (a Worker's id, a KV namespace's title…)
-    private static String name(String product, JsonNode resource) {
-        return text(resource, CloudflareProducts.byKey(product).nameField());
+    private static Map<String, List<String>> names(Map<String, List<Found>> inventory) {
+        Map<String, List<String>> names = new LinkedHashMap<>();
+        inventory.forEach((product, resources) -> names.put(product, resources.stream().map(Found::name).toList()));
+        return names;
     }
 
-    private static Map<String, List<String>> names(Map<String, List<JsonNode>> inventory) {
-        Map<String, List<String>> names = new LinkedHashMap<>();
-        inventory.forEach((product, resources) -> names.put(product, resources.stream().map(r -> name(product, r)).toList()));
-        return names;
+    // the account's zones, as Cloudflare lists them (empty when the token cannot read them)
+    private List<JsonNode> zones(String accountId, String token) {
+        CloudflareProducts.Product zones = CloudflareProducts.byKey(CloudflareProducts.ZONES);
+        return listed(zones, place(zones.list(), accountId, null), token);
+    }
+
+    private static String place(String path, String accountId, String zoneId) {
+        String placed = path.replace("{account}", accountId);
+        return zoneId == null ? placed : placed.replace("{zone}", zoneId);
     }
 
     private String accountId(String token) {
@@ -265,309 +285,150 @@ public class CloudflareProvider implements Provider {
 
     // ------------------------------------------------------------------ inspection
 
-    // What layer 2 found for one product: the worst, and why
-    private record Finding(ProductStatus status, Detail detail) {
-        static final Finding UP = new Finding(ProductStatus.UP, null);
-
-        Finding worst(Finding other) {
-            if (other.status == ProductStatus.DOWN && status != ProductStatus.DOWN) {
-                return other;
-            }
-            return other.status == ProductStatus.WARNING && status == ProductStatus.UP ? other : this;
-        }
-    }
-
     @Override
     public Inspection inspect(ProviderConnection connection) {
         String token = connection.credentials() == null ? "" : connection.credentials().strip();
         String accountId = accountId(token);
-        Map<String, List<JsonNode>> inventory = inventory(accountId, token);
-        Account account = new Account(accountId, token);
+        Map<String, List<Found>> inventory = inventory(accountId, token);
+        List<String> tickedZones = connection.resources().getOrDefault(CloudflareProducts.ZONES, List.of());
+        Map<String, String> zoneIds = new LinkedHashMap<>();
+        if (!tickedZones.isEmpty()) {
+            zones(accountId, token).forEach(z -> zoneIds.put(text(z, "name"), text(z, "id")));
+        }
 
         List<ProductReport> products = new ArrayList<>();
         for (CloudflareProducts.Product product : CloudflareProducts.ALL) {
-            List<String> chosen = connection.resources().getOrDefault(product.key(), List.of());
-            if (chosen.isEmpty()) {
+            List<String> names = found(product, connection, tickedZones, zoneIds, token);
+            if (names.isEmpty()) {
                 continue;
             }
-            // layer 1, the provider
-            Optional<CloudflareStatusPage.Notice> notice = statusPage.notice(product.statusComponent());
+            // layer 1, the provider (an outage on any of its components wins over a notice)
+            Optional<CloudflareStatusPage.Notice> notice = product.statusComponents().stream()
+                    .map(statusPage::notice).flatMap(Optional::stream)
+                    .min((x, y) -> Boolean.compare(y.status() == ProductStatus.DOWN, x.status() == ProductStatus.DOWN));
             if (notice.isPresent() && notice.get().status() == ProductStatus.DOWN) {
-                products.add(report(product, chosen, new Finding(ProductStatus.DOWN,
-                        Detail.of("detail.provider-incident", notice.get().description()))));
+                products.add(new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
+                        Detail.of("detail.provider-incident", notice.get().description())));
                 continue;
             }
-            // a ticked resource the account no longer has
-            Map<String, JsonNode> existing = new LinkedHashMap<>();
-            inventory.getOrDefault(product.key(), List.of()).forEach(r -> existing.put(name(product.key(), r), r));
-            Optional<String> gone = chosen.stream().filter(n -> !existing.containsKey(n)).findFirst();
-            if (gone.isPresent()) {
-                products.add(report(product, chosen, new Finding(ProductStatus.DOWN,
-                        Detail.of("detail.cloudflare-gone", gone.get()))));
-                continue;
-            }
-            // layer 2, the project
-            Finding finding = Finding.UP;
-            for (String name : chosen) {
-                finding = finding.worst(switch (product.key()) {
-                    case CloudflareProducts.WORKERS -> worker(name, account);
-                    case CloudflareProducts.PAGES -> pages(existing.get(name), account);
-                    case CloudflareProducts.D1 -> database(existing.get(name), account);
-                    default -> Finding.UP;
-                });
-            }
-            if (product.key().equals(CloudflareProducts.WORKERS)) {
-                finding = finding.worst(dailyRequests(account));
+            ProductStatus status = ProductStatus.UP;
+            Detail detail = null;
+            if (product.ticked()) {
+                // a ticked resource the account no longer has
+                Map<String, JsonNode> existing = new LinkedHashMap<>();
+                inventory.getOrDefault(product.key(), List.of()).forEach(r -> existing.put(r.name(), r.body()));
+                Optional<String> gone = names.stream().filter(n -> !existing.containsKey(n)).findFirst();
+                if (gone.isPresent()) {
+                    products.add(new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
+                            Detail.of("detail.cloudflare-gone", gone.get())));
+                    continue;
+                }
+                // layer 2, the project: the worst state of its resources
+                if (product.hasState()) {
+                    for (String name : names) {
+                        String state = at(existing.get(name), product.stateField());
+                        if (state == null) {
+                            continue;
+                        }
+                        ProductStatus s = product.statusOf(state);
+                        if (rank(s) > rank(status)) {
+                            status = s;
+                            detail = Detail.of("detail.resource-state", name, state);
+                        }
+                    }
+                }
             }
             // a notice on the status page is a warning, unless layer 2 found worse
-            if (notice.isPresent() && finding.status() == ProductStatus.UP) {
-                finding = new Finding(ProductStatus.WARNING, Detail.of("detail.provider-notice", notice.get().description()));
+            if (notice.isPresent() && status == ProductStatus.UP) {
+                status = ProductStatus.WARNING;
+                detail = Detail.of("detail.provider-notice", notice.get().description());
             }
-            products.add(report(product, chosen, finding));
+            products.add(new ProductReport(product.key(), product.name(), names, status, detail));
         }
         return new Inspection(products);
     }
 
-    private static ProductReport report(CloudflareProducts.Product product, List<String> names, Finding finding) {
-        return new ProductReport(product.key(), product.name(), names, finding.status(), finding.detail());
+    // What a product covers in this project: its ticked resources; for what every zone has, the ticked zones; for what
+    // a zone's setting turns on, the ticked zones where it is on
+    private List<String> found(CloudflareProducts.Product product, ProviderConnection connection, List<String> tickedZones,
+                               Map<String, String> zoneIds, String token) {
+        if (product.ticked()) {
+            return connection.resources().getOrDefault(product.key(), List.of());
+        }
+        if (product.zoneFeature()) {
+            return tickedZones;
+        }
+        CloudflareProducts.ZoneSetting setting = product.zoneSetting();
+        List<String> on = new ArrayList<>();
+        for (String zone : tickedZones) {
+            String id = zoneIds.get(zone);
+            JsonNode answer = id == null ? null : optional(setting.path().replace("{zone}", id), token);
+            if (setting.value().equals(at(answer, setting.field()))) {
+                on.add(zone);
+            }
+        }
+        return on;
     }
 
-    // What one run reads once for the whole account, on demand
-    private final class Account {
-        final String id;
-        final String token;
-        private List<JsonNode> workerDomains;
-        private List<JsonNode> zones;
-        private final Map<String, List<JsonNode>> routes = new LinkedHashMap<>();
-        private final Map<String, JsonNode> zoneById = new LinkedHashMap<>();
-        private final Map<String, List<JsonNode>> certificates = new LinkedHashMap<>();
-        private Boolean paid;
-
-        Account(String id, String token) {
-            this.id = id;
-            this.token = token;
+    // a dotted path in a resource ("latest_deployment.latest_stage.status") as text; null when it is not there
+    private static String at(JsonNode node, String path) {
+        JsonNode value = node;
+        for (String part : path.split("\\.")) {
+            value = value == null ? null : value.get(part);
         }
-
-        String path(String rest) {
-            return "/accounts/" + id + rest;
-        }
-
-        List<JsonNode> workerDomains() {
-            if (workerDomains == null) {
-                workerDomains = list(optional(path("/workers/domains"), token));
-            }
-            return workerDomains;
-        }
-
-        List<JsonNode> zones() {
-            if (zones == null) {
-                zones = list(optional("/zones?account.id=" + id, token));
-            }
-            return zones;
-        }
-
-        List<JsonNode> routes(String zoneId) {
-            return routes.computeIfAbsent(zoneId, z -> list(optional("/zones/" + z + "/workers/routes", token)));
-        }
-
-        JsonNode zone(String zoneId) {
-            return zoneById.computeIfAbsent(zoneId, z -> {
-                JsonNode zone = optional("/zones/" + z, token);
-                return zone == null ? JsonNodeHolder.MISSING : zone;
-            });
-        }
-
-        // null = the token cannot read them
-        List<JsonNode> certificates(String zoneId) {
-            return certificates.computeIfAbsent(zoneId, z -> {
-                JsonNode packs = optional("/zones/" + z + "/ssl/certificate_packs", token);
-                return packs == null ? null : list(packs);
-            });
-        }
-
-        // the Workers paid plan, when the token can see the account's subscriptions; otherwise the free plan
-        boolean paid() {
-            if (paid == null) {
-                paid = false;
-                for (JsonNode subscription : list(optional(path("/subscriptions"), token))) {
-                    String plan = text(subscription.get("rate_plan"), "id").toLowerCase();
-                    if (plan.contains("workers") && plan.contains("paid")) {
-                        paid = true;
-                    }
-                }
-            }
-            return paid;
-        }
+        return value == null || value.isNull() || value.isObject() || value.isArray() ? null : value.asString();
     }
 
-    // a missing zone answer, kept so it is not asked again
-    private static final class JsonNodeHolder {
-        static final JsonNode MISSING = tools.jackson.databind.node.JsonNodeFactory.instance.objectNode();
-    }
-
-    private Finding worker(String name, Account account) {
-        Finding finding = Finding.UP;
-        JsonNode deployments = optional(account.path("/workers/scripts/" + name + "/deployments"), account.token);
-        if (deployments != null && list(deployments.get("deployments")).isEmpty()) {
-            return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-no-deployment", name));
-        }
-        // its custom domains: an active zone and certificate
-        for (JsonNode domain : account.workerDomains()) {
-            if (!name.equals(text(domain, "service"))) {
-                continue;
-            }
-            String hostname = text(domain, "hostname");
-            String zoneId = text(domain, "zone_id");
-            JsonNode zone = account.zone(zoneId);
-            if (zone.has("status") && !"active".equals(text(zone, "status"))) {
-                return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-domain-inactive", hostname));
-            }
-            finding = finding.worst(certificate(hostname, account.certificates(zoneId)));
-        }
-        // its routes: on an active zone
-        for (JsonNode zone : account.zones()) {
-            boolean used = account.routes(text(zone, "id")).stream().anyMatch(r -> name.equals(text(r, "script")));
-            if (used && !"active".equals(text(zone, "status"))) {
-                return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-domain-inactive", text(zone, "name")));
-            }
-        }
-        return finding;
-    }
-
-    // The certificate covering a hostname: not active = down; expiring within 14 days = warning. Unreadable: skipped.
-    private Finding certificate(String hostname, List<JsonNode> packs) {
-        if (packs == null) {
-            return Finding.UP;
-        }
-        for (JsonNode pack : packs) {
-            boolean covers = list(pack.get("hosts")).stream().map(JsonNode::asString)
-                    .anyMatch(h -> h.equals(hostname) || (h.startsWith("*.") && hostname.endsWith(h.substring(1))));
-            if (!covers) {
-                continue;
-            }
-            if (!"active".equals(text(pack, "status"))) {
-                return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-certificate", hostname));
-            }
-            Instant now = clock.instant();
-            for (JsonNode certificate : list(pack.get("certificates"))) {
-                String expires = text(certificate, "expires_on");
-                if (expires.isEmpty()) {
-                    continue;
-                }
-                Instant at = Instant.parse(expires);
-                if (at.isBefore(now)) {
-                    return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-certificate", hostname));
-                }
-                if (at.isBefore(now.plus(CERTIFICATE_SOON))) {
-                    long days = Duration.between(now, at).toDays();
-                    return new Finding(ProductStatus.WARNING,
-                            Detail.of("detail.cloudflare-certificate-expiring", hostname, String.valueOf(days)));
-                }
-            }
-            return Finding.UP;
-        }
-        return Finding.UP;
-    }
-
-    // The free plan's daily requests, for the whole account (UTC day). A paid plan has no daily limit.
-    private Finding dailyRequests(Account account) {
-        if (account.paid()) {
-            return Finding.UP;
-        }
-        Long requests = requestsToday(account);
-        if (requests == null) {
-            return Finding.UP;
-        }
-        if (requests >= FREE_DAILY_REQUESTS) {
-            return new Finding(ProductStatus.DOWN,
-                    Detail.of("detail.cloudflare-limit-reached", String.valueOf(FREE_DAILY_REQUESTS)));
-        }
-        long percent = requests * 100 / FREE_DAILY_REQUESTS;
-        if (percent >= 80) {
-            return new Finding(ProductStatus.WARNING, Detail.of("detail.cloudflare-limit-close",
-                    String.valueOf(percent), String.valueOf(FREE_DAILY_REQUESTS)));
-        }
-        return Finding.UP;
-    }
-
-    private Long requestsToday(Account account) {
-        String today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).toString();
-        Map<String, Object> body = Map.of(
-                "query", "query($account: String!, $day: Date!) { viewer { accounts(filter: {accountTag: $account}) {"
-                        + " workersInvocationsAdaptive(limit: 10000, filter: {date: $day}) { sum { requests } } } } }",
-                "variables", Map.of("account", account.id, "day", today));
-        try {
-            JsonNode answer = http.post()
-                    .uri(URI.create(endpoints.api() + "/graphql"))
-                    .headers(h -> h.setBearerAuth(account.token))
-                    .body(body)
-                    .retrieve()
-                    .body(JsonNode.class);
-            if (answer == null || (answer.get("errors") != null && !answer.get("errors").isNull())) {
-                return null;
-            }
-            JsonNode accounts = answer.path("data").path("viewer").path("accounts");
-            long sum = 0;
-            for (JsonNode a : list(accounts)) {
-                for (JsonNode group : list(a.get("workersInvocationsAdaptive"))) {
-                    sum += group.path("sum").path("requests").asLong();
-                }
-            }
-            return sum;
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
-
-    // Pages: a production deployment, and its custom domains active
-    private Finding pages(JsonNode project, Account account) {
-        String name = text(project, "name");
-        JsonNode production = project.get("canonical_deployment");
-        if (production == null || production.isNull()) {
-            return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-no-deployment", name));
-        }
-        for (JsonNode domain : list(optional(account.path("/pages/projects/" + name + "/domains"), account.token))) {
-            if (!"active".equals(text(domain, "status"))) {
-                return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-domain-inactive", text(domain, "name")));
-            }
-        }
-        return Finding.UP;
-    }
-
-    // D1: the database's size against its limit (full = writes fail)
-    private Finding database(JsonNode database, Account account) {
-        String name = text(database, "name");
-        JsonNode size = database.get("file_size");
-        if (size == null || size.isNull()) {
-            return Finding.UP;
-        }
-        long limit = account.paid() ? D1_PAID_BYTES : D1_FREE_BYTES;
-        long bytes = size.asLong();
-        if (bytes >= limit) {
-            return new Finding(ProductStatus.DOWN, Detail.of("detail.cloudflare-database-full", name));
-        }
-        long percent = bytes * 100 / limit;
-        if (percent >= 80) {
-            return new Finding(ProductStatus.WARNING, Detail.of("detail.cloudflare-database-close", name, String.valueOf(percent)));
-        }
-        return Finding.UP;
+    private static int rank(ProductStatus status) {
+        return switch (status) {
+            case DOWN -> 2;
+            case WARNING -> 1;
+            default -> 0;
+        };
     }
 
     // ------------------------------------------------------------------ HTTP
 
     // GET on Cloudflare's API with the token; the "result" of its envelope
     private JsonNode get(String path, String token) {
+        JsonNode body = envelope(path, token);
+        return body == null ? null : body.get("result");
+    }
+
+    // A product's whole list, page by page (Cloudflare's result_info.total_pages), from the field the catalog names;
+    // empty when the token cannot read it
+    private List<JsonNode> listed(CloudflareProducts.Product product, String path, String token) {
+        List<JsonNode> items = new ArrayList<>();
+        for (int page = 1; page <= MAX_PAGES; page++) {
+            JsonNode body;
+            try {
+                body = envelope(page == 1 ? path : path + (path.contains("?") ? "&" : "?") + "page=" + page, token);
+            } catch (CloudflareError e) {
+                break;
+            }
+            JsonNode result = body == null ? null : body.get("result");
+            items.addAll(list(product.listField() == null || result == null ? result : result.get(product.listField())));
+            JsonNode info = body == null ? null : body.get("result_info");
+            JsonNode total = info == null ? null : info.get("total_pages");
+            if (total == null || page >= total.asInt(1)) {
+                break;
+            }
+        }
+        return items;
+    }
+
+    // GET on Cloudflare's API with the token: its whole envelope (result, result_info)
+    private JsonNode envelope(String path, String token) {
         try {
             JsonNode body = http.get()
                     .uri(URI.create(endpoints.api() + path))
                     .headers(h -> h.setBearerAuth(token))
                     .retrieve()
                     .body(JsonNode.class);
-            JsonNode result = body == null ? null : body.get("result");
             if (body != null && body.get("success") != null && !body.get("success").asBoolean()) {
                 throw new CloudflareError(200);
             }
-            return result;
+            return body;
         } catch (RestClientResponseException e) {
             // only the status: the body is not kept
             throw new CloudflareError(e.getStatusCode().value());

@@ -10,7 +10,9 @@ The screens and the reports speak **English and Brazilian Portuguese**: the brow
 
 ## Contents
 
+- [How to use Ward](#how-to-use-ward)
 - [How a provider is checked](#how-a-provider-is-checked)
+- [When a check runs](#when-a-check-runs)
 - [Stack](#stack)
 - [Structure](#structure)
 - [Languages](#languages)
@@ -20,6 +22,22 @@ The screens and the reports speak **English and Brazilian Portuguese**: the brow
 - [CI/CD](#cicd)
 - [Production](#production)
 - [Documents](#documents)
+
+## How to use Ward
+
+The same five steps are on the **How Ward works** page (`/how-it-works`).
+
+1. **A read-only key** in each provider the project uses: a key that can only read (Google Cloud, Cloudflare) or a
+   database user that can only read (Neon). Ward refuses one that can change anything. Steps: **How to get a key**
+   (`/how-to-get-a-key`).
+2. **The project:** Projects → + New project — a name, a description and when to check (every 15 min, 30 min, 1, 2, 6
+   or 12 hours, or up to 6 times a day).
+3. **The providers:** + Provider → paste the key → Check key. Google Cloud finds the products by itself; Cloudflare lists
+   the account's resources to tick the project's ones; Neon takes the connection string.
+4. **The report:** ⋯ → Notifications (e-mail, Discord webhook, Send test); in the project, Report: only on a change, or
+   after every scheduled check.
+5. **The card:** one box per provider — green up, yellow warning, red down, "no access"; with a problem the product's
+   name shows, and clicking the box shows the warning. ↻ checks now; the totals at the top count providers.
 
 ## How a provider is checked
 
@@ -36,68 +54,86 @@ provider ([status rule](docs/superpowers/specs/2026-11-26-status-rule-and-cloudf
 | `DOWN` | red | anything that keeps the project from working normally |
 
 ```
-connect the key ─► inventory: which products the project uses, and in which regions
+connect the key ─► inventory: which products the project uses (a resource of it, or its API turned on), and where
                         │
 each check ──────► layer 1 · the provider: an incident on its public status page, for this product, in one of its regions?
                         │      outage or disruption ─► red ("incident at the provider: …"), layer 2 not read
                         │      only informative     ─► yellow ("notice from the provider: …"), unless layer 2 finds worse
                         ▼
-                   layer 2 · the project, with the read-only key:
+                   layer 2 · the project, with the read-only key (Google: only the inventory):
                         │      billing off ─► every product red ("billing is off")
-                        │      the resource stopped (not ready, last run failed…) ─► red (the provider's reason)
-                        │      working, with something to look at (a failed new revision, the old one serving) ─► yellow
+                        │      with a state: each resource's state ─► failed, stopped, paused = red;
+                        │                    being created, updated, under maintenance = yellow ("pack-db is MAINTENANCE")
+                        │      no state: exists + no incident + billing on
                         ▼
                      green
 ```
 
 | Step | Where it comes from | Red | Yellow |
 |---|---|---|---|
-| Inventory | the provider's API, with the read-only key (Google: Cloud Asset Inventory) | — (it only says which products to check, and where) | — |
+| Inventory | the provider's API, with the read-only key (Google: Cloud Asset Inventory — a resource of the product, or its API turned on) | — (it only says which products to check, and where) | — |
 | Layer 1: the provider | the provider's **public status page**, no key (Google: `status.cloud.google.com/incidents.json`) | an open incident of impact *disruption* or *outage* on the product, in the same region as a resource, global, or any region for a multi-region resource (`US`, `EU`) | an open *informative* incident there |
-| Layer 2: the project | the provider's API, with the read-only key | billing off (every product); a Cloud Run service not ready; a Scheduler job whose last run failed; the service a function runs on not ready | a Cloud Run service whose newest revision failed while an older one still serves (not while a deploy is in progress) |
+| Layer 2: the project | Google: the inventory itself (each resource's `state`), with the read-only key | billing off (every product); a product **with a state** whose resource failed, stopped or was paused (even on purpose) | a resource being created, updated or under maintenance |
 
 - **Errors in the app's own code never count** (Leony's rule for every provider): an exception in its code, a failing
   build. When such an error keeps a new revision from getting ready, Ward shows the revision, not the code.
-- A product without a state of its own (Storage, Secret Manager, Artifact Registry, Pub/Sub…) is **green** while it is
-  in the inventory, its provider has no incident on it and billing is on.
+- **Two kinds of product in layer 2 (Google):** a product **with a state** (about 50: Cloud SQL, VMs, GKE,
+  Memorystore, Spanner, AlloyDB, Scheduler, Functions…) has a table in the catalog of the values its resources' `state`
+  can take and the colour of each; the worst resource decides. A product **without a state** (Storage, Secret Manager,
+  Cloud Run services, APIs you only call…) is **green** while it exists, its provider has no incident on it and billing
+  is on. A state no table lists, or a type the catalog does not know, follows the word rule (`StateWords`): failed,
+  error, stopped, paused = red; creating, updating, maintenance = yellow; anything else = green. The inventory can take a
+  few minutes to show a change.
 - **The order matters:** layer 1 comes first, and a product red there is not read in layer 2. The row says which layer
   failed, because a provider incident and a project problem call for different actions.
 - **The status page does not answer:** layer 1 is skipped for that check (and logged), keeping its last answer; a
   status page down never turns projects red. It is read at most once a minute, shared by every project.
 - **History and reports:** every change of colour is recorded and, in the `CHANGES` mode, reported (a warning and its
   end too); only red counts as downtime ("was down for …").
-- **Cloudflare** follows the same layers and colours, with one more step: a Cloudflare account often holds several
-  sites and its token reaches the whole account, so when the key is connected the person **ticks the resources the
-  project uses** (Workers, Pages, R2 buckets, D1 databases, KV namespaces) and Ward checks only those. A ticked resource
-  that no longer exists is red.
+- **Cloudflare** follows exactly the same pattern (layer 1 the status page; layer 2 with a state or without). Only how a
+  product is found differs: Cloudflare has no inventory and its token reaches the whole account (often several sites),
+  so when the key is connected the person **ticks the resources the project uses** — from each product's own list
+  (zones, Workers, Pages projects, R2 buckets, Tunnels, health checks…) — and Ward checks only those. A ticked zone also
+  brings what every zone has (DNS, CDN/Cache, WAF, Rules…) and what its settings turn on (Argo, Always Online,
+  WebSockets…). Every component of `cloudflarestatus.com` that is a product is in `cloudflare.json` (about 75), or under
+  `notDetectable` with why (the dashboard, the blog, public services such as 1.1.1.1). A ticked resource that no longer
+  exists is red. Only `Zone Read` is required in the token; each product's own Read permission is optional (without it,
+  the product just does not show).
 
   | Step | Red | Yellow |
   |---|---|---|
   | Layer 1: `cloudflarestatus.com` (product components only; data centres ignored) | the product's component in partial or major outage, or an open incident of impact major / critical on it | degraded performance, maintenance, or an incident of impact minor |
-  | Layer 2: Workers | nothing published; a custom domain or route on a zone that is not active; its certificate not active or expired; the free plan's 100,000 daily requests reached | 80 % of those requests; a certificate expiring within 14 days |
-  | Layer 2: Pages | no production deployment; a custom domain not active | — |
-  | Layer 2: D1 | a database at its size limit (500 MB free, 10 GB paid) | 80 % of it |
-  | Layer 2: R2, KV | — (green while they exist) | — |
+  | Layer 2: with a state (a zone, a Tunnel, a Pages project's last deployment, a certificate, a health check, a custom hostname, a Logpush job…) | a resource failed, down, moved, expired, or off (even on purpose) | being created, pending, degraded |
+  | Layer 2: no state (Workers, R2, KV, D1, Queues, Durable Objects…) | — (green while they exist) | — |
 
 - **Neon** has no read-only API key, so Ward connects **directly to the database** with a Postgres user that can only
   read, created with SQL (`CREATE ROLE ward_reader …`). The person pastes a connection string; Ward connects only to
   `*.neon.tech` (port 5432), builds its own connection from it (verified TLS, short timeouts, read-only; every pasted
   parameter ignored) and refuses a user that can write, naming what it can do. Connecting wakes a sleeping database:
-  the project's schedule says how often.
+  the project's schedule says how often. **The same pattern as Google and Cloudflare**, with the products found in the
+  database itself: the database ("Neon Postgres") always; Neon Auth when it has the `neon_auth` schema; the Data API
+  when it has the `pg_session_jwt` extension. Every component of `neonstatus.com` is in `catalog/neon.json` or under
+  `notDetectable` with why (Object Storage, Functions and AI Gateway do not live in the database; console, API and
+  branch operations manage Neon).
 
   | Step | Red | Yellow |
   |---|---|---|
-  | Layer 1: `neonstatus.com` (status.io), "Database Connectivity" in the database's region | partial or full service disruption (Ward does not connect) | maintenance, degraded performance, a security event |
-  | Layer 2: the database | cannot connect (timeout, database off, Neon's error); a quota that ran out; the database at its size limit (`neon.max_cluster_size`) | 80 % of the size limit |
+  | Layer 1: `neonstatus.com` (status.io), each product's component in the database's region | partial or full service disruption (for the database, Ward does not connect) | maintenance, degraded performance, a security event |
+  | Layer 2: the database, **with a state** — its connection | `unreachable` (timeout, database off, Neon's error) or `quota-exceeded`, with Neon's words | — |
+  | Layer 2: Neon Auth, Data API, **no state** | — (green while the database has them) | — |
 
-  A wrong password or a removed user is Ward losing access (the box says "no access"), not the project breaking. Green
-  shows the newest Flyway version and the size; a failed migration is the app's code and never changes the colour.
+  A wrong password or a removed user is Ward losing access (the box says "no access"), not the project breaking.
+  Nothing else is read: no size against the limit, no Flyway version.
 - **Every product, as data:** the products Ward knows are data files, `backend/src/main/resources/catalog/`
   (`google-cloud.json`, `cloudflare.json`): for each, the name on the row, its name on the status page, how the
   inventory finds it and what layer 2 checks. A new product is a new entry, not new code; a test checks every
-  status-page name against a copy of Google's and Cloudflare's own lists. Google's inventory asks for **every**
-  resource type of the project: the catalog names ~50 products, ignores the parts of other products (a service's
-  revisions, enabled APIs), and a type it does not know still shows, named after its type.
+  status-page name against a copy of Google's and Cloudflare's own lists. **Google: every product of its status page
+  (238)** is in the catalog — about 190 a project can use, found by a resource in the inventory or by its API turned on
+  (products you only call: Translation, Gemini, Vision…) — or listed under `notDetectable` with why no project shows it
+  (the console, Cloud Shell, separate services such as Looker Studio); a test checks none is left out. A product found
+  only through an API every project has on by default (Logging, Monitoring, BigQuery, Storage…) is background. Wider
+  titles of the status page ("Operations", "Google Cloud Networking") also count for the products they cover. A type
+  the catalog does not know still shows, named after its type.
 - **App or background:** a product is **background** only when **every** resource of it is the provider's own —
   what Google creates by itself (the build bucket `…_cloudbuild`, `cloud-run-source-deploy`, the `default` network and
   its `default-allow-…` rules, the `_Default` / `_Required` log buckets, the default compute service account, anything
@@ -117,6 +153,21 @@ each check ──────► layer 1 · the provider: an incident on its pub
   catalog, so a new provider shows up by itself), and **How to get a
   key** (`/how-to-get-a-key`) shows how to create each provider's read-only key or user, in its console or with its
   CLI.
+
+## When a check runs
+
+- **The timer:** in production, Cloud Scheduler calls `POST /internal/check` every 5 minutes (locally, Ward ticks itself
+  every minute); each tick runs the projects whose time has come. ↻ on the card runs one project right away.
+- **All at once:** the due projects run at the same time (virtual threads), and inside a project every provider too,
+  each with a time limit.
+- **A second try:** a provider that fails or reports a product down is asked once more after 5 s
+  (`ward.check.retry-delay`); two failures in a row make it down.
+- **Only changes recorded:** the current status lives in memory; `status_event` keeps only the changes.
+- **The report:** a change always goes out; a product that stays down is not reported again; saving, a restart and ↻
+  send a report only on a change (`ReportPolicy`).
+- **What each provider covers:** Google Cloud — every product in the project's inventory; Cloudflare — only the ticked
+  resources; Neon — the database. The table is on the How Ward works page and in the
+  [backend README](backend/README.md).
 
 ## Stack
 

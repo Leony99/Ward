@@ -30,8 +30,18 @@ const PROVIDERS: ProviderInfo[] = [
     statusPage: 'https://status.cloud.google.com',
     everyProduct: [{ status: 'DOWN', code: 'catalog.google-billing-off' }],
     products: [
-      { name: 'Secret Manager', statusComponent: 'Secret Manager', checks: [{ status: 'UP', code: 'catalog.exists' }] },
-      { name: 'Cloud Logging', statusComponent: 'Cloud Logging', checks: [{ status: 'UP', code: 'catalog.exists' }] },
+      { name: 'Secret Manager', statusComponent: 'Secret Manager', checks: [{ status: 'UP', code: 'catalog.exists' }], states: [] },
+      { name: 'Cloud Logging', statusComponent: 'Cloud Logging', checks: [{ status: 'UP', code: 'catalog.exists' }], states: [] },
+      {
+        name: 'Cloud SQL',
+        statusComponent: 'Google Cloud SQL',
+        checks: [],
+        states: [
+          { value: 'RUNNABLE', status: 'UP' },
+          { value: 'MAINTENANCE', status: 'WARNING' },
+          { value: 'FAILED', status: 'DOWN' },
+        ],
+      },
     ],
   }),
   info('neon', 'Neon', 'DIRECT', false, {
@@ -74,7 +84,7 @@ describe('Providers', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Providers' })).toBeInTheDocument()
     const tabs = within(await screen.findByRole('tablist', { name: 'Providers' })).getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['Cloudflare2', 'Google Cloud2', 'Neon1'])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Cloudflare2', 'Google Cloud3', 'Neon1'])
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
     const cloudflare = screen.getByRole('tabpanel', { name: /Cloudflare/ })
     expect(within(cloudflare).getByText('Read-only key')).toBeInTheDocument()
@@ -124,6 +134,68 @@ describe('Providers', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: /Neon/ }))
     expect(screen.queryByRole('list', { name: 'On every product' })).not.toBeInTheDocument()
+  })
+
+  it('explains the two layers above the tabs, for every provider', async () => {
+    renderApp('/providers')
+
+    const layers = await screen.findByRole('region', { name: 'How the two layers work' })
+    const cards = within(layers).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+    expect(cards).toEqual(['Layer 1 · the provider', 'Layer 2 · your project'])
+    expect(within(layers).getByText(/public status page/)).toBeInTheDocument()
+    expect(within(layers).getByText(/With a state/)).toBeInTheDocument()
+    expect(within(layers).getByText(/No state/)).toBeInTheDocument()
+  })
+
+  it('every provider tab says the same three things: how its products are found, layer 1 and layer 2', async () => {
+    renderApp('/providers')
+
+    for (const [name, found] of [
+      ['Cloudflare', /you tick/],
+      ['Google Cloud', /inventory/],
+      ['Neon', /in the database/],
+    ] as const) {
+      await userEvent.click(await screen.findByRole('tab', { name: new RegExp(name) }))
+      const how = within(screen.getByRole('tabpanel', { name: new RegExp(name) })).getByRole('list', { name: `How ${name} is checked` })
+      expect(within(how).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+        'Finding the products',
+        'Layer 1 · status page',
+        'Layer 2 · your project',
+      ])
+      expect(within(how).getAllByText(found).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('the tab counts the products with and without a state', async () => {
+    renderApp('/providers')
+
+    await userEvent.click(await screen.findByRole('tab', { name: /Google Cloud/ }))
+
+    expect(within(screen.getByRole('tabpanel', { name: /Google Cloud/ })).getByText('1 with a state · 2 without')).toBeInTheDocument()
+  })
+
+  it('layer 2 of Google says, product by product, whether it has a state: its values in their colours, or "no state"', async () => {
+    renderApp('/providers')
+
+    await userEvent.click(await screen.findByRole('tab', { name: /Google Cloud/ }))
+    const table = screen.getByRole('table')
+    const sql = within(table).getByRole('row', { name: /Cloud SQL/ })
+    expect(within(sql).getByText('With a state')).toBeInTheDocument()
+    expect(within(sql).getByText('RUNNABLE').closest('li')).toHaveAttribute('data-status', 'UP')
+    expect(within(sql).getByText('MAINTENANCE').closest('li')).toHaveAttribute('data-status', 'WARNING')
+    expect(within(sql).getByText('FAILED').closest('li')).toHaveAttribute('data-status', 'DOWN')
+    const secrets = within(table).getByRole('row', { name: /Secret Manager/ })
+    expect(within(secrets).getByText('No state')).toBeInTheDocument()
+    expect(within(secrets).getByText('exists + no incident + billing on = up')).toBeInTheDocument()
+    expect(within(sql).queryByText('No state')).not.toBeInTheDocument()
+  })
+
+  it('a provider whose catalog has no states (here the test data of Cloudflare) shows its checks with no state tag', async () => {
+    renderApp('/providers')
+
+    const table = within(await screen.findByRole('tabpanel', { name: /Cloudflare/ })).getByRole('table')
+    expect(within(table).queryByText('With a state')).not.toBeInTheDocument()
+    expect(within(table).queryByText('No state')).not.toBeInTheDocument()
   })
 
   it("the search keeps only the provider's products whose name or status-page component matches", async () => {

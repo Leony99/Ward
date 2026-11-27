@@ -19,8 +19,8 @@ import java.util.Set;
 
 // Layer 1 of a Neon check: neonstatus.com, a status.io page, read through status.io's public API (no key):
 // result.status[] are components ("Database Connectivity", "Console API"…), each with containers per region
-// ("AWS sa-east-1", "AWS US-East-2", "Global") and a status code. Only "Database Connectivity" matters to a running app,
-// in the container of the database's region:
+// ("AWS sa-east-1", "AWS US-East-2", "Global") and a status code. Each product follows its own component (the database
+// "Database Connectivity", Neon Auth "Managed Better Auth"…), in the container of the database's region:
 //   400 Partial Service Disruption, 500 Service Disruption                          → DOWN
 //   200 Planned Maintenance, 300 Degraded Performance, 600 Security Event            → WARNING
 //   100 Operational, or no container for the region                                 → nothing
@@ -33,7 +33,6 @@ final class NeonStatusPage {
 
     private static final Logger log = LoggerFactory.getLogger(NeonStatusPage.class);
     private static final Duration FRESH = Duration.ofMinutes(1);
-    private static final String COMPONENT = "Database Connectivity";
     private static final Set<Integer> DOWN = Set.of(400, 500);
     private static final Set<Integer> WARNING = Set.of(200, 300, 600);
 
@@ -41,6 +40,7 @@ final class NeonStatusPage {
     record Notice(ProductStatus status, String description) {
     }
 
+    // by component and region ("Database Connectivity|saeast1")
     private record Read(Map<String, Notice> byRegion, Instant at) {
     }
 
@@ -55,11 +55,11 @@ final class NeonStatusPage {
         this.clock = clock;
     }
 
-    Optional<Notice> notice(String region) {
+    Optional<Notice> notice(String component, String region) {
         if (region == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(read().get(normalize(region)));
+        return Optional.ofNullable(read().get(component + "|" + normalize(region)));
     }
 
     private synchronized Map<String, Notice> read() {
@@ -83,18 +83,17 @@ final class NeonStatusPage {
         Map<String, Notice> byRegion = new HashMap<>();
         JsonNode result = page == null ? null : page.get("result");
         for (JsonNode component : list(result == null ? null : result.get("status"))) {
-            if (!COMPONENT.equals(text(component, "name"))) {
-                continue;
-            }
+            String name = text(component, "name");
             for (JsonNode container : list(component.get("containers"))) {
                 JsonNode code = container.get("status_code");
                 int status = code == null ? 100 : code.asInt();
                 String where = text(container, "name");
-                String description = COMPONENT + " (" + where + "): " + text(container, "status");
+                String description = name + " (" + where + "): " + text(container, "status");
+                String key = name + "|" + normalize(where);
                 if (DOWN.contains(status)) {
-                    byRegion.put(normalize(where), new Notice(ProductStatus.DOWN, description));
+                    byRegion.put(key, new Notice(ProductStatus.DOWN, description));
                 } else if (WARNING.contains(status)) {
-                    byRegion.put(normalize(where), new Notice(ProductStatus.WARNING, description));
+                    byRegion.put(key, new Notice(ProductStatus.WARNING, description));
                 }
             }
         }

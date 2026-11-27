@@ -1,0 +1,12 @@
+Database Connectivity
+Project/Branch Operations
+Console API
+Console Frontend
+Account Creation
+Console Login
+Website
+Object Storage
+Functions
+AI Gateway
+Managed Better Auth
+Data API

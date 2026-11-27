@@ -1,5 +1,5 @@
 {
-  "_about": "Google Cloud products Ward knows, in the order of the rows. key: stable, stored; name: on the row; statusTitle: the exact product title on status.cloud.google.com (layer 1); assetTypes: the Cloud Asset Inventory types that make the product; backgroundNames: regexes of the resources Google creates by itself (a product whose resources all match, or all carry a goog-managed-by label, is background: never red; nothing is background by its type alone); checks: what layer 2 checks (catalog.* message keys; none = exists = up). ignore: asset types that are parts of other products, transient runs or project settings, never a product of their own. A type in neither list still shows, named after its type (background only when Google labels all its resources as its own). GoogleCatalogTest checks it against Google's own list.",
+  "_about": "Google Cloud products Ward knows, in the order of the rows. key: stable, stored; name: on the row; statusTitle: the exact product title on status.cloud.google.com (layer 1); moreStatusTitles: wider titles that also cover it (\"Operations\"); assetTypes: the Cloud Asset Inventory types that make the product; apis: the APIs that mean a project uses it — with no resource of its own, an API turned on still brings it (up while on); states: layer 2 — the values of the inventory's \"state\" field of its resources, from the product's API reference, by colour (UP / WARNING / DOWN; stopped or paused is DOWN even on purpose); a product without states has no state of its own and is up while it exists (in the inventory, no incident, billing on); a value not listed follows the word rule (StateWords); backgroundNames: regexes of the resources Google creates by itself (a product whose resources all match, or all carry a goog-managed-by label, is background: never red; nothing is background by its type alone). ignore: asset types that are parts of other products, transient runs or project settings, never a product of their own. A type in neither list still shows, named after its type, its state read by the word rule (background only when Google labels all its resources as its own). GoogleCatalogTest checks it against Google's own list. Every product of Google's status page is here, or in notDetectable with why no project shows it. defaultApis: on in every new project (or needed by Ward): a product found only through them is background.",
   "statusPage": "https://status.cloud.google.com",
   "everyProduct": [
     {
@@ -15,15 +15,8 @@
       "assetTypes": [
         "run.googleapis.com/Service"
       ],
-      "checks": [
-        {
-          "status": "DOWN",
-          "code": "catalog.google-run-not-ready"
-        },
-        {
-          "status": "WARNING",
-          "code": "catalog.google-run-revision-failed"
-        }
+      "apis": [
+        "run.googleapis.com"
       ]
     },
     {
@@ -33,11 +26,18 @@
       "assetTypes": [
         "cloudscheduler.googleapis.com/Job"
       ],
-      "checks": [
-        {
-          "status": "DOWN",
-          "code": "catalog.google-job-failed"
-        }
+      "states": {
+        "UP": [
+          "ENABLED"
+        ],
+        "DOWN": [
+          "PAUSED",
+          "DISABLED",
+          "UPDATE_FAILED"
+        ]
+      },
+      "apis": [
+        "cloudscheduler.googleapis.com"
       ]
     },
     {
@@ -56,15 +56,23 @@
         "cloudfunctions.googleapis.com/CloudFunction",
         "cloudfunctions.googleapis.com/Function"
       ],
-      "checks": [
-        {
-          "status": "DOWN",
-          "code": "catalog.google-run-not-ready"
-        },
-        {
-          "status": "WARNING",
-          "code": "catalog.google-run-revision-failed"
-        }
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "DEPLOYING",
+          "DEPLOY_IN_PROGRESS",
+          "DELETING",
+          "DELETE_IN_PROGRESS"
+        ],
+        "DOWN": [
+          "FAILED",
+          "OFFLINE"
+        ]
+      },
+      "apis": [
+        "cloudfunctions.googleapis.com"
       ]
     },
     {
@@ -73,6 +81,26 @@
       "statusTitle": "Google Cloud SQL",
       "assetTypes": [
         "sqladmin.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "RUNNABLE"
+        ],
+        "WARNING": [
+          "PENDING_CREATE",
+          "MAINTENANCE",
+          "ONLINE_MAINTENANCE",
+          "REPAIRING",
+          "PENDING_DELETE"
+        ],
+        "DOWN": [
+          "SUSPENDED",
+          "FAILED"
+        ]
+      },
+      "apis": [
+        "sqladmin.googleapis.com",
+        "sql-component.googleapis.com"
       ]
     },
     {
@@ -93,6 +121,11 @@
         "dataproc-staging-.*",
         "dataproc-temp-.*",
         "dataflow-staging-.*"
+      ],
+      "apis": [
+        "storage.googleapis.com",
+        "storage-api.googleapis.com",
+        "storage-component.googleapis.com"
       ]
     },
     {
@@ -101,6 +134,9 @@
       "statusTitle": "Secret Manager",
       "assetTypes": [
         "secretmanager.googleapis.com/Secret"
+      ],
+      "apis": [
+        "secretmanager.googleapis.com"
       ]
     },
     {
@@ -115,6 +151,9 @@
         "gcf-artifacts",
         "gcr\\.io",
         "(us|eu|asia)\\.gcr\\.io"
+      ],
+      "apis": [
+        "artifactregistry.googleapis.com"
       ]
     },
     {
@@ -124,11 +163,22 @@
       "assetTypes": [
         "pubsub.googleapis.com/Topic"
       ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "INGESTION_RESOURCE_ERROR"
+        ]
+      },
       "backgroundNames": [
         "cloud-builds",
         "container-analysis-.*",
         "gcf-.*",
         "eventarc-.*"
+      ],
+      "apis": [
+        "pubsub.googleapis.com"
       ]
     },
     {
@@ -137,6 +187,18 @@
       "statusTitle": "Google Cloud Tasks",
       "assetTypes": [
         "cloudtasks.googleapis.com/Queue"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING"
+        ],
+        "DOWN": [
+          "PAUSED",
+          "DISABLED"
+        ]
+      },
+      "apis": [
+        "cloudtasks.googleapis.com"
       ]
     },
     {
@@ -145,6 +207,9 @@
       "statusTitle": "Cloud Firestore",
       "assetTypes": [
         "firestore.googleapis.com/Database"
+      ],
+      "apis": [
+        "firestore.googleapis.com"
       ]
     },
     {
@@ -153,6 +218,31 @@
       "statusTitle": "Google Compute Engine",
       "assetTypes": [
         "compute.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING"
+        ],
+        "WARNING": [
+          "PROVISIONING",
+          "STAGING",
+          "STOPPING",
+          "SUSPENDING",
+          "REPAIRING",
+          "DEPROVISIONING",
+          "PENDING"
+        ],
+        "DOWN": [
+          "STOPPED",
+          "SUSPENDED",
+          "TERMINATED"
+        ]
+      },
+      "apis": [
+        "compute.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Persistent Disk"
       ]
     },
     {
@@ -161,6 +251,15 @@
       "statusTitle": "Google BigQuery",
       "assetTypes": [
         "bigquery.googleapis.com/Dataset"
+      ],
+      "apis": [
+        "bigquery.googleapis.com",
+        "bigquerystorage.googleapis.com",
+        "bigqueryconnection.googleapis.com",
+        "bigqueryreservation.googleapis.com",
+        "bigquerydatapolicy.googleapis.com",
+        "bigquerymigration.googleapis.com",
+        "analyticshub.googleapis.com"
       ]
     },
     {
@@ -169,6 +268,23 @@
       "statusTitle": "Google Kubernetes Engine",
       "assetTypes": [
         "container.googleapis.com/Cluster"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING"
+        ],
+        "WARNING": [
+          "PROVISIONING",
+          "RECONCILING",
+          "STOPPING",
+          "DEGRADED"
+        ],
+        "DOWN": [
+          "ERROR"
+        ]
+      },
+      "apis": [
+        "container.googleapis.com"
       ]
     },
     {
@@ -177,6 +293,26 @@
       "statusTitle": "Memorystore for Redis",
       "assetTypes": [
         "redis.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING",
+          "REPAIRING",
+          "MAINTENANCE",
+          "IMPORTING",
+          "FAILING_OVER"
+        ]
+      },
+      "apis": [
+        "redis.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Cloud Memorystore"
       ]
     },
     {
@@ -185,6 +321,19 @@
       "statusTitle": "Memorystore for Redis Cluster",
       "assetTypes": [
         "redis.googleapis.com/Cluster"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING"
+        ]
+      },
+      "moreStatusTitles": [
+        "Cloud Memorystore"
       ]
     },
     {
@@ -193,6 +342,24 @@
       "statusTitle": "Memorystore for Memcached",
       "assetTypes": [
         "memcache.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING",
+          "PERFORMING_MAINTENANCE",
+          "MEMCACHE_VERSION_UPGRADING"
+        ]
+      },
+      "apis": [
+        "memcache.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Cloud Memorystore"
       ]
     },
     {
@@ -201,6 +368,22 @@
       "statusTitle": "Memorystore for Valkey",
       "assetTypes": [
         "memorystore.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING"
+        ]
+      },
+      "apis": [
+        "memorystore.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Cloud Memorystore"
       ]
     },
     {
@@ -209,6 +392,17 @@
       "statusTitle": "Cloud Spanner",
       "assetTypes": [
         "spanner.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING"
+        ]
+      },
+      "apis": [
+        "spanner.googleapis.com"
       ]
     },
     {
@@ -217,6 +411,26 @@
       "statusTitle": "AlloyDB for PostgreSQL",
       "assetTypes": [
         "alloydb.googleapis.com/Cluster"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING",
+          "BOOTSTRAPPING",
+          "MAINTENANCE",
+          "PROMOTING",
+          "EMPTY"
+        ],
+        "DOWN": [
+          "STOPPED",
+          "FAILED"
+        ]
+      },
+      "apis": [
+        "alloydb.googleapis.com"
       ]
     },
     {
@@ -225,6 +439,18 @@
       "statusTitle": "Google Cloud Bigtable",
       "assetTypes": [
         "bigtableadmin.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING"
+        ]
+      },
+      "apis": [
+        "bigtableadmin.googleapis.com",
+        "bigtable.googleapis.com"
       ]
     },
     {
@@ -233,6 +459,28 @@
       "statusTitle": "Cloud Filestore",
       "assetTypes": [
         "file.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "REPAIRING",
+          "DELETING",
+          "RESTORING",
+          "SUSPENDING",
+          "RESUMING",
+          "REVERTING",
+          "PROMOTING"
+        ],
+        "DOWN": [
+          "ERROR",
+          "SUSPENDED"
+        ]
+      },
+      "apis": [
+        "file.googleapis.com"
       ]
     },
     {
@@ -241,6 +489,18 @@
       "statusTitle": "Google App Engine",
       "assetTypes": [
         "appengine.googleapis.com/Application"
+      ],
+      "states": {
+        "UP": [
+          "SERVING"
+        ],
+        "DOWN": [
+          "USER_DISABLED",
+          "SYSTEM_DISABLED"
+        ]
+      },
+      "apis": [
+        "appengine.googleapis.com"
       ]
     },
     {
@@ -249,6 +509,12 @@
       "statusTitle": "Google Cloud DNS",
       "assetTypes": [
         "dns.googleapis.com/ManagedZone"
+      ],
+      "apis": [
+        "dns.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Google Cloud Networking"
       ]
     },
     {
@@ -263,6 +529,9 @@
         "compute.googleapis.com/TargetHttpsProxy",
         "compute.googleapis.com/TargetHttpProxy",
         "compute.googleapis.com/SslCertificate"
+      ],
+      "moreStatusTitles": [
+        "Google Cloud Networking"
       ]
     },
     {
@@ -279,6 +548,9 @@
       "statusTitle": "Certificate Manager",
       "assetTypes": [
         "certificatemanager.googleapis.com/Certificate"
+      ],
+      "apis": [
+        "certificatemanager.googleapis.com"
       ]
     },
     {
@@ -288,6 +560,22 @@
       "assetTypes": [
         "apigateway.googleapis.com/Gateway",
         "apigateway.googleapis.com/Api"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "FAILED"
+        ]
+      },
+      "apis": [
+        "apigateway.googleapis.com"
       ]
     },
     {
@@ -296,6 +584,23 @@
       "statusTitle": "Apigee X",
       "assetTypes": [
         "apigee.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING"
+        ]
+      },
+      "apis": [
+        "apigee.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Apigee",
+        "Apigee Hybrid"
       ]
     },
     {
@@ -304,6 +609,10 @@
       "statusTitle": "Cloud Endpoints",
       "assetTypes": [
         "servicemanagement.googleapis.com/ManagedService"
+      ],
+      "apis": [
+        "endpoints.googleapis.com",
+        "servicecontrol.googleapis.com"
       ]
     },
     {
@@ -312,6 +621,18 @@
       "statusTitle": "Cloud Workflows",
       "assetTypes": [
         "workflows.googleapis.com/Workflow"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "DOWN": [
+          "UNAVAILABLE"
+        ]
+      },
+      "apis": [
+        "workflows.googleapis.com",
+        "workflowexecutions.googleapis.com"
       ]
     },
     {
@@ -320,6 +641,9 @@
       "statusTitle": "Eventarc",
       "assetTypes": [
         "eventarc.googleapis.com/Trigger"
+      ],
+      "apis": [
+        "eventarc.googleapis.com"
       ]
     },
     {
@@ -328,6 +652,9 @@
       "statusTitle": "Pub/Sub Lite",
       "assetTypes": [
         "pubsublite.googleapis.com/Topic"
+      ],
+      "apis": [
+        "pubsublite.googleapis.com"
       ]
     },
     {
@@ -336,6 +663,29 @@
       "statusTitle": "Google Cloud Dataflow",
       "assetTypes": [
         "dataflow.googleapis.com/Job"
+      ],
+      "states": {
+        "UP": [
+          "JOB_STATE_RUNNING",
+          "JOB_STATE_DONE",
+          "JOB_STATE_DRAINED",
+          "JOB_STATE_UPDATED"
+        ],
+        "WARNING": [
+          "JOB_STATE_PENDING",
+          "JOB_STATE_QUEUED",
+          "JOB_STATE_STOPPED",
+          "JOB_STATE_DRAINING",
+          "JOB_STATE_CANCELLING",
+          "JOB_STATE_RESOURCE_CLEANING_UP"
+        ],
+        "DOWN": [
+          "JOB_STATE_FAILED",
+          "JOB_STATE_CANCELLED"
+        ]
+      },
+      "apis": [
+        "dataflow.googleapis.com"
       ]
     },
     {
@@ -344,6 +694,27 @@
       "statusTitle": "Google Cloud Dataproc",
       "assetTypes": [
         "dataproc.googleapis.com/Cluster"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING",
+          "STOPPING",
+          "STARTING",
+          "REPAIRING"
+        ],
+        "DOWN": [
+          "ERROR",
+          "ERROR_DUE_TO_UPDATE",
+          "STOPPED"
+        ]
+      },
+      "apis": [
+        "dataproc.googleapis.com"
       ]
     },
     {
@@ -352,6 +723,22 @@
       "statusTitle": "Google Cloud Composer",
       "assetTypes": [
         "composer.googleapis.com/Environment"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "ERROR"
+        ]
+      },
+      "apis": [
+        "composer.googleapis.com"
       ]
     },
     {
@@ -360,6 +747,9 @@
       "statusTitle": "Vertex AI Online Prediction",
       "assetTypes": [
         "aiplatform.googleapis.com/Endpoint"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
       ]
     },
     {
@@ -368,6 +758,25 @@
       "statusTitle": "Looker (Google Cloud core)",
       "assetTypes": [
         "looker.googleapis.com/Instance"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING",
+          "EXPORTING",
+          "IMPORTING"
+        ],
+        "DOWN": [
+          "FAILED",
+          "SUSPENDED"
+        ]
+      },
+      "apis": [
+        "looker.googleapis.com"
       ]
     },
     {
@@ -377,6 +786,9 @@
       "assetTypes": [
         "cloudkms.googleapis.com/KeyRing",
         "cloudkms.googleapis.com/CryptoKey"
+      ],
+      "apis": [
+        "cloudkms.googleapis.com"
       ]
     },
     {
@@ -385,6 +797,22 @@
       "statusTitle": "Virtual Private Cloud (VPC)",
       "assetTypes": [
         "vpcaccess.googleapis.com/Connector"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING",
+          "UPDATING"
+        ],
+        "DOWN": [
+          "ERROR"
+        ]
+      },
+      "apis": [
+        "vpcaccess.googleapis.com"
       ]
     },
     {
@@ -393,6 +821,9 @@
       "statusTitle": "Cloud NAT",
       "assetTypes": [
         "compute.googleapis.com/Router"
+      ],
+      "moreStatusTitles": [
+        "Google Cloud Networking"
       ]
     },
     {
@@ -401,6 +832,9 @@
       "statusTitle": "Firebase Hosting",
       "assetTypes": [
         "firebasehosting.googleapis.com/Site"
+      ],
+      "apis": [
+        "firebasehosting.googleapis.com"
       ]
     },
     {
@@ -419,6 +853,9 @@
         "default",
         "default-allow-.*",
         "default-route-.*"
+      ],
+      "moreStatusTitles": [
+        "Google Cloud Networking"
       ]
     },
     {
@@ -433,6 +870,12 @@
       "backgroundNames": [
         "_Default",
         "_Required"
+      ],
+      "apis": [
+        "logging.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Operations"
       ]
     },
     {
@@ -442,6 +885,12 @@
       "assetTypes": [
         "monitoring.googleapis.com/AlertPolicy",
         "monitoring.googleapis.com/NotificationChannel"
+      ],
+      "apis": [
+        "monitoring.googleapis.com"
+      ],
+      "moreStatusTitles": [
+        "Operations"
       ]
     },
     {
@@ -455,6 +904,10 @@
       "backgroundNames": [
         "\\d+-compute@developer\\.gserviceaccount\\.com",
         ".*@appspot\\.gserviceaccount\\.com"
+      ],
+      "apis": [
+        "iam.googleapis.com",
+        "iamcredentials.googleapis.com"
       ]
     },
     {
@@ -463,6 +916,9 @@
       "statusTitle": "Cloud Build",
       "assetTypes": [
         "cloudbuild.googleapis.com/BuildTrigger"
+      ],
+      "apis": [
+        "cloudbuild.googleapis.com"
       ]
     },
     {
@@ -472,6 +928,9 @@
       "assetTypes": [
         "clouddeploy.googleapis.com/DeliveryPipeline",
         "clouddeploy.googleapis.com/Target"
+      ],
+      "apis": [
+        "clouddeploy.googleapis.com"
       ]
     },
     {
@@ -480,6 +939,1840 @@
       "statusTitle": "Backup and DR",
       "assetTypes": [
         "backupdr.googleapis.com/BackupVault"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "ERROR"
+        ]
+      },
+      "apis": [
+        "backupdr.googleapis.com"
+      ]
+    },
+    {
+      "key": "access-approval",
+      "name": "Access Approval",
+      "statusTitle": "Access Approval",
+      "assetTypes": [],
+      "apis": [
+        "accessapproval.googleapis.com"
+      ]
+    },
+    {
+      "key": "access-context-manager",
+      "name": "Access Context Manager",
+      "statusTitle": "Access Context Manager",
+      "assetTypes": [
+        "accesscontextmanager.googleapis.com/AccessPolicy"
+      ],
+      "apis": [
+        "accesscontextmanager.googleapis.com"
+      ]
+    },
+    {
+      "key": "agent-assist",
+      "name": "Agent Assist",
+      "statusTitle": "Agent Assist",
+      "assetTypes": [],
+      "apis": [
+        "dialogflow.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-batch-prediction",
+      "name": "Vertex AI Batch Prediction",
+      "statusTitle": "Vertex AI Batch Prediction",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-feature-store",
+      "name": "Vertex AI Feature Store",
+      "statusTitle": "Vertex AI Feature Store",
+      "assetTypes": [
+        "aiplatform.googleapis.com/Featurestore",
+        "aiplatform.googleapis.com/FeatureOnlineStore"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "STABLE",
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "UPDATING",
+          "CREATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "FAILED"
+        ]
+      }
+    },
+    {
+      "key": "vertex-ai-training",
+      "name": "Vertex AI Training",
+      "statusTitle": "Vertex AI Training",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-ml-metadata",
+      "name": "Vertex AI ML Metadata",
+      "statusTitle": "Vertex AI ML Metadata",
+      "assetTypes": [
+        "aiplatform.googleapis.com/MetadataStore"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "agent-platform-model-garden",
+      "name": "Agent Platform Model Garden",
+      "statusTitle": "Agent Platform Model Garden",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-pipelines",
+      "name": "Vertex AI Pipelines",
+      "statusTitle": "Vertex AI Pipelines",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-tensorboard",
+      "name": "Vertex AI TensorBoard",
+      "statusTitle": "Vertex AI TensorBoard",
+      "assetTypes": [
+        "aiplatform.googleapis.com/Tensorboard"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-workbench",
+      "name": "Vertex AI Workbench",
+      "statusTitle": "Vertex AI Workbench User Managed Notebooks",
+      "assetTypes": [
+        "notebooks.googleapis.com/Instance",
+        "notebooks.googleapis.com/Runtime"
+      ],
+      "apis": [
+        "notebooks.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "STARTING",
+          "PROVISIONING",
+          "STOPPING",
+          "UPGRADING",
+          "INITIALIZING",
+          "SUSPENDING",
+          "RESUMING"
+        ],
+        "DOWN": [
+          "STOPPED",
+          "SUSPENDED",
+          "DELETED"
+        ]
+      }
+    },
+    {
+      "key": "vertex-ai-search",
+      "name": "Vertex AI Search",
+      "statusTitle": "Vertex AI Search",
+      "assetTypes": [
+        "discoveryengine.googleapis.com/DataStore",
+        "discoveryengine.googleapis.com/Engine"
+      ],
+      "apis": [
+        "discoveryengine.googleapis.com"
+      ]
+    },
+    {
+      "key": "agent-studio-on-agent-platform",
+      "name": "Agent Studio on Agent Platform",
+      "statusTitle": "Agent Studio on Agent Platform",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-agent-engine",
+      "name": "Vertex AI Agent Engine",
+      "statusTitle": "Vertex AI Agent Engine",
+      "assetTypes": [
+        "aiplatform.googleapis.com/ReasoningEngine"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "retail-api",
+      "name": "Retail API",
+      "statusTitle": "Retail API",
+      "assetTypes": [],
+      "apis": [
+        "retail.googleapis.com"
+      ]
+    },
+    {
+      "key": "ai-platform-prediction",
+      "name": "AI Platform Prediction",
+      "statusTitle": "AI Platform Prediction",
+      "assetTypes": [
+        "ml.googleapis.com/Model"
+      ],
+      "apis": [
+        "ml.googleapis.com"
+      ]
+    },
+    {
+      "key": "ai-platform-training",
+      "name": "AI Platform Training",
+      "statusTitle": "AI Platform Training",
+      "assetTypes": [],
+      "apis": [
+        "ml.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-service-mesh",
+      "name": "Cloud Service Mesh",
+      "statusTitle": "Anthos Service Mesh",
+      "assetTypes": [],
+      "apis": [
+        "mesh.googleapis.com",
+        "meshconfig.googleapis.com"
+      ]
+    },
+    {
+      "key": "app-hub",
+      "name": "App Hub",
+      "statusTitle": "App Hub",
+      "assetTypes": [
+        "apphub.googleapis.com/Application"
+      ],
+      "apis": [
+        "apphub.googleapis.com"
+      ]
+    },
+    {
+      "key": "app-lifecycle-manager",
+      "name": "App Lifecycle Manager",
+      "statusTitle": "App Lifecycle Manager",
+      "assetTypes": [],
+      "apis": [
+        "saasservicemgmt.googleapis.com"
+      ]
+    },
+    {
+      "key": "application-integration",
+      "name": "Application Integration",
+      "statusTitle": "Application Integration",
+      "assetTypes": [],
+      "apis": [
+        "integrations.googleapis.com"
+      ]
+    },
+    {
+      "key": "artifact-analysis",
+      "name": "Artifact Analysis",
+      "statusTitle": "Artifact Analysis",
+      "assetTypes": [],
+      "apis": [
+        "containeranalysis.googleapis.com",
+        "containerscanning.googleapis.com",
+        "ondemandscanning.googleapis.com"
+      ]
+    },
+    {
+      "key": "assured-workloads",
+      "name": "Assured Workloads",
+      "statusTitle": "Assured Workloads",
+      "assetTypes": [],
+      "apis": [
+        "assuredworkloads.googleapis.com"
+      ]
+    },
+    {
+      "key": "audit-manager",
+      "name": "Audit Manager",
+      "statusTitle": "Audit Manager",
+      "assetTypes": [],
+      "apis": [
+        "auditmanager.googleapis.com"
+      ]
+    },
+    {
+      "key": "automl-natural-language",
+      "name": "AutoML Natural Language",
+      "statusTitle": "AutoML Natural Language",
+      "assetTypes": [],
+      "apis": [
+        "automl.googleapis.com"
+      ]
+    },
+    {
+      "key": "automl-tables",
+      "name": "AutoML Tables",
+      "statusTitle": "AutoML Tables",
+      "assetTypes": [],
+      "apis": [
+        "automl.googleapis.com"
+      ]
+    },
+    {
+      "key": "automl-translation",
+      "name": "AutoML Translation",
+      "statusTitle": "AutoML Translation",
+      "assetTypes": [],
+      "apis": [
+        "automl.googleapis.com"
+      ]
+    },
+    {
+      "key": "automl-video",
+      "name": "AutoML Video",
+      "statusTitle": "AutoML Video",
+      "assetTypes": [],
+      "apis": [
+        "automl.googleapis.com"
+      ]
+    },
+    {
+      "key": "automl-vision",
+      "name": "AutoML Vision",
+      "statusTitle": "AutoML Vision",
+      "assetTypes": [],
+      "apis": [
+        "automl.googleapis.com"
+      ]
+    },
+    {
+      "key": "backup-for-gke",
+      "name": "Backup for GKE",
+      "statusTitle": "Backup for GKE",
+      "assetTypes": [
+        "gkebackup.googleapis.com/BackupPlan",
+        "gkebackup.googleapis.com/RestorePlan"
+      ],
+      "apis": [
+        "gkebackup.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "PROVISIONING",
+          "DEACTIVATED",
+          "DELETING"
+        ],
+        "DOWN": [
+          "FAILED"
+        ]
+      }
+    },
+    {
+      "key": "bare-metal-solution",
+      "name": "Bare Metal Solution",
+      "statusTitle": "Bare Metal Solution",
+      "assetTypes": [
+        "baremetalsolution.googleapis.com/Instance"
+      ],
+      "apis": [
+        "baremetalsolution.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING"
+        ],
+        "WARNING": [
+          "PROVISIONING",
+          "STARTING",
+          "STOPPING",
+          "DELETED"
+        ],
+        "DOWN": [
+          "SHUTDOWN"
+        ]
+      }
+    },
+    {
+      "key": "batch",
+      "name": "Batch",
+      "statusTitle": "Batch",
+      "assetTypes": [],
+      "apis": [
+        "batch.googleapis.com"
+      ]
+    },
+    {
+      "key": "chrome-enterprise-premium",
+      "name": "Chrome Enterprise Premium",
+      "statusTitle": "BeyondCorp Enterprise",
+      "assetTypes": [],
+      "apis": [
+        "beyondcorp.googleapis.com"
+      ]
+    },
+    {
+      "key": "bigquery-data-transfer-service",
+      "name": "BigQuery Data Transfer Service",
+      "statusTitle": "BigQuery Data Transfer Service",
+      "assetTypes": [
+        "bigquerydatatransfer.googleapis.com/TransferConfig"
+      ],
+      "apis": [
+        "bigquerydatatransfer.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "SUCCEEDED",
+          "RUNNING"
+        ],
+        "WARNING": [
+          "PENDING"
+        ],
+        "DOWN": [
+          "FAILED",
+          "CANCELLED"
+        ]
+      }
+    },
+    {
+      "key": "binary-authorization",
+      "name": "Binary Authorization",
+      "statusTitle": "Binary Authorization",
+      "assetTypes": [],
+      "apis": [
+        "binaryauthorization.googleapis.com"
+      ]
+    },
+    {
+      "key": "certificate-authority-service",
+      "name": "Certificate Authority Service",
+      "statusTitle": "Certificate Authority Service",
+      "assetTypes": [
+        "privateca.googleapis.com/CaPool",
+        "privateca.googleapis.com/CertificateAuthority"
+      ],
+      "apis": [
+        "privateca.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ENABLED",
+          "STAGED"
+        ],
+        "WARNING": [
+          "AWAITING_USER_ACTIVATION"
+        ],
+        "DOWN": [
+          "DISABLED",
+          "DELETED"
+        ]
+      }
+    },
+    {
+      "key": "google-security-operations",
+      "name": "Google Security Operations",
+      "statusTitle": "Chronicle Security",
+      "assetTypes": [],
+      "apis": [
+        "chronicle.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-asset-inventory",
+      "name": "Cloud Asset Inventory",
+      "statusTitle": "Cloud Asset Inventory",
+      "assetTypes": [],
+      "apis": [
+        "cloudasset.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-billing",
+      "name": "Cloud Billing",
+      "statusTitle": "Cloud Billing",
+      "assetTypes": [],
+      "apis": [
+        "cloudbilling.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-cdn",
+      "name": "Cloud CDN",
+      "statusTitle": "Cloud CDN",
+      "moreStatusTitles": [
+        "Google Cloud Networking"
+      ],
+      "assetTypes": [
+        "compute.googleapis.com/BackendBucket"
+      ]
+    },
+    {
+      "key": "cloud-data-fusion",
+      "name": "Cloud Data Fusion",
+      "statusTitle": "Cloud Data Fusion",
+      "assetTypes": [
+        "datafusion.googleapis.com/Instance"
+      ],
+      "apis": [
+        "datafusion.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING",
+          "UPGRADING",
+          "RESTARTING",
+          "UPDATING",
+          "AUTO_UPDATING",
+          "AUTO_UPGRADING"
+        ],
+        "DOWN": [
+          "FAILED",
+          "DISABLED"
+        ]
+      }
+    },
+    {
+      "key": "sensitive-data-protection",
+      "name": "Sensitive Data Protection",
+      "statusTitle": "Cloud Data Loss Prevention",
+      "assetTypes": [],
+      "apis": [
+        "dlp.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-debugger",
+      "name": "Cloud Debugger",
+      "statusTitle": "Cloud Debugger",
+      "assetTypes": [],
+      "apis": [
+        "clouddebugger.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-domains",
+      "name": "Cloud Domains",
+      "statusTitle": "Cloud Domains",
+      "assetTypes": [
+        "domains.googleapis.com/Registration"
+      ],
+      "apis": [
+        "domains.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "REGISTRATION_PENDING",
+          "TRANSFER_PENDING"
+        ],
+        "DOWN": [
+          "REGISTRATION_FAILED",
+          "TRANSFER_FAILED",
+          "SUSPENDED",
+          "EXPIRED"
+        ]
+      }
+    },
+    {
+      "key": "cloud-external-key-manager",
+      "name": "Cloud External Key Manager",
+      "statusTitle": "Cloud External Key Manager",
+      "assetTypes": [
+        "cloudkms.googleapis.com/EkmConnection"
+      ],
+      "apis": [
+        "cloudkms.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-healthcare-api",
+      "name": "Cloud Healthcare API",
+      "statusTitle": "Healthcare and Life Sciences",
+      "assetTypes": [
+        "healthcare.googleapis.com/Dataset"
+      ],
+      "apis": [
+        "healthcare.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-hsm",
+      "name": "Cloud HSM",
+      "statusTitle": "Cloud HSM",
+      "assetTypes": [],
+      "apis": [
+        "cloudkms.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-ids",
+      "name": "Cloud IDS",
+      "statusTitle": "Cloud IDS",
+      "assetTypes": [
+        "ids.googleapis.com/Endpoint"
+      ],
+      "apis": [
+        "ids.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING"
+        ]
+      }
+    },
+    {
+      "key": "cloud-machine-learning",
+      "name": "Cloud Machine Learning",
+      "statusTitle": "Cloud Machine Learning",
+      "assetTypes": [],
+      "apis": [
+        "ml.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-natural-language-api",
+      "name": "Cloud Natural Language API",
+      "statusTitle": "Cloud Natural Language API",
+      "assetTypes": [],
+      "apis": [
+        "language.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-profiler",
+      "name": "Cloud Profiler",
+      "statusTitle": "Cloud Profiler",
+      "moreStatusTitles": [
+        "Operations"
+      ],
+      "assetTypes": [],
+      "apis": [
+        "cloudprofiler.googleapis.com"
+      ]
+    },
+    {
+      "key": "security-command-center",
+      "name": "Security Command Center",
+      "statusTitle": "Cloud Security Command Center",
+      "assetTypes": [],
+      "apis": [
+        "securitycenter.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-source-repositories",
+      "name": "Cloud Source Repositories",
+      "statusTitle": "Cloud Source Repositories",
+      "assetTypes": [
+        "sourcerepo.googleapis.com/Repo"
+      ],
+      "apis": [
+        "sourcerepo.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-storage-for-firebase",
+      "name": "Cloud Storage for Firebase",
+      "statusTitle": "Cloud Storage for Firebase",
+      "assetTypes": [],
+      "apis": [
+        "firebasestorage.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-talent-solution-job-search",
+      "name": "Cloud Talent Solution - Job Search",
+      "statusTitle": "Cloud Talent Solution - Job Search",
+      "assetTypes": [],
+      "apis": [
+        "jobs.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-trace",
+      "name": "Cloud Trace",
+      "statusTitle": "Cloud Trace",
+      "moreStatusTitles": [
+        "Operations"
+      ],
+      "assetTypes": [],
+      "apis": [
+        "cloudtrace.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-translation",
+      "name": "Cloud Translation",
+      "statusTitle": "Cloud Translation",
+      "assetTypes": [],
+      "apis": [
+        "translate.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-vision",
+      "name": "Cloud Vision",
+      "statusTitle": "Cloud Vision",
+      "assetTypes": [],
+      "apis": [
+        "vision.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-workstations",
+      "name": "Cloud Workstations",
+      "statusTitle": "Cloud Workstations",
+      "assetTypes": [
+        "workstations.googleapis.com/WorkstationCluster",
+        "workstations.googleapis.com/Workstation"
+      ],
+      "apis": [
+        "workstations.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "STATE_RUNNING"
+        ],
+        "WARNING": [
+          "STATE_STARTING",
+          "STATE_STOPPING"
+        ],
+        "DOWN": [
+          "STATE_STOPPED"
+        ]
+      }
+    },
+    {
+      "key": "colab-enterprise",
+      "name": "Colab Enterprise",
+      "statusTitle": "Colab Enterprise",
+      "assetTypes": [
+        "aiplatform.googleapis.com/NotebookRuntimeTemplate"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com",
+        "dataform.googleapis.com"
+      ]
+    },
+    {
+      "key": "contact-center-ai-platform",
+      "name": "Contact Center AI Platform",
+      "statusTitle": "Contact Center AI Platform",
+      "assetTypes": [],
+      "apis": [
+        "contactcenteraiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "contact-center-insights",
+      "name": "Contact Center Insights",
+      "statusTitle": "Contact Center Insights",
+      "assetTypes": [],
+      "apis": [
+        "contactcenterinsights.googleapis.com"
+      ]
+    },
+    {
+      "key": "container-registry",
+      "name": "Container Registry",
+      "statusTitle": "Container Registry",
+      "assetTypes": [],
+      "apis": [
+        "containerregistry.googleapis.com"
+      ]
+    },
+    {
+      "key": "data-catalog",
+      "name": "Data Catalog",
+      "statusTitle": "Data Catalog",
+      "assetTypes": [],
+      "apis": [
+        "datacatalog.googleapis.com"
+      ]
+    },
+    {
+      "key": "database-migration-service",
+      "name": "Database Migration Service",
+      "statusTitle": "Database Migration Service",
+      "assetTypes": [
+        "datamigration.googleapis.com/MigrationJob"
+      ],
+      "apis": [
+        "datamigration.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING",
+          "COMPLETED",
+          "NOT_STARTED"
+        ],
+        "WARNING": [
+          "STARTING",
+          "STOPPING",
+          "RESUMING",
+          "CREATING",
+          "UPDATING",
+          "DELETING",
+          "PROMOTING",
+          "RESTARTING",
+          "DRAFT",
+          "MAINTENANCE"
+        ],
+        "DOWN": [
+          "FAILED",
+          "STOPPED"
+        ]
+      }
+    },
+    {
+      "key": "dataform",
+      "name": "Dataform",
+      "statusTitle": "Dataform",
+      "assetTypes": [
+        "dataform.googleapis.com/Repository"
+      ],
+      "apis": [
+        "dataform.googleapis.com"
+      ]
+    },
+    {
+      "key": "dataplex-universal-catalog",
+      "name": "Dataplex Universal Catalog",
+      "statusTitle": "Dataplex",
+      "assetTypes": [
+        "dataplex.googleapis.com/Lake"
+      ],
+      "apis": [
+        "dataplex.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "ACTION_REQUIRED"
+        ]
+      }
+    },
+    {
+      "key": "dataproc-metastore",
+      "name": "Dataproc Metastore",
+      "statusTitle": "Dataproc Metastore",
+      "assetTypes": [
+        "metastore.googleapis.com/Service"
+      ],
+      "apis": [
+        "metastore.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "SUSPENDING",
+          "UPDATING",
+          "DELETING",
+          "AUTOSCALING",
+          "MIGRATING"
+        ],
+        "DOWN": [
+          "SUSPENDED",
+          "ERROR"
+        ]
+      }
+    },
+    {
+      "key": "datastream",
+      "name": "Datastream",
+      "statusTitle": "Datastream",
+      "assetTypes": [
+        "datastream.googleapis.com/Stream"
+      ],
+      "apis": [
+        "datastream.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "RUNNING"
+        ],
+        "WARNING": [
+          "NOT_STARTED",
+          "MAINTENANCE",
+          "STARTING",
+          "DRAINING"
+        ],
+        "DOWN": [
+          "PAUSED",
+          "FAILED",
+          "FAILED_PERMANENTLY"
+        ]
+      }
+    },
+    {
+      "key": "developer-connect",
+      "name": "Developer Connect",
+      "statusTitle": "Developer Connect",
+      "assetTypes": [
+        "developerconnect.googleapis.com/Connection"
+      ],
+      "apis": [
+        "developerconnect.googleapis.com"
+      ]
+    },
+    {
+      "key": "dialogflow-cx",
+      "name": "Dialogflow CX",
+      "statusTitle": "Dialogflow CX",
+      "assetTypes": [],
+      "apis": [
+        "dialogflow.googleapis.com"
+      ]
+    },
+    {
+      "key": "dialogflow-es",
+      "name": "Dialogflow ES",
+      "statusTitle": "Dialogflow ES",
+      "assetTypes": [],
+      "apis": [
+        "dialogflow.googleapis.com"
+      ]
+    },
+    {
+      "key": "document-ai",
+      "name": "Document AI",
+      "statusTitle": "Document AI",
+      "assetTypes": [
+        "documentai.googleapis.com/Processor"
+      ],
+      "apis": [
+        "documentai.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ENABLED"
+        ],
+        "WARNING": [
+          "ENABLING",
+          "DISABLING",
+          "CREATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "DISABLED",
+          "FAILED"
+        ]
+      }
+    },
+    {
+      "key": "document-ai-warehouse",
+      "name": "Document AI Warehouse",
+      "statusTitle": "Document AI Warehouse",
+      "assetTypes": [],
+      "apis": [
+        "contentwarehouse.googleapis.com"
+      ]
+    },
+    {
+      "key": "firebase-ai-logic",
+      "name": "Firebase AI Logic",
+      "statusTitle": "Firebase AI Logic",
+      "assetTypes": [],
+      "apis": [
+        "firebasevertexai.googleapis.com"
+      ]
+    },
+    {
+      "key": "firebase-app-check",
+      "name": "Firebase App Check",
+      "statusTitle": "Firebase App Check",
+      "assetTypes": [],
+      "apis": [
+        "firebaseappcheck.googleapis.com"
+      ]
+    },
+    {
+      "key": "firebase-app-hosting",
+      "name": "Firebase App Hosting",
+      "statusTitle": "Firebase App Hosting",
+      "assetTypes": [
+        "firebaseapphosting.googleapis.com/Backend"
+      ],
+      "apis": [
+        "firebaseapphosting.googleapis.com"
+      ]
+    },
+    {
+      "key": "firebase-authentication",
+      "name": "Firebase Authentication",
+      "statusTitle": "Firebase Authentication",
+      "assetTypes": [],
+      "apis": [
+        "identitytoolkit.googleapis.com",
+        "securetoken.googleapis.com"
+      ]
+    },
+    {
+      "key": "firebase-sql-connect",
+      "name": "Firebase SQL Connect",
+      "statusTitle": "Firebase SQL Connect",
+      "assetTypes": [],
+      "apis": [
+        "firebasedataconnect.googleapis.com"
+      ]
+    },
+    {
+      "key": "firebase-test-lab",
+      "name": "Firebase Test Lab",
+      "statusTitle": "Firebase Test Lab",
+      "assetTypes": [],
+      "apis": [
+        "testing.googleapis.com"
+      ]
+    },
+    {
+      "key": "game-servers",
+      "name": "Game Servers",
+      "statusTitle": "Game Servers",
+      "assetTypes": [],
+      "apis": [
+        "gameservices.googleapis.com"
+      ]
+    },
+    {
+      "key": "gemini-code-assist",
+      "name": "Gemini Code Assist",
+      "statusTitle": "Gemini Code Assist",
+      "assetTypes": [],
+      "apis": [
+        "cloudaicompanion.googleapis.com"
+      ]
+    },
+    {
+      "key": "gemini-data-analytics",
+      "name": "Gemini Data Analytics",
+      "statusTitle": "Gemini Data Analytics",
+      "assetTypes": [],
+      "apis": [
+        "geminidataanalytics.googleapis.com"
+      ]
+    },
+    {
+      "key": "gemini-enterprise",
+      "name": "Gemini Enterprise",
+      "statusTitle": "Gemini Enterprise",
+      "assetTypes": [],
+      "apis": [
+        "discoveryengine.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-gemini-api",
+      "name": "Vertex Gemini API",
+      "statusTitle": "Vertex Gemini API",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "gke-fleet-management",
+      "name": "GKE fleet management",
+      "statusTitle": "GKE fleet management",
+      "assetTypes": [],
+      "apis": [
+        "gkehub.googleapis.com"
+      ]
+    },
+    {
+      "key": "google-cloud-datastore",
+      "name": "Google Cloud Datastore",
+      "statusTitle": "Google Cloud Datastore",
+      "assetTypes": [],
+      "apis": [
+        "datastore.googleapis.com"
+      ]
+    },
+    {
+      "key": "google-cloud-identity-aware-proxy",
+      "name": "Google Cloud Identity-Aware Proxy",
+      "statusTitle": "Google Cloud Identity-Aware Proxy",
+      "assetTypes": [],
+      "apis": [
+        "iap.googleapis.com"
+      ]
+    },
+    {
+      "key": "google-cloud-iot",
+      "name": "Google Cloud IoT",
+      "statusTitle": "Google Cloud IoT",
+      "assetTypes": [],
+      "apis": [
+        "cloudiot.googleapis.com"
+      ]
+    },
+    {
+      "key": "google-cloud-migration-center",
+      "name": "Google Cloud Migration Center",
+      "statusTitle": "Google Cloud Migration Center",
+      "assetTypes": [],
+      "apis": [
+        "migrationcenter.googleapis.com"
+      ]
+    },
+    {
+      "key": "google-cloud-netapp-volumes",
+      "name": "Google Cloud NetApp Volumes",
+      "statusTitle": "Google Cloud NetApp Volumes",
+      "assetTypes": [
+        "netapp.googleapis.com/Volume",
+        "netapp.googleapis.com/StoragePool"
+      ],
+      "apis": [
+        "netapp.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING",
+          "UPDATING",
+          "RESTORING",
+          "IN_USE"
+        ],
+        "DOWN": [
+          "DISABLED",
+          "ERROR"
+        ]
+      }
+    },
+    {
+      "key": "google-distributed-cloud-edge",
+      "name": "Google Distributed Cloud Edge",
+      "statusTitle": "Google Distributed Cloud Edge",
+      "assetTypes": [
+        "edgecontainer.googleapis.com/Cluster"
+      ],
+      "apis": [
+        "edgecontainer.googleapis.com"
+      ]
+    },
+    {
+      "key": "cloud-vpn-and-interconnect",
+      "name": "Cloud VPN and Interconnect",
+      "statusTitle": "Hybrid Connectivity",
+      "moreStatusTitles": [
+        "Google Cloud Networking"
+      ],
+      "assetTypes": [
+        "compute.googleapis.com/VpnGateway",
+        "compute.googleapis.com/TargetVpnGateway",
+        "compute.googleapis.com/VpnTunnel",
+        "compute.googleapis.com/ExternalVpnGateway",
+        "compute.googleapis.com/Interconnect",
+        "compute.googleapis.com/InterconnectAttachment"
+      ],
+      "states": {
+        "UP": [
+          "ESTABLISHED",
+          "ACTIVE",
+          "READY"
+        ],
+        "WARNING": [
+          "PROVISIONING",
+          "WAITING_FOR_FULL_CONFIG",
+          "FIRST_HANDSHAKE",
+          "ALLOCATING_RESOURCES",
+          "DEPROVISIONING",
+          "NO_INCOMING_PACKETS",
+          "PENDING_CUSTOMER",
+          "PENDING_PARTNER",
+          "UNPROVISIONED"
+        ],
+        "DOWN": [
+          "AUTHORIZATION_ERROR",
+          "NEGOTIATION_FAILURE",
+          "FAILED",
+          "REJECTED",
+          "STOPPED",
+          "PEER_IDENTITY_MISMATCH",
+          "TS_NARROWING_NOT_ALLOWED",
+          "DEFUNCT",
+          "UNDER_MAINTENANCE"
+        ]
+      }
+    },
+    {
+      "key": "identity-platform",
+      "name": "Identity Platform",
+      "statusTitle": "Identity Platform",
+      "assetTypes": [],
+      "apis": [
+        "identitytoolkit.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-imagen-api",
+      "name": "Vertex Imagen API",
+      "statusTitle": "Vertex Imagen API",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "infrastructure-manager",
+      "name": "Infrastructure Manager",
+      "statusTitle": "Infrastructure Manager",
+      "assetTypes": [
+        "config.googleapis.com/Deployment"
+      ],
+      "apis": [
+        "config.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "FAILED",
+          "SUSPENDED"
+        ]
+      }
+    },
+    {
+      "key": "integration-connectors",
+      "name": "Integration Connectors",
+      "statusTitle": "Integration Connectors",
+      "assetTypes": [
+        "connectors.googleapis.com/Connection"
+      ],
+      "apis": [
+        "connectors.googleapis.com"
+      ]
+    },
+    {
+      "key": "lending-docai",
+      "name": "Lending DocAI",
+      "statusTitle": "Lending DocAI",
+      "assetTypes": [],
+      "apis": [
+        "documentai.googleapis.com"
+      ]
+    },
+    {
+      "key": "managed-lustre",
+      "name": "Managed Lustre",
+      "statusTitle": "Managed Lustre",
+      "assetTypes": [
+        "lustre.googleapis.com/Instance"
+      ],
+      "apis": [
+        "lustre.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING",
+          "UPGRADING",
+          "REPAIRING",
+          "UPDATING"
+        ],
+        "DOWN": [
+          "STOPPED"
+        ]
+      }
+    },
+    {
+      "key": "managed-service-for-apache-kafka",
+      "name": "Managed Service for Apache Kafka",
+      "statusTitle": "Managed Service for Apache Kafka",
+      "assetTypes": [
+        "managedkafka.googleapis.com/Cluster"
+      ],
+      "apis": [
+        "managedkafka.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING"
+        ]
+      }
+    },
+    {
+      "key": "managed-microsoft-ad",
+      "name": "Managed Microsoft AD",
+      "statusTitle": "Managed Service for Microsoft Active Directory (AD)",
+      "assetTypes": [
+        "managedidentities.googleapis.com/Domain"
+      ],
+      "apis": [
+        "managedidentities.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "READY"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "DELETING",
+          "REPAIRING",
+          "PERFORMING_MAINTENANCE"
+        ],
+        "DOWN": [
+          "UNAVAILABLE"
+        ]
+      }
+    },
+    {
+      "key": "media-cdn",
+      "name": "Media CDN",
+      "statusTitle": "Media CDN",
+      "assetTypes": [
+        "networkservices.googleapis.com/EdgeCacheService"
+      ],
+      "apis": [
+        "networkservices.googleapis.com"
+      ]
+    },
+    {
+      "key": "migrate-to-virtual-machines",
+      "name": "Migrate to Virtual Machines",
+      "statusTitle": "Migrate to Virtual Machines",
+      "assetTypes": [],
+      "apis": [
+        "vmmigration.googleapis.com"
+      ]
+    },
+    {
+      "key": "model-armor",
+      "name": "Model Armor",
+      "statusTitle": "Model Armor",
+      "assetTypes": [],
+      "apis": [
+        "modelarmor.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-model-monitoring",
+      "name": "Vertex AI Model Monitoring",
+      "statusTitle": "Vertex AI Model Monitoring",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-model-registry",
+      "name": "Vertex AI Model Registry",
+      "statusTitle": "Vertex AI Model Registry",
+      "assetTypes": [
+        "aiplatform.googleapis.com/Model"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "network-connectivity-center",
+      "name": "Network Connectivity Center",
+      "statusTitle": "Network Connectivity Center",
+      "moreStatusTitles": [
+        "Google Cloud Networking"
+      ],
+      "assetTypes": [
+        "networkconnectivity.googleapis.com/Hub",
+        "networkconnectivity.googleapis.com/Spoke"
+      ],
+      "apis": [
+        "networkconnectivity.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING",
+          "ACCEPTING",
+          "REJECTING",
+          "UPDATING",
+          "INACTIVE"
+        ],
+        "DOWN": [
+          "FAILED",
+          "OBSOLETE"
+        ]
+      }
+    },
+    {
+      "key": "network-intelligence-center",
+      "name": "Network Intelligence Center",
+      "statusTitle": "Network Intelligence Center",
+      "assetTypes": [],
+      "apis": [
+        "networkmanagement.googleapis.com"
+      ]
+    },
+    {
+      "key": "network-security-integration",
+      "name": "Network Security Integration",
+      "statusTitle": "Network Security Integration",
+      "assetTypes": [],
+      "apis": [
+        "networksecurity.googleapis.com"
+      ]
+    },
+    {
+      "key": "parallelstore",
+      "name": "Parallelstore",
+      "statusTitle": "Parallelstore",
+      "assetTypes": [
+        "parallelstore.googleapis.com/Instance"
+      ],
+      "apis": [
+        "parallelstore.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING",
+          "UPGRADING",
+          "REPAIRING"
+        ],
+        "DOWN": [
+          "FAILED"
+        ]
+      }
+    },
+    {
+      "key": "personalized-service-health",
+      "name": "Personalized Service Health",
+      "statusTitle": "Personalized Service Health",
+      "assetTypes": [],
+      "apis": [
+        "servicehealth.googleapis.com"
+      ]
+    },
+    {
+      "key": "private-service-connect",
+      "name": "Private Service Connect",
+      "statusTitle": "Private Service Connect",
+      "moreStatusTitles": [
+        "Google Cloud Networking"
+      ],
+      "assetTypes": [
+        "compute.googleapis.com/ServiceAttachment"
+      ]
+    },
+    {
+      "key": "procurement-docai",
+      "name": "Procurement DocAI",
+      "statusTitle": "Procurement DocAI",
+      "assetTypes": [],
+      "apis": [
+        "documentai.googleapis.com"
+      ]
+    },
+    {
+      "key": "provisioned-throughput",
+      "name": "Provisioned Throughput",
+      "statusTitle": "Provisioned Throughput",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "rag-engine-on-agent-platform",
+      "name": "RAG Engine on Agent Platform",
+      "statusTitle": "RAG Engine on Agent Platform",
+      "assetTypes": [
+        "aiplatform.googleapis.com/RagCorpus"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "recaptcha-enterprise",
+      "name": "reCAPTCHA Enterprise",
+      "statusTitle": "reCAPTCHA Enterprise",
+      "assetTypes": [
+        "recaptchaenterprise.googleapis.com/Key"
+      ],
+      "apis": [
+        "recaptchaenterprise.googleapis.com"
+      ]
+    },
+    {
+      "key": "recommendation-ai",
+      "name": "Recommendation AI",
+      "statusTitle": "Recommendation AI",
+      "assetTypes": [],
+      "apis": [
+        "recommendationengine.googleapis.com",
+        "retail.googleapis.com"
+      ]
+    },
+    {
+      "key": "recommender",
+      "name": "Recommender",
+      "statusTitle": "Recommender",
+      "assetTypes": [],
+      "apis": [
+        "recommender.googleapis.com"
+      ]
+    },
+    {
+      "key": "resource-manager-api",
+      "name": "Resource Manager API",
+      "statusTitle": "Resource Manager API",
+      "assetTypes": [],
+      "apis": [
+        "cloudresourcemanager.googleapis.com"
+      ]
+    },
+    {
+      "key": "secure-source-manager",
+      "name": "Secure Source Manager",
+      "statusTitle": "Secure Source Manager",
+      "assetTypes": [
+        "securesourcemanager.googleapis.com/Instance"
+      ],
+      "apis": [
+        "securesourcemanager.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "DELETING"
+        ],
+        "DOWN": [
+          "PAUSED"
+        ]
+      }
+    },
+    {
+      "key": "secure-web-proxy",
+      "name": "Secure Web Proxy",
+      "statusTitle": "Secure Web Proxy",
+      "assetTypes": [
+        "networkservices.googleapis.com/Gateway"
+      ],
+      "apis": [
+        "networkservices.googleapis.com",
+        "networksecurity.googleapis.com"
+      ]
+    },
+    {
+      "key": "service-directory",
+      "name": "Service Directory",
+      "statusTitle": "Service Directory",
+      "assetTypes": [
+        "servicedirectory.googleapis.com/Namespace"
+      ],
+      "apis": [
+        "servicedirectory.googleapis.com"
+      ]
+    },
+    {
+      "key": "service-extensions",
+      "name": "Service Extensions",
+      "statusTitle": "Service Extensions",
+      "assetTypes": [],
+      "apis": [
+        "networkservices.googleapis.com"
+      ]
+    },
+    {
+      "key": "spectrum-access-system",
+      "name": "Spectrum Access System",
+      "statusTitle": "Spectrum Access System",
+      "assetTypes": [],
+      "apis": [
+        "sasportal.googleapis.com"
+      ]
+    },
+    {
+      "key": "speech-to-text",
+      "name": "Speech-to-Text",
+      "statusTitle": "Speech-to-Text",
+      "assetTypes": [],
+      "apis": [
+        "speech.googleapis.com"
+      ]
+    },
+    {
+      "key": "storage-transfer-service",
+      "name": "Storage Transfer Service",
+      "statusTitle": "Storage Transfer Service",
+      "assetTypes": [
+        "storagetransfer.googleapis.com/TransferJob"
+      ],
+      "apis": [
+        "storagetransfer.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ENABLED"
+        ],
+        "DOWN": [
+          "DISABLED"
+        ]
+      }
+    },
+    {
+      "key": "text-to-speech",
+      "name": "Text-to-Speech",
+      "statusTitle": "Text-to-Speech",
+      "assetTypes": [],
+      "apis": [
+        "texttospeech.googleapis.com"
+      ]
+    },
+    {
+      "key": "traffic-director",
+      "name": "Traffic Director",
+      "statusTitle": "Traffic Director",
+      "assetTypes": [],
+      "apis": [
+        "trafficdirector.googleapis.com"
+      ]
+    },
+    {
+      "key": "transcoder-api",
+      "name": "Transcoder API",
+      "statusTitle": "Transcoder API",
+      "assetTypes": [],
+      "apis": [
+        "transcoder.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-veo-api",
+      "name": "Vertex Veo API",
+      "statusTitle": "Vertex Veo API",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-automl-image",
+      "name": "Vertex AI AutoML Image",
+      "statusTitle": "Vertex AI AutoML Image",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-automl-tabular",
+      "name": "Vertex AI AutoML Tabular",
+      "statusTitle": "Vertex AI AutoML Tabular",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-automl-text",
+      "name": "Vertex AI AutoML Text",
+      "statusTitle": "Vertex AI AutoML Text",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-automl-video",
+      "name": "Vertex AI AutoML Video",
+      "statusTitle": "Vertex AI AutoML Video",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-data-labeling",
+      "name": "Vertex AI Data Labeling",
+      "statusTitle": "Vertex AI Data Labeling",
+      "assetTypes": [],
+      "apis": [
+        "datalabeling.googleapis.com",
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-explainable-ai",
+      "name": "Vertex AI Explainable AI",
+      "statusTitle": "Vertex AI Explainable AI",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-managed-datasets",
+      "name": "Vertex AI Managed Datasets",
+      "statusTitle": "Vertex AI Managed Datasets",
+      "assetTypes": [
+        "aiplatform.googleapis.com/Dataset"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-vector-search",
+      "name": "Vertex AI Vector Search",
+      "statusTitle": "Vertex AI Matching Engine",
+      "assetTypes": [
+        "aiplatform.googleapis.com/Index",
+        "aiplatform.googleapis.com/IndexEndpoint"
+      ],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "vertex-ai-vizier",
+      "name": "Vertex AI Vizier",
+      "statusTitle": "Vertex AI Vizier",
+      "assetTypes": [],
+      "apis": [
+        "aiplatform.googleapis.com"
+      ]
+    },
+    {
+      "key": "video-intelligence-api",
+      "name": "Video Intelligence API",
+      "statusTitle": "Video Intelligence API",
+      "assetTypes": [],
+      "apis": [
+        "videointelligence.googleapis.com"
+      ]
+    },
+    {
+      "key": "video-stitcher-api",
+      "name": "Video Stitcher API",
+      "statusTitle": "Video Stitcher API",
+      "assetTypes": [],
+      "apis": [
+        "videostitcher.googleapis.com"
+      ]
+    },
+    {
+      "key": "vmware-engine",
+      "name": "VMware Engine",
+      "statusTitle": "VMWare engine",
+      "assetTypes": [
+        "vmwareengine.googleapis.com/PrivateCloud"
+      ],
+      "apis": [
+        "vmwareengine.googleapis.com"
+      ],
+      "states": {
+        "UP": [
+          "ACTIVE"
+        ],
+        "WARNING": [
+          "CREATING",
+          "UPDATING",
+          "PURGING",
+          "DELETED"
+        ],
+        "DOWN": [
+          "FAILED"
+        ]
+      }
+    },
+    {
+      "key": "vpc-service-controls",
+      "name": "VPC Service Controls",
+      "statusTitle": "VPC Service Controls",
+      "assetTypes": [
+        "accesscontextmanager.googleapis.com/ServicePerimeter"
+      ],
+      "apis": [
+        "accesscontextmanager.googleapis.com"
+      ]
+    },
+    {
+      "key": "web-risk",
+      "name": "Web Risk",
+      "statusTitle": "Web Risk",
+      "assetTypes": [],
+      "apis": [
+        "webrisk.googleapis.com"
       ]
     }
   ],
@@ -545,5 +2838,196 @@
     "backupdr.googleapis.com/Backup",
     "config.googleapis.com/Preview",
     "cloudbilling.googleapis.com/ProjectBillingInfo"
+  ],
+  "defaultApis": [
+    "analyticshub.googleapis.com",
+    "bigquery.googleapis.com",
+    "bigqueryconnection.googleapis.com",
+    "bigquerydatapolicy.googleapis.com",
+    "bigquerymigration.googleapis.com",
+    "bigqueryreservation.googleapis.com",
+    "bigquerystorage.googleapis.com",
+    "cloudapis.googleapis.com",
+    "cloudasset.googleapis.com",
+    "cloudbilling.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "dataform.googleapis.com",
+    "dataplex.googleapis.com",
+    "datastore.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "servicemanagement.googleapis.com",
+    "serviceusage.googleapis.com",
+    "sql-component.googleapis.com",
+    "storage-api.googleapis.com",
+    "storage-component.googleapis.com",
+    "storage.googleapis.com"
+  ],
+  "notDetectable": [
+    {
+      "title": "Access Transparency",
+      "why": "set for the whole organization, not inside a project"
+    },
+    {
+      "title": "Key Access Justifications",
+      "why": "set for the whole organization, not inside a project"
+    },
+    {
+      "title": "Agent Gateway",
+      "why": "Google gives no API or resource type that shows a project uses it"
+    },
+    {
+      "title": "Agent Registry",
+      "why": "Google gives no API or resource type that shows a project uses it"
+    },
+    {
+      "title": "Customer Experience Agent Studio",
+      "why": "Google gives no API or resource type that shows a project uses it"
+    },
+    {
+      "title": "Financial Research agent in Gemini Enterprise",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Food Ordering AI Agent",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Gemini Live Translate",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Gemini Notebook Enterprise",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Gemini Transcribe",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Google Antigravity for enterprises",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "AppSheet",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Looker Studio",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Apigee Edge Private Cloud",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Apigee Edge Public Cloud",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Chronicle SOAR",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Mandiant Attack Surface Management",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Mandiant Hunt for Chronicle",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Mandiant Managed Defense",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Mandiant Security Validation",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Mandiant Threat Intelligence",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "M4N",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Payment Gateway",
+      "why": "a separate service, not part of a Google Cloud project"
+    },
+    {
+      "title": "Firebase Phone Number Verification",
+      "why": "Google gives no API or resource type that shows a project uses it"
+    },
+    {
+      "title": "Cloud Developer Tools",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Cloud SDK - Client Libraries",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Cloud SDK - Google Cloud CLI",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Cloud Shell",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "DevSite",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Google Cloud Android App",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Google Cloud iOS App",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Google Cloud Console",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Google Cloud Marketplace",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Google Cloud Support",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Database Center",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Cloud Network Insights",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Network Telemetry",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Unified Maintenance",
+      "why": "a tool people use, not something an app runs on"
+    },
+    {
+      "title": "Google Cloud Infrastructure Components",
+      "why": "a wide title whose incidents name no single product"
+    },
+    {
+      "title": "Cloud Multicast",
+      "why": "Google gives no API or resource type that shows a project uses it"
+    },
+    {
+      "title": "Partner Cross-Cloud Interconnect",
+      "why": "Google gives no API or resource type that shows a project uses it"
+    }
   ]
 }

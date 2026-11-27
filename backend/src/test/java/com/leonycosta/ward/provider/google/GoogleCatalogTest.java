@@ -40,10 +40,40 @@ class GoogleCatalogTest {
     @Test
     void everyStatusTitleExistsOnGooglesStatusPage() {
         Set<String> official = CatalogFiles.officialNames("google-status-titles.txt");
-        List<String> unknown = GoogleProducts.ALL.stream().map(GoogleProducts.Product::statusTitle)
-                .filter(t -> t != null && !official.contains(t)).distinct().toList();
+        List<String> unknown = GoogleProducts.ALL.stream().flatMap(p -> p.statusTitles().stream())
+                .filter(t -> !official.contains(t)).distinct().toList();
 
         assertThat(unknown).as("names Google's status page does not have").isEmpty();
+    }
+
+    @Test
+    void everyProductOnGooglesStatusPageIsWatchedOrSaysWhyItCannotBe() {
+        Set<String> official = CatalogFiles.officialNames("google-status-titles.txt");
+        Set<String> covered = new HashSet<>();
+        GoogleProducts.ALL.forEach(p -> covered.addAll(p.statusTitles()));
+        covered.addAll(GoogleProducts.NOT_DETECTABLE.keySet());
+
+        assertThat(official.stream().filter(t -> !covered.contains(t)).sorted().toList())
+                .as("products of Google's status page the catalog leaves out").isEmpty();
+        assertThat(GoogleProducts.NOT_DETECTABLE.keySet()).allMatch(official::contains);
+        assertThat(GoogleProducts.NOT_DETECTABLE.values()).allMatch(reason -> reason != null && !reason.isBlank());
+    }
+
+    @Test
+    void everyProductIsFoundByAResourceTypeOrAnApi() {
+        assertThat(GoogleProducts.ALL.stream()
+                .filter(p -> p.assetTypes().isEmpty() && p.apis().isEmpty()).map(GoogleProducts.Product::key).toList())
+                .as("products Ward could never find").isEmpty();
+    }
+
+    @Test
+    void aProductWithAStateTableSaysWhichValueIsUp() {
+        List<String> without = GoogleProducts.ALL.stream()
+                .filter(p -> !p.states().isEmpty() && !p.states().containsValue(com.leonycosta.ward.provider.ProductStatus.UP))
+                .map(GoogleProducts.Product::key).toList();
+
+        assertThat(without).as("state tables without an up value").isEmpty();
+        assertThat(GoogleProducts.ALL.stream().filter(p -> !p.states().isEmpty()).count()).isGreaterThan(15);
     }
 
     @Test

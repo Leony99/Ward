@@ -38,6 +38,7 @@ ITEMS = [
     (3, "StatusMark, Totals, Profile", "the status diamond, the totals, the photo and profile menu", C),
     (3, "Shell, SideMenu", "the side panel (logo, menu, PT | EN, photo; collapsible) and the page", C),
     (3, "KeyInstructions, keys.ts", "how to create each provider's key or connection (Google, Cloudflare, Neon)", C),
+    (3, "ProviderTabs, tabs.ts", "one tab per provider, the same on Providers and How to get a key", C),
     (3, "ResourcePicker, resources.ts", "tick the resources a Cloudflare token reaches", C),
     (3, "LanguageSwitch", "the PT | EN switch (sign-in and side panel)", C),
     (3, "Modal, ProjectModal, …", "modals: create/edit, notifications, confirm delete", C),

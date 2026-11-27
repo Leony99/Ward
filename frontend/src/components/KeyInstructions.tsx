@@ -14,7 +14,7 @@ const GCLOUD = [
   },
   { command: 'gcloud iam service-accounts create ward-reader --project=PROJECT', explains: 'keys.google.cli.account' },
   {
-    command: `for role in cloudasset.viewer run.viewer cloudscheduler.viewer browser; do
+    command: `for role in cloudasset.viewer browser; do
   gcloud projects add-iam-policy-binding PROJECT \\
     --member=serviceAccount:ward-reader@PROJECT.iam.gserviceaccount.com --role=roles/$role
 done`,
@@ -33,8 +33,7 @@ const BILLING_API = 'https://console.cloud.google.com/apis/library/cloudbilling.
 
 // Neon: a user that can only read, created with SQL in the database the app uses
 const NEON_CONSOLE = 'https://console.neon.tech'
-const NEON_SQL = `CREATE ROLE ward_reader WITH LOGIN PASSWORD 'PASSWORD';
-GRANT SELECT ON flyway_schema_history TO ward_reader;`
+const NEON_SQL = `CREATE ROLE ward_reader WITH LOGIN PASSWORD 'PASSWORD';`
 const NEON_STRING = 'postgresql://ward_reader:PASSWORD@HOST/DATABASE'
 
 const link = 'text-cyan underline underline-offset-2'

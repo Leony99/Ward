@@ -51,10 +51,17 @@ export interface CatalogCheck {
   status: 'UP' | 'WARNING' | 'DOWN'
   code: string
 }
+// states: layer 2 by the state of each resource (Google: from the inventory). A list of values = the product has a
+// state; an empty list = it has none (up while it exists); null = the provider does not split its products this way.
+export interface CatalogState {
+  value: string
+  status: 'UP' | 'WARNING' | 'DOWN'
+}
 export interface CatalogProduct {
   name: string
   statusComponent: string
   checks: CatalogCheck[]
+  states?: CatalogState[] | null
 }
 export interface Catalog {
   statusPage: string | null

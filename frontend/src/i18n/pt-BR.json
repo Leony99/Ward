@@ -209,7 +209,8 @@
     "neon-unreachable": "não conecta: {{0}}",
     "neon-quota": "o Neon parou o banco: {{0}}",
     "neon-full": "o banco {{0}} chegou ao limite de {{1}}: gravações falham",
-    "neon-close": "o banco {{0}} está em {{1}} % do limite de {{2}}"
+    "neon-close": "o banco {{0}} está em {{1}} % do limite de {{2}}",
+    "resource-state": "{{0}} está {{1}}"
   },
   "guide": {
     "title": "Conectar {{name}}",
@@ -218,7 +219,7 @@
     "step1ResourceManager": "Abrir a Cloud Resource Manager API",
     "step1Billing": "Abrir a Cloud Billing API",
     "step2": "Crie uma conta de serviço (IAM e administrador → Contas de serviço → Criar), por exemplo <code>ward-reader</code>.",
-    "step3": "Dê a ela só estes papéis: Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer e Browser (Navegador, para ler se o faturamento está ligado). <b>Nada de Admin, Developer ou Editor</b>: a busca mostra todos lado a lado, e o Ward recusa chaves que podem alterar coisas ou ler o valor de segredos. Pule a etapa opcional \"Principais com acesso\".",
+    "step3": "Dê a ela só estes papéis: Cloud Asset Viewer e Browser (Navegador, para ler se o faturamento está ligado). O Cloud Asset Viewer lê o inventário inteiro, com o estado de cada recurso: é toda a camada 2. <b>Nada de Admin, Developer ou Editor</b>: a busca mostra todos lado a lado, e o Ward recusa chaves que podem alterar coisas ou ler o valor de segredos. Pule a etapa opcional \"Principais com acesso\".",
     "step4": "Crie uma chave JSON (a conta → Chaves → Adicionar chave → Criar nova chave → JSON) e baixe o arquivo.",
     "step5": "Envie o arquivo aqui, ou cole o conteúdo, e confira.",
     "commands": "Ou faça pelo gcloud, que não tem como errar o papel (no Cloud Shell, ou troque PROJECT pelo id do seu projeto)",
@@ -284,44 +285,111 @@
   "how": {
     "eyebrow": "Guia",
     "title": "Como o Ward funciona",
-    "intro": "O Ward vigia os produtos que os seus projetos usam em cada provedor e diz, para cada um, se está funcionando agora. Abaixo: como isso é checado.",
-    "keysLink": "Para dar ao Ward a chave só de leitura de que ele precisa, veja",
+    "intro": "O Ward vigia os produtos que os seus projetos usam em cada provedor e diz, para cada um, se está funcionando agora. Abaixo: como usar, como ele checa e o que cada provedor cobre.",
     "check": {
       "title": "Como um provedor é checado",
-      "intro": "Para cada produto que um projeto usa num provedor, uma pergunta: ele está funcionando agora para este projeto? Não importa se o produto é reservado ao projeto (um serviço do Cloud Run) ou compartilhado por todos (Cloud Storage, Artifact Registry): a aplicação depende dele, então ele tem status.",
+      "intro": "Para cada produto que um projeto usa num provedor, uma pergunta: ele está funcionando agora para este projeto? Não importa se o produto é só do projeto (um serviço do Cloud Run) ou compartilhado por todos (Cloud Storage, Artifact Registry): a aplicação depende dele, então ele tem status.",
       "steps": "As etapas de uma checagem",
       "inventory": {
         "source": "Ao conectar a chave · chave de leitura",
         "title": "Inventário",
-        "what": "O Ward lista quais produtos o projeto usa e em que regiões estão. Só esses são checados."
+        "what": "O Ward lista quais produtos o projeto usa e em que regiões estão: um produto aparece quando o projeto tem um recurso dele (uma instância, um bucket, um cluster) ou uma API ligada dele (produtos que você só chama, como Translation ou Gemini). Sem a chave, o Ward não tem como saber isso: é a chave que diz quais produtos importam, para que só uma pane num produto que o projeto usa, na região dele, chegue ao projeto. Só esses são checados."
       },
       "layer1": {
         "source": "A cada checagem · página de status pública",
         "title": "Camada 1 · o provedor",
-        "what": "O Ward lê a página de status pública do provedor e procura uma pane aberta neste produto, na região dos seus recursos.",
+        "what": "O Ward lê a página de status pública do provedor e procura uma pane aberta neste produto, na região dos seus recursos. Uma pane num produto que o projeto não usa é ignorada.",
         "red": "Vermelho: uma pane (interrupção ou queda) no produto na sua região, ou global. A camada 2 não é lida."
       },
       "layer2": {
         "source": "A cada checagem · chave de leitura",
         "title": "Camada 2 · o projeto",
-        "what": "Com a chave, o Ward lê o estado do próprio projeto: primeiro o faturamento, depois cada recurso em que o provedor informa um estado (um serviço pronto, a última execução de uma tarefa).",
-        "red": "Vermelho: faturamento desligado (todos os produtos), ou um recurso que não está pronto (com o motivo do provedor)."
+        "what": "Com a chave, o Ward lê o próprio projeto: no Google só pelo inventário, primeiro o faturamento; no Cloudflare pela lista de cada produto. Depois o estado de cada produto, que é de um de dois tipos (abaixo).",
+        "red": "Vermelho: faturamento desligado (todos os produtos), ou um recurso que falhou, foi parado ou pausado."
       },
       "up": {
         "source": "Resultado",
         "title": "No ar",
-        "what": "Passou nas duas camadas. Um produto sem estado próprio (Storage, Secret Manager…) fica no ar quando está no inventário, sem pane e com faturamento ligado."
+        "what": "Passou nas duas camadas: sem pane, faturamento ligado e — num produto com estado — todos os recursos num estado bom."
       },
       "order": "A ordem importa: a camada 1 vem primeiro, e a linha diz qual camada falhou, porque uma pane do provedor e um problema no projeto pedem ações diferentes.",
       "statusPageDown": "Se uma página de status não responder, a camada 1 é pulada naquela checagem: uma página de status fora do ar nunca deixa os seus projetos vermelhos.",
-      "notChecked": "Não checado: o código da sua aplicação (uma chave ou conexão errada dentro dela). Um erro ali impede uma versão nova de ficar pronta, o que a camada 2 mostra."
+      "notChecked": "Não checado: o código da sua aplicação (uma exceção num Worker, um erro 500 da sua API, uma migração que falhou) nem se o site responde por HTTP. Um erro no código só aparece de forma indireta: ele impede uma revisão nova de ficar pronta, o que a camada 2 mostra.",
+      "background": "O que o provedor cria sozinho (o bucket de build do Google, a rede padrão, os buckets de log) é de fundo: o Ward vigia também, mas nunca deixa um projeto vermelho, no máximo amarelo.",
+      "kinds": {
+        "label": "Camada 2: dois tipos de produto",
+        "source": "Camada 2",
+        "withState": {
+          "title": "Com estado",
+          "text": "Cloud SQL, VMs, GKE, Scheduler no Google; uma zona, um Tunnel, um deploy do Pages, um certificado no Cloudflare… O Ward lê o estado de cada recurso (no Google, no inventário; no Cloudflare, na lista do próprio produto), e o pior decide: falhou, parado, pausado ou desligado (mesmo de propósito) = vermelho; sendo criado, atualizado ou em manutenção = amarelo; rodando ou pronto = verde. O aviso diz qual recurso e em que estado."
+        },
+        "noState": {
+          "title": "Sem estado",
+          "text": "Storage, Secret Manager, APIs que você só chama no Google; Workers, R2, KV, D1 no Cloudflare… Não há mais o que perguntar a eles: existe + sem pane (+ faturamento ligado, no Google) = no ar."
+        }
+      }
     },
     "keys": {
       "title": "Como pegar a chave",
       "intro": "O Ward lê cada provedor com uma chave que só lê, criada na sua própria conta: nada liga a sua conta à do Ward. Escolha o provedor:",
-      "soon": "em breve",
       "send": "Depois envie a chave na janela do projeto: Projetos → + Novo projeto (ou Editar) → + Provedor → {{name}}. O Ward confere a chave antes de aceitar.",
       "sendConnection": "Depois cole a connection string na janela do projeto: Projetos → + Novo projeto (ou Editar) → + Provedor → {{name}}. O Ward confere antes de aceitar."
+    },
+    "use": {
+      "title": "Como usar o Ward",
+      "intro": "Do zero a um projeto vigiado, em cinco passos.",
+      "steps": "Usando o Ward, passo a passo",
+      "key": {
+        "title": "Crie uma chave só de leitura",
+        "text": "Em cada provedor que o projeto usa, crie uma chave que só lê (Google Cloud e Cloudflare) ou um usuário do banco que só lê (Neon). O Ward recusa uma chave que possa mudar alguma coisa. Os passos de cada provedor estão em"
+      },
+      "project": {
+        "title": "Crie o projeto",
+        "text": "Projetos → + Novo projeto: um nome, uma descrição e quando checar — a cada 15 min, 30 min, 1, 2, 6 ou 12 horas, ou até 6 horários por dia."
+      },
+      "provider": {
+        "title": "Conecte os provedores",
+        "text": "Na mesma janela, + Provedor: cole a chave e clique em Checar chave. O Google Cloud acha os produtos sozinho; o Cloudflare lista os recursos da conta para você marcar os deste projeto; o Neon recebe a connection string. Cada provedor vira uma caixa no card, na ordem que você escolher."
+      },
+      "notifications": {
+        "title": "Escolha para onde vai o relatório",
+        "text": "No card, ⋯ → Notificações: um e-mail (vazio = o seu) e um webhook do Discord, com Enviar teste. No projeto, Relatório: só quando algo ficar fora do ar ou voltar, ou a cada checagem no horário."
+      },
+      "card": {
+        "title": "Leia o card",
+        "text": "Cada caixa é um provedor: verde no ar, amarelo aviso, vermelho fora, \"sem acesso\" quando a chave parou de funcionar. Com problema, aparece o nome do produto; clique na caixa para ler o aviso. ↻ checa agora. No topo, os totais contam provedores pela cor."
+      }
+    },
+    "run": {
+      "title": "Quando a checagem roda",
+      "items": {
+        "schedule": "Em produção, um agendador chama o Ward a cada 5 minutos; em cada chamada, o Ward roda os projetos que estão na hora (o intervalo ou os horários de cada um). O ↻ do card roda um projeto na hora.",
+        "together": "Os projetos rodam ao mesmo tempo, e dentro de um projeto todos os provedores também, cada um com um tempo-limite, para um provedor travado não segurar os outros.",
+        "retry": "Um provedor que falha, ou diz que um produto está fora, ganha uma segunda chance: o Ward espera 5 s e pergunta de novo. Só duas falhas seguidas deixam um produto fora — menos alarme falso.",
+        "record": "O status atual fica na memória; o banco guarda só as mudanças (caiu, voltou, um aviso começou ou acabou), que são o histórico.",
+        "report": "Uma mudança sempre vai para os canais do projeto. Um produto que continua fora não é avisado de novo, e salvar o projeto, um reinício ou o ↻ só mandam relatório quando algo mudou."
+      }
+    },
+    "coverage": {
+      "title": "O que cada provedor cobre",
+      "intro": "Quais produtos de cada provedor entram num projeto e o que a camada 2 lê deles. Todos os produtos, checagem por checagem, estão na página",
+      "columns": {
+        "provider": "Provedor",
+        "products": "Quais produtos entram",
+        "layer2": "O que a camada 2 lê"
+      },
+      "google": {
+        "products": "Todos os produtos da página de status do Google que um projeto pode usar (cerca de 190): achados por um recurso no inventário ou pela API ligada. Os poucos que não aparecem em projetos (o console, o Cloud Shell, serviços à parte como o Looker Studio) ficam de fora, cada um com o motivo, no arquivo do catálogo.",
+        "layer2": "Faturamento desligado = todos os produtos fora. Depois, pelo inventário: cerca de 50 produtos têm estado (Cloud SQL, VMs, GKE, Memorystore, Spanner, Scheduler, Functions…), lido recurso a recurso; os outros não têm e ficam no ar enquanto existem, sem pane e com faturamento ligado."
+      },
+      "cloudflare": {
+        "products": "Só os recursos que você marcou para o projeto: uma conta Cloudflare costuma ter vários sites, e um token não pode ser limitado a alguns deles. Todo componente da cloudflarestatus.com que é um produto está no catálogo (cerca de 75): uma zona marcada traz também o que toda zona tem (DNS, CDN, WAF, regras) e o que as configurações dela ligam (Argo, Always Online…). Um produto só aparece quando o token consegue lê-lo.",
+        "layer2": "Igual ao Google: um produto com estado é lido recurso a recurso na lista dele — uma zona (active, pending, moved), um Tunnel (healthy, degraded, down), o último deploy de um projeto do Pages, um certificado, um health check… —, e o pior decide; um sem estado (Workers, R2, KV, D1…) fica no ar enquanto existe. Um recurso marcado que sumiu fica fora."
+      },
+      "neon": {
+        "products": "O banco (\"Neon Postgres\") sempre; e o que o Ward acha dentro dele: o Neon Auth (o schema neon_auth) e a Data API (a extensão pg_session_jwt). A chave da API do Neon não pode ser só de leitura, então o Ward conecta no próprio banco: o que não fica nele (Object Storage, Functions, AI Gateway) e a gestão do Neon (console, operações de branch) ficam de fora.",
+        "layer2": "Igual aos outros: o banco tem estado, a conexão — connected = no ar; unreachable ou cota esgotada = fora, com as palavras do Neon. O Neon Auth e a Data API não têm: ficam no ar enquanto o banco os tem. Conectar acorda um banco dormindo, então checar mais vezes gasta mais horas da cota do Neon."
+      }
     }
   },
   "keys": {
@@ -334,17 +402,17 @@
         "where": "Rode no Cloud Shell (o botão >_ no topo do console), onde o gcloud já está pronto, ou num computador com o gcloud. Troque PROJECT pelo id do seu projeto (gcloud projects list mostra). Os comandos não têm como errar o papel.",
         "apis": "Ativa as três APIs que o Ward usa: Cloud Asset (o que existe), Cloud Resource Manager (o que a chave pode fazer) e Cloud Billing (se o faturamento está ligado).",
         "account": "Cria a conta de serviço ward-reader, que existe só para o Ward ler.",
-        "roles": "Dá à conta só os quatro papéis de leitura.",
+        "roles": "Dá à conta só os dois papéis de leitura.",
         "key": "Cria o arquivo da chave ward-key.json na pasta atual. Envie ao Ward e depois apague do seu computador."
       }
     },
     "cloudflare": {
       "step1": "Abra API Tokens (My Profile → API Tokens, ou Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
       "step1Link": "Abrir API Tokens",
-      "step2": "Permissões, todas <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read e API Tokens Read;<br/>Zone → Zone Read, SSL e Certificates Read e Workers Routes Read.<br/><b>Opcionais</b>, só se o projeto usa: Queues Read, Hyperdrive Read, Vectorize Read e Workflows Read (sem uma delas, aquele produto só não aparece).<br/>Um token criado em <b>My Profile</b> precisa também de <b>User → API Tokens Read</b>, para o Ward ler as permissões dele.<br/><b>Nada com Edit ou Write</b>: o Ward recusa tokens que podem alterar coisas.",
+      "step2": "Permissões, todas <b>Read</b>.<br/><b>Obrigatória: Zone Read</b> (Zone → Zone Read).<br/>Depois, para cada produto que o projeto usa, a permissão Read dele (Account ou Zone) — sem ela, aquele produto só não aparece: Workers Scripts Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read, Queues Read, Hyperdrive Read, Vectorize Read, Workflows Read, Pipelines Read, Containers Read, Workers AI Read, AI Gateway Read, AutoRAG Read, Cloudflare Images Read, Stream Read, Calls Read, Turnstile Sites Read, Account Analytics Read, Logs Read, Notifications Read, Account Filter Lists Read, Registrar Domains Read, Email Sending Read, Access: Apps and Policies Read, Workers R2 Data Catalog Read, Browser Rendering Read, Artifacts Read, Cloudflare Tunnel Read, Zero Trust Read, Magic Transit Read, Magic WAN Read, IP Prefixes Read, DNS Firewall Read, Account: Secondary DNS Read, SSL and Certificates Read, Load Balancers Read, Health Checks Read, Waiting Rooms Read, Email Routing Rules Read.<br/>Um token criado em <b>My Profile</b> precisa também de <b>User → API Tokens Read</b>, para o Ward ler as permissões dele.<br/><b>Nada com Edit ou Write</b>: o Ward recusa tokens que podem alterar coisas.",
       "step3": "<b>Account Resources:</b> inclua só a conta deste projeto. <b>Zone Resources:</b> as zonas do site dele (ou todas as zonas dessa conta).",
       "step4": "Crie o token e copie: a Cloudflare mostra ele só uma vez.",
-      "step5": "Cole aqui e confira; depois marque quais Workers, Pages, buckets ou bancos este projeto usa.",
+      "step5": "Cole aqui e confira; depois marque as zonas, Workers, projetos do Pages, buckets, túneis… que este projeto usa.",
       "step5Page": "Guarde o token: ele é colado na janela do projeto (veja abaixo), onde você também marca quais recursos este projeto usa.",
       "note": "Uma conta da Cloudflare costuma ter vários sites, e o token alcança a conta inteira: o Ward só checa os recursos que você marcar para o projeto."
     },
@@ -352,7 +420,7 @@
       "step1": "Abra o projeto no console do Neon → SQL Editor, no banco que o app usa.",
       "step1Link": "Abrir o console do Neon",
       "step2": "Rode isto, com uma senha longa <b>só de letras e números</b> (ela vai dentro da connection string):",
-      "step2Note": "A segunda linha só se o app usa Flyway. <b>Crie o usuário por SQL, não na página Roles</b>: os usuários criados lá podem alterar o banco, e o Ward recusa.",
+      "step2Note": "<b>Crie o usuário por SQL, não na página Roles</b>: os usuários criados lá podem alterar o banco, e o Ward recusa. O Ward só conecta e lê os catálogos que todo usuário pode ler (para ver se o banco tem o Neon Auth ou a Data API).",
       "step3": "Clique em Connect e copie o host da conexão (ep-….neon.tech).",
       "step4": "Cole aqui neste formato e cheque:",
       "step4Page": "Guarde a string, neste formato: ela é colada na janela do projeto (veja abaixo).",
@@ -362,19 +430,72 @@
   "resources": {
     "question": "Quais recursos este projeto usa?",
     "tickOne": "Marque pelo menos um.",
-    "none": "A conta ainda não tem recursos que o Ward conhece (Workers, Pages, R2, D1, KV).",
+    "none": "A conta ainda não tem recursos que o Ward conhece (zonas, Workers, Pages, R2, túneis…).",
     "use": "Usar estes",
     "products": {
-      "workers": "Workers",
-      "pages": "Pages",
-      "r2": "R2",
-      "d1": "D1",
-      "kv": "Workers KV"
+      "workers": "Cloudflare Workers",
+      "pages": "Cloudflare Pages",
+      "r2": "Cloudflare R2",
+      "d1": "Cloudflare D1",
+      "kv": "Workers KV",
+      "queues": "Cloudflare Queues",
+      "durable-objects": "Durable Objects",
+      "hyperdrive": "Hyperdrive",
+      "vectorize": "Vectorize",
+      "workflows": "Cloudflare Workflows",
+      "pipelines": "Cloudflare Pipelines",
+      "containers": "Cloudflare Containers",
+      "workers-ai": "Workers AI",
+      "ai-gateway": "AI Gateway",
+      "ai-search": "AI Search",
+      "images": "Cloudflare Images",
+      "stream": "Cloudflare Stream",
+      "realtime-sfu": "Realtime SFU",
+      "realtime-turn": "Realtime TURN",
+      "turnstile": "Turnstile",
+      "web-analytics": "Web Analytics",
+      "logpush": "Logs (Logpush)",
+      "notifications": "Notifications",
+      "lists": "Lists",
+      "registrar": "Registrar",
+      "email-sending": "Email Sending",
+      "mcp-portal": "MCP Portal",
+      "r2-data-catalog": "R2 Data Catalog",
+      "browser-run": "Browser Run",
+      "artifacts": "Artifacts",
+      "tunnel": "Cloudflare Tunnel",
+      "access": "Cloudflare Access",
+      "gateway": "Cloudflare Gateway",
+      "warp": "WARP",
+      "casb": "Cloud Access Security Broker",
+      "dlp": "Data Loss Prevention",
+      "dex": "Digital Experience Monitoring",
+      "email-security": "Email Security",
+      "magic-transit": "Magic Transit",
+      "cloudflare-wan": "Cloudflare WAN",
+      "cni": "Network Interconnect",
+      "byoip": "Bring Your Own IP",
+      "dns-firewall": "DNS Firewall",
+      "secondary-dns": "Secondary DNS",
+      "mesh": "Mesh",
+      "workers-vpc": "Workers VPC",
+      "zones": "Zones",
+      "ssl": "SSL/TLS",
+      "load-balancing": "Load Balancing",
+      "health-checks": "Health Checks",
+      "waiting-room": "Waiting Room",
+      "spectrum": "Spectrum",
+      "ssl-for-saas": "SSL for SaaS",
+      "email-routing": "Email Routing",
+      "snippets": "Snippets",
+      "api-shield": "API Shield",
+      "keyless-ssl": "Keyless SSL",
+      "geo-key-manager": "Geo Key Manager"
     }
   },
   "providers": {
     "title": "Provedores",
-    "intro": "O que o Ward vigia em cada provedor. A camada 1 é a página de status pública do provedor; a camada 2 é o seu projeto dentro dele, lido com uma chave ou uma conexão que só lê. Vermelho para o projeto, amarelo é um aviso, verde é no ar.",
+    "intro": "O que o Ward vigia em cada provedor, e como. Todo provedor é checado do mesmo jeito: o Ward acha os produtos que o projeto usa e depois lê duas camadas em cada um.",
     "statusPage": "Página de status:",
     "everyProduct": "Em todos os produtos",
     "form": {
@@ -392,7 +513,50 @@
     "search": "Buscar um produto de {{name}}",
     "searchPlaceholder": "Buscar produto…",
     "count": "{{shown}} de {{total}} produtos",
-    "noMatch": "Nenhum produto com “{{query}}”."
+    "noMatch": "Nenhum produto com “{{query}}”.",
+    "withState": "Com estado",
+    "noState": "Sem estado",
+    "noStateText": "existe + sem pane + faturamento ligado = no ar",
+    "statesOf": "Estados de {{name}}",
+    "layers": {
+      "title": "Como as duas camadas funcionam",
+      "layer1": {
+        "source": "A cada checagem · pública, sem chave",
+        "title": "Camada 1 · o provedor",
+        "text": "A página de status pública do provedor: há uma pane neste produto, na região dos recursos do projeto? Queda = vermelho, e a camada 2 nem é lida; serviço degradado ou manutenção = amarelo. Só contam os produtos que o projeto usa, e por isso o Ward os acha primeiro."
+      },
+      "layer2": {
+        "source": "A cada checagem · só leitura",
+        "title": "Camada 2 · seu projeto",
+        "text": "O projeto dentro do provedor, lido com uma chave ou uma conexão que só lê. Cada produto é de um de dois tipos:"
+      },
+      "withState": "O Ward lê o estado de cada recurso, e o pior decide: falhou, parado, pausado ou desligado (mesmo de propósito) = vermelho; sendo criado, atualizado ou em manutenção = amarelo; rodando ou pronto = verde.",
+      "noState": "Não há mais o que perguntar a ele: existe + sem pane (+ faturamento ligado, no Google) = verde."
+    },
+    "how": {
+      "label": "Como o {{name}} é checado",
+      "find": "Achar os produtos",
+      "layer1": "Camada 1 · página de status",
+      "layer2": "Camada 2 · seu projeto"
+    },
+    "stateCount": "{{with}} com estado · {{without}} sem",
+    "byProvider": {
+      "google-cloud": {
+        "find": "Com a chave, o Ward lê o inventário inteiro do projeto (Cloud Asset Inventory): um produto aparece quando o projeto tem um recurso dele, ou uma API dele ligada (produtos que você só chama, como Translation ou Gemini).",
+        "layer1": "status.cloud.google.com, nas regiões dos recursos do projeto; títulos mais amplos, como \"Operations\", valem para os produtos que cobrem.",
+        "layer2": "Só o inventário: primeiro o faturamento (desligado = todos os produtos vermelhos), depois o estado de cada recurso. Um produto com estado lista os valores abaixo; um sem estado fica verde enquanto existe."
+      },
+      "cloudflare": {
+        "find": "Um token do Cloudflare vale para a conta inteira, então você marca os recursos do projeto (zonas, Workers, projetos do Pages, buckets, túneis…) na lista de cada produto. Uma zona marcada traz também o que toda zona tem (DNS, CDN, WAF) e o que as configurações dela ligam (Argo, Always Online…).",
+        "layer1": "cloudflarestatus.com, pelo componente de cada produto (data centers ignorados); \"Zero Trust\" também vale para Tunnel, Access e Gateway.",
+        "layer2": "A lista de cada produto: um produto com estado (uma zona, um Tunnel, um deploy do Pages, um certificado…) é lido recurso a recurso; um sem estado (Workers, R2, KV, D1…) fica verde enquanto existe. Um recurso marcado que sumiu fica vermelho."
+      },
+      "neon": {
+        "find": "A chave da API do Neon não pode ser só de leitura, então o Ward conecta no próprio banco com um usuário que só lê, e acha tudo no banco: o banco sempre; o Neon Auth (o schema neon_auth) e a Data API (a extensão pg_session_jwt) quando o banco os tem.",
+        "layer1": "neonstatus.com, o componente de cada produto na região do banco; quando o do banco está fora, o Ward nem conecta.",
+        "layer2": "O banco tem estado, a conexão: connected = verde; unreachable ou cota esgotada = vermelho, com as palavras do Neon. O Neon Auth e a Data API não têm. Conectar acorda um banco dormindo."
+      }
+    }
   },
   "catalog": {
     "exists": "existe, sem incidente = no ar",
