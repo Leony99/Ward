@@ -5,8 +5,14 @@ import i18n from '../i18n'
 import { pack, product, project, provider } from '../test/data'
 import { ProjectCard } from './ProjectCard'
 
-// A project's card: one box per connected provider, one row per product, each with its status.
+// A project's card: one box per connected provider, with its status; only the products with a problem show, and
+// opening the box shows their warnings.
 const now = new Date('2026-11-19T13:00:00Z')
+
+// opens a box (closed by default: only the names of the products with a problem show)
+async function openBox(name: string) {
+  await userEvent.click(screen.getByRole('button', { name: `Show the warnings of ${name}` }))
+}
 
 function renderCard(p = pack(), check: { checking?: boolean; checkError?: string } = {}) {
   const actions = { onEdit: vi.fn(), onNotifications: vi.fn(), onDelete: vi.fn(), onCheck: vi.fn() }
@@ -59,24 +65,46 @@ describe('ProjectCard', () => {
     expect(screen.getByRole('article', { name: 'Pack' })).toHaveAttribute('data-has-down', 'true')
   })
 
-  it('one box per provider, in order, with the provider name and how many products', () => {
+  it('one box per provider, in order, with only the provider name and its status', () => {
     renderCard()
 
     const boxes = screen.getAllByRole('region')
     expect(boxes.map((b) => b.getAttribute('aria-label'))).toEqual(['Cloudflare', 'Google Cloud', 'Neon'])
-    expect(within(boxes[1]).getByText('3')).toBeInTheDocument()
+    expect(within(boxes[1]).queryByText('3')).not.toBeInTheDocument()
   })
 
-  it('one row per product, with its status and only the product name', () => {
-    const { container } = renderCard()
+  it('a box starts closed: only the names of the products with a problem, in their colour', () => {
+    renderCard()
 
-    const rows = container.querySelectorAll('[data-status]')
-    expect([...rows].map((r) => r.getAttribute('data-status'))).toEqual(['UP', 'DOWN', 'UP', 'UP', 'WARNING'])
-    expect(screen.getByText('Google Cloud Run')).toBeInTheDocument()
+    const google = screen.getByRole('region', { name: 'Google Cloud' })
+    const problems = within(google).getByRole('list', { name: 'Problems in Google Cloud' })
+    expect(within(problems).getByText('Google Cloud Run')).toHaveAttribute('data-problem', 'DOWN')
+    expect(within(google).queryByText('Cloud Scheduler')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Neon' })).getByText('Neon Postgres')).toHaveAttribute('data-problem', 'WARNING')
     expect(screen.queryByText('pack-api')).not.toBeInTheDocument()
+    expect(screen.queryByText('slow queries')).not.toBeInTheDocument()
   })
 
-  it("a provider's notice (layer 1) shows when the row is opened, under \"Notice from the provider\"", async () => {
+  it('a box with a problem opens by clicking the box itself: no arrow, and it lights up under the pointer', () => {
+    renderCard()
+
+    const box = screen.getByRole('region', { name: 'Neon' })
+    expect(box.querySelector('svg')).toBeNull()
+    const button = within(box).getByRole('button', { name: 'Show the warnings of Neon' })
+    expect(button.className).toMatch(/inset-0/)
+    expect(button.className).toMatch(/hover:bg-warn\//)
+  })
+
+  it('a box all up shows only the provider and "up", with nothing to open', () => {
+    renderCard(project('X', [provider('Google Cloud', [product('Google Cloud Run', 'UP'), product('Secret Manager', 'UP')])]))
+
+    const box = screen.getByRole('region', { name: 'Google Cloud' })
+    expect(within(box).queryByRole('list')).not.toBeInTheDocument()
+    expect(within(box).getByText('up')).toBeInTheDocument()
+    expect(within(box).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it("opening a box shows the provider's notice (layer 1) and the resources; closing leaves only the name", async () => {
     renderCard(
       project('X', [
         provider('Cloudflare', [
@@ -84,22 +112,24 @@ describe('ProjectCard', () => {
             resources: ['pack-loja'],
             detail: { code: 'detail.provider-notice', args: ['Workers: degraded performance'] },
           }),
+          product('Cloudflare R2', 'UP'),
         ]),
       ]),
     )
+    const box = screen.getByRole('region', { name: 'Cloudflare' })
+    expect(within(box).queryByText('Workers: degraded performance')).not.toBeInTheDocument()
 
-    // closed: only "warning", no mark and no text
-    expect(screen.queryByText('Workers: degraded performance')).not.toBeInTheDocument()
-    expect(screen.queryByText('!')).not.toBeInTheDocument()
+    await openBox('Cloudflare')
+    expect(within(box).getByRole('note', { name: 'Notice from the provider' })).toHaveTextContent('Workers: degraded performance')
+    expect(within(box).getByText('pack-loja')).toBeInTheDocument()
+    expect(within(box).queryByText('Cloudflare R2')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /Cloudflare Workers/ }))
-
-    const notice = screen.getByRole('note', { name: 'Notice from the provider' })
-    expect(notice).toHaveTextContent('Workers: degraded performance')
-    expect(screen.getByText('pack-loja')).toBeInTheDocument()
+    await userEvent.click(within(box).getByRole('button', { name: 'Hide the warnings of Cloudflare' }))
+    expect(within(box).queryByText('Workers: degraded performance')).not.toBeInTheDocument()
+    expect(within(box).getByText('Cloudflare Workers')).toBeInTheDocument()
   })
 
-  it('a warning about the project (layer 2) shows under "Warning", and its row opens even without resources', async () => {
+  it('a warning about the project (layer 2) shows under "Notice in the provider"', async () => {
     renderCard(
       project('X', [
         provider('Cloudflare', [
@@ -108,73 +138,43 @@ describe('ProjectCard', () => {
       ]),
     )
 
-    await userEvent.click(screen.getByRole('button', { name: /Cloudflare Workers/ }))
+    await openBox('Cloudflare')
 
-    expect(screen.getByRole('note', { name: 'Warning' })).toHaveTextContent("85 % of the free plan's 100000 daily requests used")
+    expect(screen.getByRole('note', { name: 'Notice in the provider' })).toHaveTextContent("85 % of the free plan's 100000 daily requests used")
   })
 
-  it('a row with resources lights up on hover in its own colour (a yellow row too)', () => {
+  it('a product down shows its reason when the box opens', async () => {
     renderCard(
       project('X', [
-        provider('Cloudflare', [
-          product('Cloudflare Workers', 'WARNING', { resources: ['pack-loja'] }),
-          product('Cloudflare Pages', 'UP', { resources: ['pack-site'] }),
+        provider('Google Cloud', [
+          product('Google Cloud Run', 'DOWN', { resources: ['pack-api'], detail: { code: 'detail.http-status', args: ['503'] } }),
+          product('Secret Manager', 'UP'),
         ]),
       ]),
     )
 
-    expect(screen.getByRole('button', { name: /Cloudflare Workers/ }).className).toMatch(/hover:bg-warn\//)
-    expect(screen.getByRole('button', { name: /Cloudflare Pages/ }).className).toMatch(/hover:bg-ink\//)
-  })
-
-  it('the number of resources shows next to the name only when there are several', () => {
-    renderCard()
-
-    const scheduler = screen.getByRole('button', { name: /Cloud Scheduler/ })
-    expect(within(scheduler).getByText('2')).toBeInTheDocument()
-    expect(within(screen.getByRole('button', { name: /Google Cloud Run/ })).queryByText('1')).not.toBeInTheDocument()
-  })
-
-  it('clicking a row shows the names of its resources, and clicking again hides them', async () => {
-    const user = userEvent.setup()
-    renderCard()
-    const scheduler = screen.getByRole('button', { name: /Cloud Scheduler/ })
-
-    await user.click(scheduler)
-    expect(scheduler).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('keep-alive')).toBeInTheDocument()
-    expect(screen.getByText('cleanup')).toBeInTheDocument()
-
-    await user.click(scheduler)
-    expect(screen.queryByText('keep-alive')).not.toBeInTheDocument()
-  })
-
-  it('the detail on the right of each row', () => {
-    renderCard()
-
-    expect(screen.getByText('HTTP 503')).toBeInTheDocument()
-    const neon = screen.getByRole('list', { name: 'Products of Neon' })
-    expect(within(neon).getByText('warning')).toBeInTheDocument()
-  })
-
-  it('a row up shows the status, with the detail only on hover', () => {
-    renderCard(project('X', [provider('Google Cloud', [product('Google Cloud Run', 'UP', { detail: { code: 'detail.http-status', args: ['200'] } })])]))
-
-    const status = within(screen.getByRole('list', { name: 'Products of Google Cloud' })).getByText('up')
-    expect(status).toHaveAttribute('title', 'HTTP 200')
-    expect(screen.queryByText('HTTP 200')).not.toBeInTheDocument()
-  })
-
-  it('every product is a row, with its status: nothing is folded', () => {
-    renderCard(project('X', [provider('Google Cloud', [product('Google Cloud Run', 'UP'), product('Secret Manager', 'UP')])]))
+    await openBox('Google Cloud')
 
     const box = screen.getByRole('region', { name: 'Google Cloud' })
-    const list = within(box).getByRole('list', { name: 'Products of Google Cloud' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
-    expect(screen.queryByRole('button', { name: /more/ })).not.toBeInTheDocument()
+    expect(within(box).getByRole('note', { name: 'Down' })).toHaveTextContent('HTTP 503')
+    expect(within(box).getByText('pack-api')).toBeInTheDocument()
   })
 
-  it('a box all up is green; one with a warning and nothing down is yellow; one with a product down is neutral', () => {
+  it('a background product with a warning says it is background', async () => {
+    renderCard(
+      project('X', [
+        provider('Google Cloud', [
+          product('Cloud Logging', 'WARNING', { background: true, detail: { code: 'detail.provider-notice', args: ['slow'] } }),
+        ]),
+      ]),
+    )
+
+    await openBox('Google Cloud')
+
+    expect(within(screen.getByRole('region', { name: 'Google Cloud' })).getByText('background')).toBeInTheDocument()
+  })
+
+  it('a box all up is green; one with a warning and nothing down is yellow; one with a product down is red', () => {
     renderCard(
       project('X', [
         provider('Google Cloud', [product('Google Cloud Run', 'UP'), product('Secret Manager', 'UP')]),
@@ -189,8 +189,8 @@ describe('ProjectCard', () => {
     expect(header('Google Cloud')).toHaveTextContent('up')
     expect(screen.getByRole('region', { name: 'Cloudflare' })).toHaveAttribute('data-tone', 'warn')
     expect(header('Cloudflare')).toHaveTextContent('warning')
-    expect(screen.getByRole('region', { name: 'Neon' })).toHaveAttribute('data-tone', 'neutral')
-    expect(header('Neon')).not.toHaveTextContent(/up|warning/)
+    expect(screen.getByRole('region', { name: 'Neon' })).toHaveAttribute('data-tone', 'down')
+    expect(header('Neon')).toHaveTextContent('down')
   })
 
   it('a box not read yet says checking; one read without products says so', () => {

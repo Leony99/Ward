@@ -166,23 +166,22 @@
     "error": "Não foi possível salvar a nova ordem: {{message}}"
   },
   "box": {
-    "products": "Produtos de {{name}}",
     "checking": "verificando…",
     "empty": "nenhum produto encontrado",
     "noAccess": "sem acesso",
     "up": "no ar",
     "warning": "aviso",
-    "resources": "Recursos de {{name}}"
-  },
-  "product": {
-    "up": "no ar",
-    "warning": "aviso",
-    "checking": "verificando…",
-    "ok": "ok {{time}}"
+    "resources": "Recursos de {{name}}",
+    "down": "fora",
+    "background": "de fundo",
+    "problems": "Problemas em {{name}}",
+    "showWarnings": "Mostrar os avisos de {{name}}",
+    "hideWarnings": "Esconder os avisos de {{name}}",
+    "downTitle": "Fora do ar"
   },
   "warningTitle": {
     "provider": "Aviso do provedor",
-    "project": "Aviso"
+    "project": "Aviso no provedor"
   },
   "detail": {
     "http-status": "HTTP {{0}}",
@@ -342,7 +341,7 @@
     "cloudflare": {
       "step1": "Abra API Tokens (My Profile → API Tokens, ou Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
       "step1Link": "Abrir API Tokens",
-      "step2": "Permissões, todas <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read e API Tokens Read;<br/>Zone → Zone Read, SSL e Certificates Read e Workers Routes Read.<br/>Um token criado em <b>My Profile</b> precisa também de <b>User → API Tokens Read</b>, para o Ward ler as permissões dele.<br/><b>Nada com Edit ou Write</b>: o Ward recusa tokens que podem alterar coisas.",
+      "step2": "Permissões, todas <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read e API Tokens Read;<br/>Zone → Zone Read, SSL e Certificates Read e Workers Routes Read.<br/><b>Opcionais</b>, só se o projeto usa: Queues Read, Hyperdrive Read, Vectorize Read e Workflows Read (sem uma delas, aquele produto só não aparece).<br/>Um token criado em <b>My Profile</b> precisa também de <b>User → API Tokens Read</b>, para o Ward ler as permissões dele.<br/><b>Nada com Edit ou Write</b>: o Ward recusa tokens que podem alterar coisas.",
       "step3": "<b>Account Resources:</b> inclua só a conta deste projeto. <b>Zone Resources:</b> as zonas do site dele (ou todas as zonas dessa conta).",
       "step4": "Crie o token e copie: a Cloudflare mostra ele só uma vez.",
       "step5": "Cole aqui e confira; depois marque quais Workers, Pages, buckets ou bancos este projeto usa.",
@@ -387,7 +386,13 @@
       "product": "Produto",
       "layer1": "Camada 1 · página de status",
       "layer2": "Camada 2 · seu projeto"
-    }
+    },
+    "backgroundNote": "O que o provedor cria sozinho (o bucket de build do Google, a rede padrão, os buckets de log) é de fundo: nunca deixa um projeto vermelho, no máximo amarelo. Tudo o que você criou faz parte do app.",
+    "tabs": "Provedores",
+    "search": "Buscar um produto de {{name}}",
+    "searchPlaceholder": "Buscar produto…",
+    "count": "{{shown}} de {{total}} produtos",
+    "noMatch": "Nenhum produto com “{{query}}”."
   },
   "catalog": {
     "exists": "existe, sem incidente = no ar",

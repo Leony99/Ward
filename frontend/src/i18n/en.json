@@ -166,23 +166,22 @@
     "error": "Could not save the new order: {{message}}"
   },
   "box": {
-    "products": "Products of {{name}}",
     "checking": "checking…",
     "empty": "no products found",
     "noAccess": "no access",
     "up": "up",
     "warning": "warning",
-    "resources": "Resources of {{name}}"
-  },
-  "product": {
-    "up": "up",
-    "warning": "warning",
-    "checking": "checking…",
-    "ok": "ok {{time}}"
+    "resources": "Resources of {{name}}",
+    "down": "down",
+    "background": "background",
+    "problems": "Problems in {{name}}",
+    "showWarnings": "Show the warnings of {{name}}",
+    "hideWarnings": "Hide the warnings of {{name}}",
+    "downTitle": "Down"
   },
   "warningTitle": {
     "provider": "Notice from the provider",
-    "project": "Warning"
+    "project": "Notice in the provider"
   },
   "detail": {
     "http-status": "HTTP {{0}}",
@@ -342,7 +341,7 @@
     "cloudflare": {
       "step1": "Open API Tokens (My Profile → API Tokens, or Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
       "step1Link": "Open API Tokens",
-      "step2": "Permissions, all <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read and API Tokens Read;<br/>Zone → Zone Read, SSL and Certificates Read and Workers Routes Read.<br/>A token made in <b>My Profile</b> also needs <b>User → API Tokens Read</b>, so Ward can read its own permissions.<br/><b>Nothing with Edit or Write</b>: Ward refuses tokens that can change things.",
+      "step2": "Permissions, all <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read and API Tokens Read;<br/>Zone → Zone Read, SSL and Certificates Read and Workers Routes Read.<br/><b>Optional</b>, only if the project uses them: Queues Read, Hyperdrive Read, Vectorize Read and Workflows Read (without one, that product just does not show).<br/>A token made in <b>My Profile</b> also needs <b>User → API Tokens Read</b>, so Ward can read its own permissions.<br/><b>Nothing with Edit or Write</b>: Ward refuses tokens that can change things.",
       "step3": "<b>Account Resources:</b> include only the account of this project. <b>Zone Resources:</b> the zones of its site (or all zones of that account).",
       "step4": "Create the token and copy it: Cloudflare shows it only once.",
       "step5": "Paste it here and check it; then tick which Workers, Pages, buckets or databases this project uses.",
@@ -387,7 +386,13 @@
       "product": "Product",
       "layer1": "Layer 1 · status page",
       "layer2": "Layer 2 · your project"
-    }
+    },
+    "backgroundNote": "What the provider creates by itself (Google's build bucket, the default network, the log buckets) is background: it never turns a project red, at most a warning. Anything you made yourself is part of the app.",
+    "tabs": "Providers",
+    "search": "Search a product of {{name}}",
+    "searchPlaceholder": "Search a product…",
+    "count": "{{shown}} of {{total}} products",
+    "noMatch": "No product matches “{{query}}”."
   },
   "catalog": {
     "exists": "exists, with no incident = up",

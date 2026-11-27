@@ -22,6 +22,7 @@ export function product(name: string, status: ProductStatus, extra: Partial<Prod
     status,
     detail: status === 'DOWN' ? { code: 'detail.http-status', args: ['503'] } : null,
     checkedAt: status === 'CHECKING' ? null : '2026-11-19T12:59:48Z',
+    background: false,
     ...extra,
   }
 }
