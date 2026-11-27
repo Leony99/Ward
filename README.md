@@ -92,12 +92,29 @@ each check ──────► layer 1 · the provider: an incident on its pub
 
   A wrong password or a removed user is Ward losing access (the box says "no access"), not the project breaking. Green
   shows the newest Flyway version and the size; a failed migration is the app's code and never changes the colour.
+- **Every product, as data:** the products Ward knows are data files, `backend/src/main/resources/catalog/`
+  (`google-cloud.json`, `cloudflare.json`): for each, the name on the row, its name on the status page, how the
+  inventory finds it and what layer 2 checks. A new product is a new entry, not new code; a test checks every
+  status-page name against a copy of Google's and Cloudflare's own lists. Google's inventory asks for **every**
+  resource type of the project: the catalog names ~50 products, ignores the parts of other products (a service's
+  revisions, enabled APIs), and a type it does not know still shows, named after its type.
+- **App or background:** a product is **background** only when **every** resource of it is the provider's own —
+  what Google creates by itself (the build bucket `…_cloudbuild`, `cloud-run-source-deploy`, the `default` network and
+  its `default-allow-…` rules, the `_Default` / `_Required` log buckets, the default compute service account, anything
+  labelled `goog-managed-by`). Never by its type alone: a network, a log sink or a service account the person made is
+  part of the app (Leony's rule). Ward still watches background products, but **they never turn a project red**: at
+  worst yellow, with the reason.
+- **The card:** each provider's box shows only the provider — its name and its colour (green up, yellow warning, red
+  down). Products never show as rows: only when one is down or has a warning does its name appear, on one line (red or
+  yellow). Clicking the box itself (it lights up under the pointer) opens it with each of those products' warning or reason and resources
+  (background ones marked); a second click closes it again. A box all up has nothing to open.
 - **Connection forms:** every provider says how Ward connects — **status page only**, **read-only key** (Google Cloud,
   Cloudflare) or **direct connection** (Neon) — and the key guide words itself by it.
 - **Today:** Google Cloud, Cloudflare and Neon.
 - **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same,
-  **Providers** (`/providers`) lists each provider's connection form, status page and, product by product, what layer 1
-  follows and what layer 2 checks (from the backend's catalog, so a new provider shows up by itself), and **How to get a
+  **Providers** (`/providers`) has a tab per provider; the chosen one shows its connection form, status page and, product
+  by product, what layer 1 follows and what layer 2 checks, with a search over its products (from the backend's
+  catalog, so a new provider shows up by itself), and **How to get a
   key** (`/how-to-get-a-key`) shows how to create each provider's read-only key or user, in its console or with its
   CLI.
 
