@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n'
 import { renderApp } from '../test/app'
@@ -13,7 +14,10 @@ function answerApi(locale = 'en') {
         url === '/api/me'
           ? { id: '1', email: 'leony@test.com', name: 'Leony', avatarUrl: null, locale }
           : url === '/api/providers'
-            ? [{ key: 'google-cloud', name: 'Google Cloud', needsCredentials: true }]
+            ? [
+                { key: 'cloudflare', name: 'Cloudflare', needsCredentials: true, choosesResources: true },
+                { key: 'google-cloud', name: 'Google Cloud', needsCredentials: true, choosesResources: false },
+              ]
             : { projects: [] }
       return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }),
@@ -27,23 +31,40 @@ describe('GetAKey', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('lists the providers; the ones not ready yet say "soon" and cannot be chosen', async () => {
+  it('lists the providers; Neon, not ready yet, says "soon" and cannot be chosen', async () => {
     renderApp('/how-to-get-a-key')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'How to get a key' })).toBeInTheDocument()
     const main = screen.getByRole('main')
-    const google = await within(main).findByRole('button', { name: 'Google Cloud' })
-    expect(google).toHaveAttribute('aria-pressed', 'true')
-    for (const name of ['Cloudflare', 'Neon']) {
-      expect(within(main).getByRole('button', { name: `${name} soon` })).toBeDisabled()
-    }
+    expect(await within(main).findByRole('button', { name: 'Cloudflare' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(main).getByRole('button', { name: 'Google Cloud' })).toHaveAttribute('aria-pressed', 'false')
+    expect(within(main).getByRole('button', { name: 'Neon soon' })).toBeDisabled()
+    expect(within(main).queryByRole('button', { name: 'Cloudflare soon' })).not.toBeInTheDocument()
   })
 
-  it('the chosen provider shows its console steps and its CLI commands, each explained', async () => {
+  it('Cloudflare shows the dashboard steps, naming each Read permission, and no CLI', async () => {
+    const user = userEvent.setup()
     renderApp('/how-to-get-a-key')
 
     const main = await screen.findByRole('main')
-    await within(main).findByRole('button', { name: 'Google Cloud' })
+    await user.click(await within(main).findByRole('button', { name: 'Cloudflare' }))
+
+    const steps = within(main).getByRole('list', { name: 'In the Cloudflare dashboard' })
+    for (const permission of ['Workers Scripts Read', 'Account Analytics Read', 'API Tokens Read', 'SSL and Certificates Read']) {
+      expect(within(steps).getAllByText(new RegExp(permission)).length).toBeGreaterThan(0)
+    }
+    // a token made in My Profile (a user token) needs the user-level permission to read its own details
+    expect(within(steps).getByText('User → API Tokens Read')).toBeInTheDocument()
+    expect(within(main).queryByRole('heading', { name: /^With / })).not.toBeInTheDocument()
+    expect(within(main).queryByRole('list', { name: /^With / })).not.toBeInTheDocument()
+  })
+
+  it('the chosen provider shows its console steps and its CLI commands, each explained', async () => {
+    const user = userEvent.setup()
+    renderApp('/how-to-get-a-key')
+
+    const main = await screen.findByRole('main')
+    await user.click(await within(main).findByRole('button', { name: 'Google Cloud' }))
 
     const consoleSteps = within(main).getByRole('list', { name: 'In the Google Cloud console' })
     expect(within(consoleSteps).getAllByRole('listitem')).toHaveLength(5)
@@ -68,6 +89,6 @@ describe('GetAKey', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Como pegar a chave' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Neon em breve' })).toBeDisabled()
-    expect(screen.getByRole('list', { name: 'Pelo gcloud' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'No painel da Cloudflare' })).toBeInTheDocument()
   })
 })

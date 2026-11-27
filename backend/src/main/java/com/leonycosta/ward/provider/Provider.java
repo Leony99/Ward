@@ -22,6 +22,18 @@ public interface Provider {
         return Validation.ok(null);
     }
 
+    // Whether the key reaches more than the monitored project (a Cloudflare account holds several sites): then the
+    // person ticks which resources the project uses, and Ward only checks those (ProviderConnection.resources).
+    default boolean choosesResources() {
+        return false;
+    }
+
+    // The resources the key reaches, by product key, to tick (only for providers that choose resources). Never throws
+    // for a bad key: answers nothing.
+    default java.util.Map<String, java.util.List<String>> resources(String credentials) {
+        return java.util.Map.of();
+    }
+
     // One call per run: which products the connection has now, and the status of each. An exception means the
     // provider could not be read on this attempt.
     Inspection inspect(ProviderConnection connection);

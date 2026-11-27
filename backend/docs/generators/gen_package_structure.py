@@ -93,6 +93,8 @@ PACKAGES = {
         ("google/GoogleCloudProvider", "keys, inventory, layers 1 and 2"),
         ("google/GoogleStatusPage", "layer 1: Google's incidents"),
         ("google/GoogleKey, …Products", "the key read; the product list"),
+        ("cloudflare/CloudflareProvider", "token, resources, layers 1 and 2"),
+        ("cloudflare/CloudflareStatusPage", "layer 1: cloudflarestatus.com"),
     ], []),
 }
 

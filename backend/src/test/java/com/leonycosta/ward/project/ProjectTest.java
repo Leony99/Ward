@@ -2,6 +2,7 @@ package com.leonycosta.ward.project;
 
 import com.leonycosta.ward.auth.CurrentUser;
 import com.leonycosta.ward.support.ApiResponse;
+import com.leonycosta.ward.support.FakePickProvider;
 import com.leonycosta.ward.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -210,6 +211,73 @@ class ProjectTest extends IntegrationTest {
         assertThat(jdbc.queryForObject("select credentials from project_provider where project_id = ?::uuid",
                 byte[].class, id)).isEqualTo(before);
         assertThat(get("/api/projects", asUser(user)).str("$.projects[0].providers[0].account")).isEqualTo("acct");
+    }
+
+    // ------------------------------------------------------------------ providers whose key reaches more than the project
+
+    @Autowired
+    FakePickProvider fakePick;
+
+    private ApiResponse picking(UUID user, Object resources) {
+        return post("/api/projects", body("name", "Site", "description", null,
+                "providers", List.of(body("provider", "fake-pick", "credentials", "good", "resources", resources)),
+                "schedule", defaultSchedule()), asUser(user));
+    }
+
+    @Test
+    void theTickedResourcesAreStoredAndComeBack() {
+        UUID user = newUser();
+
+        ApiResponse r = picking(user, body("sites", List.of("a"))).expect(201);
+
+        assertThat(r.list("$.providers[0].resources.sites")).containsExactly("a");
+        assertThat(get("/api/projects", asUser(user)).list("$.projects[0].providers[0].resources.sites"))
+                .containsExactly("a");
+    }
+
+    @Test
+    void nothingTickedIsRefused() {
+        UUID user = newUser();
+
+        assertThat(picking(user, body("sites", List.of())).expect(400).str("$.detail"))
+                .isEqualTo("Choose which resources of Picked Cloud this project uses.");
+        picking(user, null).expect(400);
+        assertThat(get("/api/projects", asUser(user)).list("$.projects")).isEmpty();
+    }
+
+    @Test
+    void editingWithoutResourcesKeepsTheChoice() {
+        UUID user = newUser();
+        String id = picking(user, body("sites", List.of("a", "b"))).expect(201).str("$.id");
+
+        put("/api/projects/" + id, body("name", "Site", "description", null,
+                "providers", List.of(body("provider", "fake-pick", "credentials", null, "resources", null)),
+                "schedule", defaultSchedule()), asUser(user)).expect(200);
+
+        assertThat(get("/api/projects", asUser(user)).list("$.projects[0].providers[0].resources.sites"))
+                .containsExactly("a", "b");
+    }
+
+    @Test
+    void theAccountsResourcesAreListedWithTheStoredKey() {
+        UUID user = newUser();
+        String id = picking(user, body("sites", List.of("a"))).expect(201).str("$.id");
+
+        ApiResponse r = get("/api/projects/" + id + "/providers/fake-pick/resources", asUser(user)).expect(200);
+
+        assertThat(r.list("$.sites")).containsExactly("a", "b");
+        assertThat(r.list("$.files")).containsExactly("x");
+        get("/api/projects/" + id + "/providers/fake-pick/resources", asUser(newUser())).expect(404);
+    }
+
+    @Test
+    void theProviderReceivesOnlyTheTickedResources() {
+        UUID user = newUser();
+        String id = picking(user, body("sites", List.of("b"), "files", List.of())).expect(201).str("$.id");
+
+        post("/api/projects/" + id + "/check", null, asUser(user)).expect(204);
+
+        assertThat(fakePick.received(UUID.fromString(id))).isEqualTo(java.util.Map.of("sites", List.of("b")));
     }
 
     // ------------------------------------------------------------------ order (dragging the cards)

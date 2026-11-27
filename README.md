@@ -6,7 +6,7 @@ What sets it apart from tools like UptimeRobot is showing the **architecture**, 
 
 The screens and the reports speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
 
-> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md).
+> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md). One status rule for every provider (green, yellow, red) and the second provider, Cloudflare: [design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) and [plan](docs/superpowers/plans/2026-11-26-status-rule-and-cloudflare.md).
 
 ## Contents
 
@@ -66,7 +66,20 @@ each check ──────► layer 1 · the provider: an incident on its pub
   status page down never turns projects red. It is read at most once a minute, shared by every project.
 - **History and reports:** every change of colour is recorded and, in the `CHANGES` mode, reported (a warning and its
   end too); only red counts as downtime ("was down for …").
-- **Today:** Google Cloud. Cloudflare and Neon will follow the same two layers and colours (both have a public status page).
+- **Cloudflare** follows the same layers and colours, with one more step: a Cloudflare account often holds several
+  sites and its token reaches the whole account, so when the key is connected the person **ticks the resources the
+  project uses** (Workers, Pages, R2 buckets, D1 databases, KV namespaces) and Ward checks only those. A ticked resource
+  that no longer exists is red.
+
+  | Step | Red | Yellow |
+  |---|---|---|
+  | Layer 1: `cloudflarestatus.com` (product components only; data centres ignored) | the product's component in partial or major outage, or an open incident of impact major / critical on it | degraded performance, maintenance, or an incident of impact minor |
+  | Layer 2: Workers | nothing published; a custom domain or route on a zone that is not active; its certificate not active or expired; the free plan's 100,000 daily requests reached | 80 % of those requests; a certificate expiring within 14 days |
+  | Layer 2: Pages | no production deployment; a custom domain not active | — |
+  | Layer 2: D1 | a database at its size limit (500 MB free, 10 GB paid) | 80 % of it |
+  | Layer 2: R2, KV | — (green while they exist) | — |
+
+- **Today:** Google Cloud and Cloudflare. Neon waits: its API has no read-only key.
 - **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same, and
   **How to get a key** (`/how-to-get-a-key`) shows how to create each provider's read-only key, in its console or with
   its CLI.
@@ -196,6 +209,7 @@ A Google Cloud project of its own, apart from Pack's, so the watcher does not fa
 | [Check schedules plan](docs/superpowers/plans/2026-11-21-check-schedules.md) | Its tasks |
 | [Provider map design](docs/superpowers/specs/2026-11-24-provider-map-design.md) | One box per provider, one row per product |
 | [Google Cloud provider design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) | The read-only key, the inventory and the statuses |
+| [Status rule and Cloudflare design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) | Green, yellow and red for every provider; the Cloudflare provider and the resources ticked per project |
 | [Two-layer check design](docs/superpowers/specs/2026-11-25-two-layer-check-design.md) | How a provider is checked: its status page, then the project |
 | [Visual sketch](docs/sketch/ward-sketch.html) | The approved screens (open in the browser; drawn in Portuguese, before the languages) |
 

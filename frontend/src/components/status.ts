@@ -59,6 +59,17 @@ export function detailText(detail: Detail, t: TFunction): string {
   return t(detail.code, { ...args, defaultValue: [detail.code, ...detail.args].join(' ') })
 }
 
+// A warning as an opened row shows it: where it comes from on top — "Notice from the provider" for the provider's status
+// page (layer 1), "Warning" for the project inside the provider (layer 2) — and the warning itself below. A provider's
+// notice shows only its own words, since the title already says where it comes from.
+export function warningParts(detail: Detail, t: TFunction): { title: string; text: string } {
+  const fromProvider = detail.code === 'detail.provider-notice'
+  return {
+    title: t(fromProvider ? 'warningTitle.provider' : 'warningTitle.project'),
+    text: fromProvider && detail.args[0] ? detail.args[0] : detailText(detail, t),
+  }
+}
+
 // "12 s ago", "4 min ago", "2 h ago", "2 d ago" (or "há 12 s"...); "—" when there was no check yet
 export function relativeTime(iso: string | null, now: Date, t: TFunction): string {
   if (!iso) return '—'

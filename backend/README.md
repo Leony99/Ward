@@ -12,6 +12,7 @@ Ward's API, sign-in, the checks of each project's providers and products, the re
 - [Routes](#routes)
 - [Packages](#packages)
 - [Google Cloud provider](#google-cloud-provider)
+- [Cloudflare provider](#cloudflare-provider)
 - [Alert channels](#alert-channels)
 - [The screens inside Spring](#the-screens-inside-spring)
 - [Ticks, schedules and reports](#ticks-schedules-and-reports)
@@ -113,8 +114,9 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
 | `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no provider is connected; 409 if a tick kept running for over 60 s; 404 for someone else's project |
 | `DELETE /api/projects/{id}` | yes | Deletes the project, its providers, products, history and channels (204) |
-| `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, needsCredentials}]`, sorted by name. Each provider is a `Provider` bean |
-| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}]}` (200 even with problems; 404 for an unknown provider) |
+| `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, needsCredentials, choosesResources}]`, sorted by name. Each provider is a `Provider` bean. `choosesResources`: the key reaches more than the project (Cloudflare), so its resources are ticked |
+| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}], resources}` (200 even with problems; 404 for an unknown provider). `resources`: what the key reaches by product (`{"workers": ["pack-loja"]}`), for providers that choose resources |
+| `GET /api/projects/{id}/providers/{provider}/resources` | yes | What a connected provider's stored key reaches now, by product, to tick again when editing (404 for someone else's project or a provider not connected) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
 | `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
 | `POST /api/projects/{id}/channels/{EMAIL\|DISCORD}/test` | yes | Sends a test message (204; 400 if the channel is off; 502 if the channel refuses) |
@@ -146,7 +148,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 }
 ```
 
-- `providers`: the connected providers (`GET /api/providers` lists them), in the order of the boxes on the card. On `PUT`, a provider that stays keeps its connection, products and history; one that leaves is deleted with them.
+- `providers`: the connected providers (`GET /api/providers` lists them), in the order of the boxes on the card. On `PUT`, a provider that stays keeps its connection, products and history; one that leaves is deleted with them. Each is `{provider, credentials, resources}`: the key only when new or replaced, and — for a provider that chooses resources — the ticked ones by product (`null` keeps the stored choice; nothing ticked = 400 "Choose which resources of Cloudflare this project uses").
 - `credentials`: only for a provider that needs a key, and only when it is new or replaced; `null` keeps the stored key. The provider checks it again on save (400 "The key for Google Cloud was not accepted: …" or "Google Cloud needs a key."). It is stored encrypted and never comes back: the response has only `account`.
 - `schedule`: `INTERVAL` with `intervalMinutes`, or `DAILY` with `dailyTimes`; the other field is ignored. `timeZone` comes from the browser. A new project: every 60 min, `America/Sao_Paulo`.
 - In the response, each provider (box) carries its `name`, `inspectedAt` (its last successful read since Ward started; null = not yet) and its products (rows) in order; each product carries `name`, `resources` (the names of its resources), `status` (`UP`, `WARNING`, `DOWN` or `CHECKING`), `detail` (`{code, args}`, translated by the screen) and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without providers).
@@ -160,7 +162,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 | `project` | `Project`, `ProjectProvider` (a provider connected to a project: a box) and `ProviderProduct` (a product found in it: a row), `Schedule` (the times of a project, aligned to the clock), `ScheduleType`, `ReportMode`, `ProjectService` (rules: owner, provider keys, schedule), `ProjectController`, the DTOs and the `ProjectChanged` event |
 | `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404), `RuleViolationException` (400) and `ConflictException` (409), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
 | `alert` | `AlertChannel` and `ChannelService` (each project's channels), `AlertService` (sends a project's report), `Report`/`ReportLine` (how a run went), `ReportPolicy` (whether it goes out), `AlertText` (the text, in the owner's language), `Notice` (title + lines + tone), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook) |
-| `provider` | `Provider` (the contract each provider implements: `key`, `name`, `inspect`, which discovers the products and reads their status in one call), `ProviderConnection`, `Inspection`/`ProductReport`/`ProductStatus` (what a provider found), `Detail` (a message key + arguments, translated on screen and in reports), `ProviderRegistry` (every `Provider` bean; none is fine) and `ProviderController` (`/api/providers`) |
+| `provider` | `Provider` (the contract each provider implements: `key`, `name`, `inspect`, which discovers the products and reads their status in one call; `choosesResources` / `resources` for a key that reaches more than the project), `ProviderConnection`, `Inspection`/`ProductReport`/`ProductStatus` (what a provider found), `Detail` (a message key + arguments, translated on screen and in reports), `ProviderRegistry` (every `Provider` bean; none is fine) and `ProviderController` (`/api/providers`) |
 | `crypto` | `Encryptor` (AES-GCM) and `CryptoConfig` (reads the master key) |
 | `check` | `CheckService` (the tick and "check now"), `DueProjects` (who runs on a tick), `ProductSync` (keeps the stored products in line with what a provider reports), `StatusRule` (down or not, what changed), `CurrentState` (products' status, last runs and last reads in memory), `MonitoredProjectCache` (monitored projects in memory), `Checker` and `HttpChecker` (a GET, kept for the providers to use), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the local profile's own tick, every minute) |
 
@@ -182,6 +184,26 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
   3. **Layer 2, the project:** billing first, read once (`cloudbilling` `v1/projects/{p}/billingInfo`; no `billingEnabled` = off): off = **every** remaining product down with `detail.billing-off`. Then **Google Cloud Run:** each service's `terminalCondition` (`CONDITION_SUCCEEDED` = up; otherwise down, with the message); ready but `latestCreatedRevision` ≠ `latestReadyRevision` while not `reconciling` (the newest revision failed, an older one serves) = **warning** with `detail.run-revision-failed`. **Cloud Scheduler:** each job's last attempt (`status.code` ≠ 0 = down; paused = up, said). **Cloud Functions:** a 2nd gen function runs on a Cloud Run service with its name; that service shows only under Cloud Functions, whose status is the service's (Cloud Run with only functions does not show). The others (Cloud Run Jobs, Cloud SQL, Storage, Secret Manager, Artifact Registry, Pub/Sub, Tasks, Firestore, Compute Engine, BigQuery, and a 1st gen function) have no state of their own: in the inventory with billing on = **up**.
   - A refused call (401/403/5xx) makes the box "no access". A key saved before the Browser role and the Cloud Billing API were needed shows the box "no access" with Google's message until they are added.
 - **Addresses:** `ward.google.*` in `application.properties` (Google's); the tests point them to a fake Google (`MockWebServer`) with a real RSA key made in the test.
+
+## Cloudflare provider
+
+`provider/cloudflare/CloudflareProvider` (key `cloudflare`), with `CloudflareStatusPage` (layer 1) and `CloudflareProducts` (the products and the permissions). Design: [status rule and Cloudflare](../docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md).
+
+- **The key:** a Cloudflare **custom API token**, restricted to one account, with only Read permissions: Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read and API Tokens Read; Zone → Zone Read, SSL and Certificates Read, Workers Routes Read. Pasted in the project's window.
+- **Validation** (`validate`), every problem a message key (`key.cloudflare-*`):
+  1. it reaches exactly one account (`GET /accounts`; none or two = refused);
+  2. it is active: an account-owned token verifies at `/accounts/{id}/tokens/verify`, a user token at `/user/tokens/verify`;
+  3. its own details (`/accounts/{id}/tokens/{token}` or `/user/tokens/{token}`, which need "API Tokens Read"; unreadable = refused, naming it): every allowed permission must end in "Read" (one that does not is refused by name), and every needed one must be there (a missing one is named);
+  4. the account's resources by product, for the person to tick (`Validation.resources`).
+- **The project's resources:** a token reaches the whole account, so `choosesResources` is true: the ticked resources are stored in `project_provider.resources` (one `product:name` per line, migration V8) and handed to the provider in `ProviderConnection.resources`. Only those are checked.
+- **Reading, on each run:** inventory (the account's Workers scripts, Pages projects, R2 buckets, D1 databases and KV namespaces) → for each product with ticked resources:
+  1. **Layer 1:** `CloudflareStatusPage` reads `ward.cloudflare.status-url` + `/api/v2/summary.json` (no token), at most once a minute. The product's component by exact name ("Workers", "Pages", "R2", "D1", "Workers KV"): `major_outage` / `partial_outage`, or an open incident of impact `critical` / `major` on it = **down** (`detail.provider-incident`, layer 2 not read); `degraded_performance` / `under_maintenance`, or an incident `minor` / `none` = **warning** (`detail.provider-notice`), unless layer 2 finds worse. Data-centre components never match a product.
+  2. A ticked resource that is gone from the account = **down** (`detail.cloudflare-gone`).
+  3. **Layer 2:** Workers — `…/workers/scripts/{name}/deployments` empty = down; each custom domain (`…/workers/domains`) on a zone (`/zones/{id}`) not `active` = down; the zone's certificate pack covering the hostname (`/zones/{id}/ssl/certificate_packs`) not `active` or expired = down, expiring within 14 days = warning; a route (`/zones/{id}/workers/routes`) on a zone not `active` = down; the day's requests for the account (GraphQL `workersInvocationsAdaptive`, UTC day) on the free plan: ≥ 100,000 = down, ≥ 80 % = warning. Pages — no `canonical_deployment` = down; a domain (`…/pages/projects/{name}/domains`) not `active` = down. D1 — `file_size` ≥ the limit (500 MB free, 10 GB paid) = down, ≥ 80 % = warning. R2 and KV — up while they exist.
+  - **The plan:** the paid Workers plan is read from `/accounts/{id}/subscriptions` when the token can see it (it needs billing access, not asked for); otherwise the free plan is assumed.
+  - A read the token cannot do (403/404) skips that check; a refused `GET /accounts` makes the box "no access". The worker's own errors are never read.
+  - Not read yet: KV and D1 daily read/write limits, R2 limits, Pages certificates' expiry.
+- **Addresses:** `ward.cloudflare.api-url` and `ward.cloudflare.status-url`; the tests point both to a fake Cloudflare (`MockWebServer`).
 
 ## Alert channels
 
@@ -291,7 +313,7 @@ Dashboard: https://ward-….run.app
 
 ## Database
 
-The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards, [V4__project_providers.sql](src/main/resources/db/migration/V4__project_providers.sql) the providers connected to a project and their products, [V5__products_replace_components.sql](src/main/resources/db/migration/V5__products_replace_components.sql) removes the hand-made components (and their history) and makes the history per product, and [V6__provider_credentials.sql](src/main/resources/db/migration/V6__provider_credentials.sql) adds a connection's encrypted key and its account. Hibernate only validates (`ddl-auto=validate`).
+The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards, [V4__project_providers.sql](src/main/resources/db/migration/V4__project_providers.sql) the providers connected to a project and their products, [V5__products_replace_components.sql](src/main/resources/db/migration/V5__products_replace_components.sql) removes the hand-made components (and their history) and makes the history per product, [V6__provider_credentials.sql](src/main/resources/db/migration/V6__provider_credentials.sql) adds a connection's encrypted key and its account, [V7__three_statuses.sql](src/main/resources/db/migration/V7__three_statuses.sql) turns the old `SLEEPING` / `PRESENT` history into `UP`, and [V8__provider_resources.sql](src/main/resources/db/migration/V8__provider_resources.sql) adds the resources ticked for a connection. Hibernate only validates (`ddl-auto=validate`).
 
 | Table | What it stores |
 |---|---|

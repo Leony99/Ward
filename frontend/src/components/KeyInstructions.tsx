@@ -1,4 +1,5 @@
 import { Trans, useTranslation } from 'react-i18next'
+import { stepsTitle } from './keys'
 
 // How to create a provider's read-only key: in the provider's console (KeySteps) and with its CLI (KeyCli), each
 // command explained. Used by the guide in the project's window and by the "How it works" page, so both say the same.
@@ -33,10 +34,14 @@ const BILLING_API = 'https://console.cloud.google.com/apis/library/cloudbilling.
 const link = 'text-cyan underline underline-offset-2'
 const code = 'rounded bg-night/70 px-1 font-mono text-[12px] text-soft'
 
+// Cloudflare's token: a custom token with only Read permissions, on one account
+const CLOUDFLARE_TOKENS = 'https://dash.cloudflare.com/profile/api-tokens'
+
 // The steps in the provider's console. onPage: on the "How to get a key" page, where there is nowhere to send the key,
 // the last step says where it goes instead of "send it here".
 export function KeySteps({ provider, name, onPage = false }: { provider: string; name: string; onPage?: boolean }) {
   const { t } = useTranslation()
+  if (provider === 'cloudflare') return <CloudflareSteps name={name} onPage={onPage} />
   if (provider !== 'google-cloud') return null
   return (
     <ol aria-label={t('keys.console', { name })} className="grid list-decimal gap-1.5 pl-5 text-sm text-soft marker:text-cyan">
@@ -66,6 +71,31 @@ export function KeySteps({ provider, name, onPage = false }: { provider: string;
   )
 }
 
+function CloudflareSteps({ name, onPage }: { name: string; onPage: boolean }) {
+  const { t } = useTranslation()
+  const strong = <strong className="font-semibold text-ink" />
+  return (
+    <ol aria-label={t(stepsTitle('cloudflare'), { name })} className="grid list-decimal gap-1.5 pl-5 text-sm text-soft marker:text-cyan">
+      <li>
+        {t('keys.cloudflare.step1')}{' '}
+        <a href={CLOUDFLARE_TOKENS} target="_blank" rel="noreferrer" className={link}>
+          {t('keys.cloudflare.step1Link')}
+        </a>
+      </li>
+      <li>
+        <Trans i18nKey="keys.cloudflare.step2" components={{ b: strong, br: <br /> }} />
+      </li>
+      <li>
+        <Trans i18nKey="keys.cloudflare.step3" components={{ b: strong }} />
+      </li>
+      <li>
+        <Trans i18nKey="keys.cloudflare.step4" components={{ b: strong }} />
+      </li>
+      <li>{t(onPage ? 'keys.cloudflare.step5Page' : 'keys.cloudflare.step5')}</li>
+    </ol>
+  )
+}
+
 // The same with the provider's CLI: where to run it, then each command with what it does
 export function KeyCli({ provider }: { provider: string }) {
   const { t } = useTranslation()
@@ -90,6 +120,7 @@ export function KeyCli({ provider }: { provider: string }) {
 // A note that applies whichever way the key is made
 export function KeyNotes({ provider }: { provider: string }) {
   const { t } = useTranslation()
+  if (provider === 'cloudflare') return <p className="text-xs text-muted">{t('keys.cloudflare.note')}</p>
   if (provider !== 'google-cloud') return null
   return <p className="text-xs text-muted">{t('guide.organization')}</p>
 }

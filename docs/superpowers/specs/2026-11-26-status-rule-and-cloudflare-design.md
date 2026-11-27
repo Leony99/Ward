@@ -168,6 +168,19 @@ The other products, same idea (DOWN = it stops; WARNING = close to stopping or s
 README "How a provider is checked" rewritten with the three colours and a Cloudflare column; backend and frontend
 READMEs; package and folder diagrams; a status-colour table in the frontend README's Look section.
 
+## Implementation notes (resolved, 2026-11-26)
+
+- Verify / token details: account-owned tokens at `/accounts/{id}/tokens/verify` and `/accounts/{id}/tokens/{token}`,
+  user tokens at `/user/tokens/…`; the details need "API Tokens Read", added to the permissions.
+- The ticked resources are stored as text lines `product:name` (`project_provider.resources`, migration V8), like the
+  products' resources, not JSON.
+- The free plan cannot be read without billing access: it is assumed unless `/accounts/{id}/subscriptions` (readable
+  only with billing access) shows a paid Workers plan.
+- Read now: Workers (deployment, custom domains and routes on active zones, certificates, daily requests), Pages
+  (production deployment, domains), D1 (database size). Not read yet: KV and D1 daily read/write limits, R2 limits,
+  Pages certificates' expiry.
+- The API shapes are the ones the fake server in `CloudflareProviderTest` mirrors; the first real token confirms them.
+
 ## Left to the builder
 
 Endpoint details and JSON shapes of the Cloudflare API and status page; message wording (English and Portuguese);

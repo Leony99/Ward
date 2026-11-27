@@ -33,25 +33,34 @@ export interface Provider {
   error: Detail | null
   inspectedAt: string | null
   products: Product[]
+  // the resources ticked for this project, by product key (providers whose key reaches more, like Cloudflare); null
+  // for the others
+  resources: Record<string, string[]> | null
 }
 
 // GET /api/providers: a provider a project can be connected to. needsCredentials: connecting asks for a key.
+// choosesResources: the key reaches more than the project (a Cloudflare account), so its resources are ticked.
 export interface ProviderInfo {
   key: string
   name: string
   needsCredentials: boolean
+  choosesResources: boolean
 }
 
 // POST /api/providers/{key}/validate: whose key it is, or why it is refused (empty problems = accepted)
+// resources: what the key reaches, by product key, to tick (providers that choose resources; empty otherwise)
 export interface KeyCheck {
   account: string | null
   problems: Detail[]
+  resources: Record<string, string[]>
 }
 
-// A provider in a project request: its key, and the provider's key (credentials) only when new or replaced
+// A provider in a project request: its key, the provider's key (credentials) only when new or replaced, and the
+// ticked resources for providers that choose them (null for the others)
 export interface ProviderRequest {
   provider: string
   credentials: string | null
+  resources: Record<string, string[]> | null
 }
 
 // When the project is checked: every intervalMinutes (15, 30, 60, 120, 360, 720), aligned to the clock, or at

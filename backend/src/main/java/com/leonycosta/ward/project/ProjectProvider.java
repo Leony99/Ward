@@ -50,6 +50,9 @@ public class ProjectProvider {
     // whose key it is, shown on screen
     private String account;
 
+    // the resources ticked for this project, one "product:name" per line (null = the provider does not choose)
+    private String resources;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -61,5 +64,27 @@ public class ProjectProvider {
     public ProjectProvider(Project project, String provider) {
         this.project = project;
         this.provider = provider;
+    }
+
+    // the ticked resources by product key, in the order they were stored (null when the provider does not choose)
+    public java.util.Map<String, List<String>> chosenResources() {
+        if (resources == null) {
+            return null;
+        }
+        java.util.Map<String, List<String>> chosen = new java.util.LinkedHashMap<>();
+        for (String line : resources.split("\n")) {
+            int colon = line.indexOf(':');
+            if (colon > 0) {
+                chosen.computeIfAbsent(line.substring(0, colon), k -> new ArrayList<>()).add(line.substring(colon + 1));
+            }
+        }
+        return chosen;
+    }
+
+    public void chooseResources(java.util.Map<String, List<String>> chosen) {
+        StringBuilder lines = new StringBuilder();
+        chosen.forEach((product, names) -> names.forEach(name ->
+                lines.append(lines.isEmpty() ? "" : "\n").append(product).append(':').append(name)));
+        this.resources = lines.toString();
     }
 }

@@ -101,7 +101,9 @@
     "connected": "Provedores conectados",
     "soon": "Os provedores chegam em breve — o Google Cloud é o primeiro.",
     "replaceKey": "Trocar chave",
-    "replaceKeyFor": "Trocar chave de {{name}}"
+    "replaceKeyFor": "Trocar chave de {{name}}",
+    "resources": "Recursos",
+    "resourcesOf": "Recursos de {{name}}"
   },
   "confirmDelete": {
     "title": "Excluir {{name}}?",
@@ -178,6 +180,10 @@
     "checking": "verificando…",
     "ok": "ok {{time}}"
   },
+  "warningTitle": {
+    "provider": "Aviso do provedor",
+    "project": "Aviso"
+  },
   "detail": {
     "http-status": "HTTP {{0}}",
     "provider-error": "não foi possível ler o provedor: {{0}}",
@@ -189,7 +195,16 @@
     "job-paused": "{{0}} pausado",
     "provider-incident": "pane no provedor: {{0}}",
     "provider-notice": "aviso do provedor: {{0}}",
-    "billing-off": "faturamento desligado no projeto"
+    "billing-off": "faturamento desligado no projeto",
+    "cloudflare-gone": "{{0}} não existe mais na conta da Cloudflare",
+    "cloudflare-no-deployment": "{{0}} não tem nada publicado",
+    "cloudflare-domain-inactive": "o domínio {{0}} não está ativo na Cloudflare",
+    "cloudflare-certificate": "o certificado de {{0}} não está ativo",
+    "cloudflare-certificate-expiring": "o certificado de {{0}} vence em {{1}} dias",
+    "cloudflare-limit-reached": "as {{0}} requisições diárias do plano grátis acabaram",
+    "cloudflare-limit-close": "{{0}} % das {{1}} requisições diárias do plano grátis usadas",
+    "cloudflare-database-full": "o banco {{0}} está cheio",
+    "cloudflare-database-close": "o banco {{0}} está {{1}} % cheio"
   },
   "guide": {
     "title": "Conectar {{name}}",
@@ -222,7 +237,13 @@
     "asset-api-off": "ative a Cloud Asset API no projeto {{0}}",
     "resource-manager-off": "ative a Cloud Resource Manager API no projeto {{0}}",
     "billing-api-off": "ative a Cloud Billing API no projeto {{0}}",
-    "key-id": "isto é o ID da chave, não a chave: envie o arquivo JSON baixado ao criar a chave"
+    "key-id": "isto é o ID da chave, não a chave: envie o arquivo JSON baixado ao criar a chave",
+    "cloudflare-inactive": "a Cloudflare não aceita este token: está errado, desativado ou vencido",
+    "cloudflare-not-a-token": "isto não é um token da Cloudflare: cole só o token (uma linha só, de letras, números, - e _), não o comando de teste",
+    "cloudflare-one-account": "o token precisa alcançar exatamente uma conta: em \"Account Resources\" escolha só a conta deste projeto",
+    "cloudflare-can-write": "o token pode alterar coisas ({{0}}): o Ward só aceita permissões de leitura (Read)",
+    "cloudflare-missing": "falta ao token a permissão {{0}}",
+    "cloudflare-cannot-confirm": "o Ward não consegue ler as permissões do token para confirmar que ele só lê: acrescente \"API Tokens Read\" (Account → API Tokens Read, ou User → API Tokens Read num token de usuário)"
   },
   "menu": {
     "label": "Menu",
@@ -283,6 +304,7 @@
   },
   "keys": {
     "console": "No console do {{name}}",
+    "dashboard": "No painel da {{name}}",
     "cli": "Pelo {{tool}}",
     "step5Page": "Guarde o arquivo: ele é enviado na janela do projeto (veja abaixo).",
     "google": {
@@ -293,6 +315,29 @@
         "roles": "Dá à conta só os quatro papéis de leitura.",
         "key": "Cria o arquivo da chave ward-key.json na pasta atual. Envie ao Ward e depois apague do seu computador."
       }
+    },
+    "cloudflare": {
+      "step1": "Abra API Tokens (My Profile → API Tokens, ou Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
+      "step1Link": "Abrir API Tokens",
+      "step2": "Permissões, todas <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read e API Tokens Read;<br/>Zone → Zone Read, SSL e Certificates Read e Workers Routes Read.<br/>Um token criado em <b>My Profile</b> precisa também de <b>User → API Tokens Read</b>, para o Ward ler as permissões dele.<br/><b>Nada com Edit ou Write</b>: o Ward recusa tokens que podem alterar coisas.",
+      "step3": "<b>Account Resources:</b> inclua só a conta deste projeto. <b>Zone Resources:</b> as zonas do site dele (ou todas as zonas dessa conta).",
+      "step4": "Crie o token e copie: a Cloudflare mostra ele só uma vez.",
+      "step5": "Cole aqui e confira; depois marque quais Workers, Pages, buckets ou bancos este projeto usa.",
+      "step5Page": "Guarde o token: ele é colado na janela do projeto (veja abaixo), onde você também marca quais recursos este projeto usa.",
+      "note": "Uma conta da Cloudflare costuma ter vários sites, e o token alcança a conta inteira: o Ward só checa os recursos que você marcar para o projeto."
+    }
+  },
+  "resources": {
+    "question": "Quais recursos este projeto usa?",
+    "tickOne": "Marque pelo menos um.",
+    "none": "A conta ainda não tem recursos que o Ward conhece (Workers, Pages, R2, D1, KV).",
+    "use": "Usar estes",
+    "products": {
+      "workers": "Workers",
+      "pages": "Pages",
+      "r2": "R2",
+      "d1": "D1",
+      "kv": "Workers KV"
     }
   }
 }

@@ -34,4 +34,10 @@ public class TestcontainersConfig {
     FakeKeyProvider fakeKeyProvider() {
         return new FakeKeyProvider();
     }
+
+    // a test provider whose key reaches more than the project: the resources are chosen (see FakePickProvider)
+    @Bean
+    FakePickProvider fakePickProvider() {
+        return new FakePickProvider();
+    }
 }

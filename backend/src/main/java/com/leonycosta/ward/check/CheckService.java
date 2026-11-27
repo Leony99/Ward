@@ -382,7 +382,7 @@ public class CheckService {
         try {
             String credentials = connection.credentials() == null ? null : encryptor.decrypt(connection.credentials());
             Inspection inspection = provider.get().inspect(new ProviderConnection(connection.connectionId(),
-                    project.projectId(), connection.provider(), credentials));
+                    project.projectId(), connection.provider(), credentials, connection.resources()));
             return new Attempt(inspection == null ? new Inspection(List.of()) : inspection, null);
         } catch (RuntimeException e) {
             return new Attempt(null, Detail.of("detail.provider-error", String.valueOf(e.getMessage())));

@@ -76,6 +76,57 @@ describe('ProjectCard', () => {
     expect(screen.queryByText('pack-api')).not.toBeInTheDocument()
   })
 
+  it("a provider's notice (layer 1) shows when the row is opened, under \"Notice from the provider\"", async () => {
+    renderCard(
+      project('X', [
+        provider('Cloudflare', [
+          product('Cloudflare Workers', 'WARNING', {
+            resources: ['pack-loja'],
+            detail: { code: 'detail.provider-notice', args: ['Workers: degraded performance'] },
+          }),
+        ]),
+      ]),
+    )
+
+    // closed: only "warning", no mark and no text
+    expect(screen.queryByText('Workers: degraded performance')).not.toBeInTheDocument()
+    expect(screen.queryByText('!')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Cloudflare Workers/ }))
+
+    const notice = screen.getByRole('note', { name: 'Notice from the provider' })
+    expect(notice).toHaveTextContent('Workers: degraded performance')
+    expect(screen.getByText('pack-loja')).toBeInTheDocument()
+  })
+
+  it('a warning about the project (layer 2) shows under "Warning", and its row opens even without resources', async () => {
+    renderCard(
+      project('X', [
+        provider('Cloudflare', [
+          product('Cloudflare Workers', 'WARNING', { detail: { code: 'detail.cloudflare-limit-close', args: ['85', '100000'] } }),
+        ]),
+      ]),
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /Cloudflare Workers/ }))
+
+    expect(screen.getByRole('note', { name: 'Warning' })).toHaveTextContent("85 % of the free plan's 100000 daily requests used")
+  })
+
+  it('a row with resources lights up on hover in its own colour (a yellow row too)', () => {
+    renderCard(
+      project('X', [
+        provider('Cloudflare', [
+          product('Cloudflare Workers', 'WARNING', { resources: ['pack-loja'] }),
+          product('Cloudflare Pages', 'UP', { resources: ['pack-site'] }),
+        ]),
+      ]),
+    )
+
+    expect(screen.getByRole('button', { name: /Cloudflare Workers/ }).className).toMatch(/hover:bg-warn\//)
+    expect(screen.getByRole('button', { name: /Cloudflare Pages/ }).className).toMatch(/hover:bg-ink\//)
+  })
+
   it('the number of resources shows next to the name only when there are several', () => {
     renderCard()
 
@@ -103,7 +154,7 @@ describe('ProjectCard', () => {
 
     expect(screen.getByText('HTTP 503')).toBeInTheDocument()
     const neon = screen.getByRole('list', { name: 'Products of Neon' })
-    expect(within(neon).getByText('warning')).toHaveAttribute('title', 'notice from the provider: slow queries')
+    expect(within(neon).getByText('warning')).toBeInTheDocument()
   })
 
   it('a row up shows the status, with the detail only on hover', () => {

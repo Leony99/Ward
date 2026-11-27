@@ -113,7 +113,7 @@ public class MonitoredProjectCache {
                         .sorted(Comparator.comparingInt(ProviderProduct::getPosition))
                         .map(p -> new KnownProduct(p.getId(), p.getProduct(), p.getName(), p.resourceList(),
                                 p.getPosition()))
-                        .toList()));
+                        .toList(), c.chosenResources()));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

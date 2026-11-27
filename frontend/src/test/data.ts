@@ -30,6 +30,7 @@ export function provider(name: string, products: Product[], extra: Partial<Provi
     error: null,
     inspectedAt: '2026-11-19T12:59:48Z',
     products,
+    resources: null,
     ...extra,
   }
 }

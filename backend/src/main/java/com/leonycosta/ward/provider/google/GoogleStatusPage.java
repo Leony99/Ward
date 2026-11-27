@@ -17,9 +17,10 @@ import java.util.Optional;
 import java.util.Set;
 
 // Layer 1 of a Google check: Google's public status page (status.cloud.google.com/incidents.json), which needs no key.
-// An incident counts for a product when it is still open (no end), hurts the service (disruption or outage, not mere
-// information), names the product, and is in a region of the project's resources: the same region, global, or any
-// region for a multi-region resource (US, EU…), since any of its regions may be the one failing.
+// An incident counts for a product when it is still open (no end), names the product, and is in a region of the
+// project's resources: the same region, global, or any region for a multi-region resource (US, EU…), since any of its
+// regions may be the one failing. A disruption or outage stops the product (outage = true); an informative one is a
+// warning.
 //
 // The page is read at most once a minute and shared by every project. If it does not answer, the last answer is kept
 // (or none): a status page down must not turn every project red.

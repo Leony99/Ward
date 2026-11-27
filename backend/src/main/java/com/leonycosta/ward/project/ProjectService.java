@@ -88,6 +88,7 @@ public class ProjectService {
     public ProjectResponse create(UUID ownerId, ProjectRequest request) {
         Schedule schedule = validate(request);
         Map<String, Validation> keys = validateKeys(request, Map.of());
+        validateResources(request, Map.of());
         Project project = new Project(ownerId);
         project.setPosition(projects.lastPosition(ownerId) + 1);
         apply(project, request, schedule, keys);
@@ -103,6 +104,7 @@ public class ProjectService {
         Map<String, ProjectProvider> current = project.getProviders().stream()
                 .collect(Collectors.toMap(ProjectProvider::getProvider, Function.identity()));
         Map<String, Validation> keys = validateKeys(request, current);
+        validateResources(request, current);
         // the products of the providers that leave, so the check cycle forgets them
         List<String> requested = keysOf(request);
         Set<UUID> removed = project.getProviders().stream()
@@ -219,6 +221,49 @@ public class ProjectService {
         return accepted;
     }
 
+    // A provider that chooses resources must have at least one ticked: sent now, or stored from before (null keeps it)
+    private void validateResources(ProjectRequest request, Map<String, ProjectProvider> current) {
+        for (ProviderRequest r : request.providers()) {
+            Provider provider = registry.find(r.provider()).orElseThrow();
+            if (!provider.choosesResources()) {
+                continue;
+            }
+            Map<String, List<String>> chosen = r.resources() != null
+                    ? ticked(r.resources())
+                    : current.containsKey(r.provider()) ? current.get(r.provider()).chosenResources() : null;
+            if (chosen == null || chosen.isEmpty()) {
+                throw new RuleViolationException("error.provider.choose-resources", provider.name());
+            }
+        }
+    }
+
+    // the ticked resources without blanks and empty products, in the order sent
+    private static Map<String, List<String>> ticked(Map<String, List<String>> sent) {
+        Map<String, List<String>> ticked = new java.util.LinkedHashMap<>();
+        sent.forEach((product, names) -> {
+            List<String> kept = names == null ? List.of()
+                    : names.stream().filter(n -> n != null && !n.isBlank()).map(String::strip).distinct().toList();
+            if (product != null && !product.isBlank() && !kept.isEmpty()) {
+                ticked.put(product.strip(), kept);
+            }
+        });
+        return ticked;
+    }
+
+    // The resources the stored key reaches now, to tick when editing (only the owner; a provider not connected: 404)
+    @Transactional(readOnly = true)
+    public Map<String, List<String>> resources(UUID ownerId, UUID projectId, String providerKey) {
+        Project project = ownedBy(ownerId, projectId);
+        ProjectProvider connection = project.getProviders().stream()
+                .filter(p -> p.getProvider().equals(providerKey)).findFirst()
+                .orElseThrow(() -> new NotFoundException("error.provider.not-found"));
+        Provider provider = registry.find(providerKey).orElseThrow(() -> new NotFoundException("error.provider.not-found"));
+        if (!provider.choosesResources() || connection.getCredentials() == null) {
+            return Map.of();
+        }
+        return provider.resources(encryptor.decrypt(connection.getCredentials()));
+    }
+
     private static Schedule schedule(ScheduleRequest request) {
         ZoneId zone;
         try {
@@ -279,6 +324,10 @@ public class ProjectService {
                 connection.setCredentials(encryptor.encrypt(sent.credentials()));
                 connection.setAccount(validation.account());
             }
+            // the ticked resources: new ones replace the stored choice; none sent keeps it
+            if (sent.resources() != null && registry.find(sent.provider()).map(Provider::choosesResources).orElse(false)) {
+                connection.chooseResources(ticked(sent.resources()));
+            }
         }
         project.getProviders().sort(Comparator.comparingInt(ProjectProvider::getPosition));
     }
@@ -294,7 +343,7 @@ public class ProjectService {
                         registry.find(p.getProvider()).map(Provider::name).orElse(p.getProvider()),
                         p.getAccount(), status.unreachable(p.getId()) != null, DetailResponse.of(status.unreachable(p.getId())),
                         status.inspectedAt(p.getId()),
-                        p.getProducts().stream().map(this::product).toList()))
+                        p.getProducts().stream().map(this::product).toList(), p.chosenResources()))
                 .toList();
         Schedule schedule = project.getSchedule();
         Instant next = providers.isEmpty() ? null : schedule.nextAfter(clock.instant());
