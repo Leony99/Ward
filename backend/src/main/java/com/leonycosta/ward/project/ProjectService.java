@@ -354,6 +354,6 @@ public class ProjectService {
     private ProductResponse product(ProviderProduct product) {
         StatusLookup.Snapshot s = status.product(product.getId());
         return new ProductResponse(product.getId(), product.getProduct(), product.getName(), product.resourceList(),
-                s.status(), DetailResponse.of(s.detail()), s.checkedAt());
+                s.status(), DetailResponse.of(s.detail()), s.checkedAt(), product.isBackground());
     }
 }

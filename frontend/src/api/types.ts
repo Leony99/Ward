@@ -19,6 +19,8 @@ export interface Product {
   status: ProductStatus
   detail: Detail | null
   checkedAt: string | null
+  // the app does not depend on it (what the provider creates by itself): watched, but never DOWN
+  background: boolean
 }
 
 // A box: a provider connected to the project. inspectedAt: its last successful read (null = not yet);

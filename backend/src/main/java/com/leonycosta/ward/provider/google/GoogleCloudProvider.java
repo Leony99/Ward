@@ -242,6 +242,8 @@ public class GoogleCloudProvider implements Provider {
         // every page of the inventory, grouped by product, with the region of each resource
         Map<String, List<String>> pathsByType = new LinkedHashMap<>();
         Map<String, String> locations = new java.util.HashMap<>();
+        // the resources Google labels as its own (goog-managed-by…): background, whatever their name
+        java.util.Set<String> googleManaged = new java.util.HashSet<>();
         String page = null;
         do {
             JsonNode answer = search(key, token, 500, page);
@@ -251,6 +253,10 @@ public class GoogleCloudProvider implements Provider {
                     String path = path(r.get("name").asString());
                     pathsByType.computeIfAbsent(r.get("assetType").asString(), t -> new ArrayList<>()).add(path);
                     locations.put(path, r.get("location") == null ? "global" : r.get("location").asString());
+                    JsonNode labels = r.get("labels");
+                    if (labels != null && labels.propertyNames().stream().anyMatch(l -> l.startsWith("goog-managed-by"))) {
+                        googleManaged.add(path);
+                    }
                 });
             }
             JsonNode next = answer.get("nextPageToken");
@@ -281,13 +287,16 @@ public class GoogleCloudProvider implements Provider {
                 continue;
             }
             List<String> names = paths.stream().map(GoogleCloudProvider::lastSegment).toList();
+            // background: every resource is Google's own (by its name or its label), never by the type alone
+            boolean background = paths.stream()
+                    .allMatch(path -> googleManaged.contains(path) || product.isBackgroundName(lastSegment(path)));
 
             // layer 1: the provider
             List<String> where = paths.stream().map(locations::get).toList();
             var incident = statusPage.incident(product.statusTitle(), where);
             if (incident.isPresent() && incident.get().outage()) {
                 products.add(new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
-                        Detail.of("detail.provider-incident", incident.get().description())));
+                        Detail.of("detail.provider-incident", incident.get().description()), background));
                 continue;
             }
 
@@ -297,7 +306,7 @@ public class GoogleCloudProvider implements Provider {
             }
             if (!billing) {
                 products.add(new ProductReport(product.key(), product.name(), names, ProductStatus.DOWN,
-                        Detail.of("detail.billing-off")));
+                        Detail.of("detail.billing-off"), background));
                 continue;
             }
             ProductReport report = switch (product.key()) {
@@ -313,7 +322,24 @@ public class GoogleCloudProvider implements Provider {
                 report = new ProductReport(product.key(), product.name(), names, ProductStatus.WARNING,
                         Detail.of("detail.provider-notice", incident.get().description()));
             }
-            products.add(report);
+            products.add(report.asBackground(background));
+        }
+
+        // the types the catalog does not know (and does not ignore): layer 1 unknown, up while they exist (billing off
+        // still says so); background only when Google labels all their resources as its own
+        java.util.Set<String> known = new java.util.HashSet<>(GoogleProducts.assetTypes());
+        List<String> others = pathsByType.keySet().stream()
+                .filter(t -> !known.contains(t) && !GoogleProducts.IGNORED.contains(t))
+                .sorted(java.util.Comparator.comparing(GoogleProducts::otherName))
+                .toList();
+        for (String type : others) {
+            List<String> names = pathsByType.get(type).stream().map(GoogleCloudProvider::lastSegment).toList();
+            boolean background = pathsByType.get(type).stream().allMatch(googleManaged::contains);
+            if (billing == null) {
+                billing = billingOn(key, token);
+            }
+            products.add(new ProductReport(GoogleProducts.otherKey(type), GoogleProducts.otherName(type), names,
+                    billing ? ProductStatus.UP : ProductStatus.DOWN, billing ? null : Detail.of("detail.billing-off"), background));
         }
         return new Inspection(products);
     }
@@ -387,7 +413,8 @@ public class GoogleCloudProvider implements Provider {
         UriComponentsBuilder uri = UriComponentsBuilder
                 .fromUriString(endpoints.asset() + "/v1/projects/" + key.projectId() + ":searchAllResources")
                 .queryParam("pageSize", pageSize);
-        GoogleProducts.assetTypes().forEach(t -> uri.queryParam("assetTypes", t));
+        // no type filter: every resource of the project, so nothing it uses goes unwatched (the catalog names and
+        // classifies them; unknown types show as background)
         if (pageToken != null) {
             uri.queryParam("pageToken", pageToken);
         }

@@ -21,7 +21,7 @@ import java.util.UUID;
 
 // Keeps the stored products of a connection (provider_product) in line with what its provider reports:
 //   - a product that appears is inserted; one that disappears is deleted, with its history;
-//   - a changed name, resource list or order is updated;
+//   - a changed name, resource list, order or background mark is updated;
 //   - nothing changed (the usual case) = no database access at all, so Ward's Neon keeps sleeping.
 // A product key reported twice in one inspection counts once (the first one).
 @Component
@@ -67,7 +67,7 @@ public class ProductSync {
             KnownProduct k = known.get(i);
             ProductReport r = reported.get(i);
             if (!k.product().equals(r.product()) || !k.name().equals(r.name())
-                    || !k.resources().equals(r.resources()) || k.position() != i) {
+                    || !k.resources().equals(r.resources()) || k.position() != i || k.background() != r.background()) {
                 return false;
             }
         }
@@ -100,6 +100,7 @@ public class ProductSync {
             product.setName(r.name());
             product.setResources(String.join("\n", r.resources()));
             product.setPosition(i);
+            product.setBackground(r.background());
             inOrder.add(product);
         }
         // the connection is managed (loaded in this transaction): flush persists the new products in place, giving

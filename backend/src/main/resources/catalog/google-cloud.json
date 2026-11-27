@@ -1,0 +1,549 @@
+{
+  "_about": "Google Cloud products Ward knows, in the order of the rows. key: stable, stored; name: on the row; statusTitle: the exact product title on status.cloud.google.com (layer 1); assetTypes: the Cloud Asset Inventory types that make the product; backgroundNames: regexes of the resources Google creates by itself (a product whose resources all match, or all carry a goog-managed-by label, is background: never red; nothing is background by its type alone); checks: what layer 2 checks (catalog.* message keys; none = exists = up). ignore: asset types that are parts of other products, transient runs or project settings, never a product of their own. A type in neither list still shows, named after its type (background only when Google labels all its resources as its own). GoogleCatalogTest checks it against Google's own list.",
+  "statusPage": "https://status.cloud.google.com",
+  "everyProduct": [
+    {
+      "status": "DOWN",
+      "code": "catalog.google-billing-off"
+    }
+  ],
+  "products": [
+    {
+      "key": "cloud-run",
+      "name": "Google Cloud Run",
+      "statusTitle": "Cloud Run",
+      "assetTypes": [
+        "run.googleapis.com/Service"
+      ],
+      "checks": [
+        {
+          "status": "DOWN",
+          "code": "catalog.google-run-not-ready"
+        },
+        {
+          "status": "WARNING",
+          "code": "catalog.google-run-revision-failed"
+        }
+      ]
+    },
+    {
+      "key": "cloud-scheduler",
+      "name": "Cloud Scheduler",
+      "statusTitle": "Google Cloud Scheduler",
+      "assetTypes": [
+        "cloudscheduler.googleapis.com/Job"
+      ],
+      "checks": [
+        {
+          "status": "DOWN",
+          "code": "catalog.google-job-failed"
+        }
+      ]
+    },
+    {
+      "key": "cloud-run-jobs",
+      "name": "Cloud Run Jobs",
+      "statusTitle": "Cloud Run",
+      "assetTypes": [
+        "run.googleapis.com/Job"
+      ]
+    },
+    {
+      "key": "cloud-functions",
+      "name": "Cloud Functions",
+      "statusTitle": "Google Cloud Functions",
+      "assetTypes": [
+        "cloudfunctions.googleapis.com/CloudFunction",
+        "cloudfunctions.googleapis.com/Function"
+      ],
+      "checks": [
+        {
+          "status": "DOWN",
+          "code": "catalog.google-run-not-ready"
+        },
+        {
+          "status": "WARNING",
+          "code": "catalog.google-run-revision-failed"
+        }
+      ]
+    },
+    {
+      "key": "cloud-sql",
+      "name": "Cloud SQL",
+      "statusTitle": "Google Cloud SQL",
+      "assetTypes": [
+        "sqladmin.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "cloud-storage",
+      "name": "Cloud Storage",
+      "statusTitle": "Google Cloud Storage",
+      "assetTypes": [
+        "storage.googleapis.com/Bucket"
+      ],
+      "backgroundNames": [
+        ".*_cloudbuild",
+        "run-sources-.*",
+        "gcf-sources-.*",
+        "gcf-v2-sources-.*",
+        "gcf-v2-uploads-.*",
+        ".*\\.appspot\\.com",
+        "cloud-ai-platform-.*",
+        "dataproc-staging-.*",
+        "dataproc-temp-.*",
+        "dataflow-staging-.*"
+      ]
+    },
+    {
+      "key": "secret-manager",
+      "name": "Secret Manager",
+      "statusTitle": "Secret Manager",
+      "assetTypes": [
+        "secretmanager.googleapis.com/Secret"
+      ]
+    },
+    {
+      "key": "artifact-registry",
+      "name": "Artifact Registry",
+      "statusTitle": "Artifact Registry",
+      "assetTypes": [
+        "artifactregistry.googleapis.com/Repository"
+      ],
+      "backgroundNames": [
+        "cloud-run-source-deploy",
+        "gcf-artifacts",
+        "gcr\\.io",
+        "(us|eu|asia)\\.gcr\\.io"
+      ]
+    },
+    {
+      "key": "pubsub",
+      "name": "Pub/Sub",
+      "statusTitle": "Google Cloud Pub/Sub",
+      "assetTypes": [
+        "pubsub.googleapis.com/Topic"
+      ],
+      "backgroundNames": [
+        "cloud-builds",
+        "container-analysis-.*",
+        "gcf-.*",
+        "eventarc-.*"
+      ]
+    },
+    {
+      "key": "cloud-tasks",
+      "name": "Cloud Tasks",
+      "statusTitle": "Google Cloud Tasks",
+      "assetTypes": [
+        "cloudtasks.googleapis.com/Queue"
+      ]
+    },
+    {
+      "key": "firestore",
+      "name": "Firestore",
+      "statusTitle": "Cloud Firestore",
+      "assetTypes": [
+        "firestore.googleapis.com/Database"
+      ]
+    },
+    {
+      "key": "compute-engine",
+      "name": "Compute Engine",
+      "statusTitle": "Google Compute Engine",
+      "assetTypes": [
+        "compute.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "bigquery",
+      "name": "BigQuery",
+      "statusTitle": "Google BigQuery",
+      "assetTypes": [
+        "bigquery.googleapis.com/Dataset"
+      ]
+    },
+    {
+      "key": "gke",
+      "name": "Google Kubernetes Engine",
+      "statusTitle": "Google Kubernetes Engine",
+      "assetTypes": [
+        "container.googleapis.com/Cluster"
+      ]
+    },
+    {
+      "key": "memorystore-redis",
+      "name": "Memorystore for Redis",
+      "statusTitle": "Memorystore for Redis",
+      "assetTypes": [
+        "redis.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "memorystore-redis-cluster",
+      "name": "Memorystore for Redis Cluster",
+      "statusTitle": "Memorystore for Redis Cluster",
+      "assetTypes": [
+        "redis.googleapis.com/Cluster"
+      ]
+    },
+    {
+      "key": "memorystore-memcached",
+      "name": "Memorystore for Memcached",
+      "statusTitle": "Memorystore for Memcached",
+      "assetTypes": [
+        "memcache.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "memorystore-valkey",
+      "name": "Memorystore for Valkey",
+      "statusTitle": "Memorystore for Valkey",
+      "assetTypes": [
+        "memorystore.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "spanner",
+      "name": "Cloud Spanner",
+      "statusTitle": "Cloud Spanner",
+      "assetTypes": [
+        "spanner.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "alloydb",
+      "name": "AlloyDB for PostgreSQL",
+      "statusTitle": "AlloyDB for PostgreSQL",
+      "assetTypes": [
+        "alloydb.googleapis.com/Cluster"
+      ]
+    },
+    {
+      "key": "bigtable",
+      "name": "Cloud Bigtable",
+      "statusTitle": "Google Cloud Bigtable",
+      "assetTypes": [
+        "bigtableadmin.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "filestore",
+      "name": "Filestore",
+      "statusTitle": "Cloud Filestore",
+      "assetTypes": [
+        "file.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "app-engine",
+      "name": "App Engine",
+      "statusTitle": "Google App Engine",
+      "assetTypes": [
+        "appengine.googleapis.com/Application"
+      ]
+    },
+    {
+      "key": "cloud-dns",
+      "name": "Cloud DNS",
+      "statusTitle": "Google Cloud DNS",
+      "assetTypes": [
+        "dns.googleapis.com/ManagedZone"
+      ]
+    },
+    {
+      "key": "load-balancing",
+      "name": "Cloud Load Balancing",
+      "statusTitle": "Cloud Load Balancing",
+      "assetTypes": [
+        "compute.googleapis.com/ForwardingRule",
+        "compute.googleapis.com/GlobalForwardingRule",
+        "compute.googleapis.com/UrlMap",
+        "compute.googleapis.com/BackendService",
+        "compute.googleapis.com/TargetHttpsProxy",
+        "compute.googleapis.com/TargetHttpProxy",
+        "compute.googleapis.com/SslCertificate"
+      ]
+    },
+    {
+      "key": "cloud-armor",
+      "name": "Cloud Armor",
+      "statusTitle": "Cloud Armor",
+      "assetTypes": [
+        "compute.googleapis.com/SecurityPolicy"
+      ]
+    },
+    {
+      "key": "certificate-manager",
+      "name": "Certificate Manager",
+      "statusTitle": "Certificate Manager",
+      "assetTypes": [
+        "certificatemanager.googleapis.com/Certificate"
+      ]
+    },
+    {
+      "key": "api-gateway",
+      "name": "API Gateway",
+      "statusTitle": "API Gateway",
+      "assetTypes": [
+        "apigateway.googleapis.com/Gateway",
+        "apigateway.googleapis.com/Api"
+      ]
+    },
+    {
+      "key": "apigee",
+      "name": "Apigee",
+      "statusTitle": "Apigee X",
+      "assetTypes": [
+        "apigee.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "cloud-endpoints",
+      "name": "Cloud Endpoints",
+      "statusTitle": "Cloud Endpoints",
+      "assetTypes": [
+        "servicemanagement.googleapis.com/ManagedService"
+      ]
+    },
+    {
+      "key": "workflows",
+      "name": "Workflows",
+      "statusTitle": "Cloud Workflows",
+      "assetTypes": [
+        "workflows.googleapis.com/Workflow"
+      ]
+    },
+    {
+      "key": "eventarc",
+      "name": "Eventarc",
+      "statusTitle": "Eventarc",
+      "assetTypes": [
+        "eventarc.googleapis.com/Trigger"
+      ]
+    },
+    {
+      "key": "pubsub-lite",
+      "name": "Pub/Sub Lite",
+      "statusTitle": "Pub/Sub Lite",
+      "assetTypes": [
+        "pubsublite.googleapis.com/Topic"
+      ]
+    },
+    {
+      "key": "dataflow",
+      "name": "Dataflow",
+      "statusTitle": "Google Cloud Dataflow",
+      "assetTypes": [
+        "dataflow.googleapis.com/Job"
+      ]
+    },
+    {
+      "key": "dataproc",
+      "name": "Dataproc",
+      "statusTitle": "Google Cloud Dataproc",
+      "assetTypes": [
+        "dataproc.googleapis.com/Cluster"
+      ]
+    },
+    {
+      "key": "composer",
+      "name": "Cloud Composer",
+      "statusTitle": "Google Cloud Composer",
+      "assetTypes": [
+        "composer.googleapis.com/Environment"
+      ]
+    },
+    {
+      "key": "vertex-ai",
+      "name": "Vertex AI",
+      "statusTitle": "Vertex AI Online Prediction",
+      "assetTypes": [
+        "aiplatform.googleapis.com/Endpoint"
+      ]
+    },
+    {
+      "key": "looker",
+      "name": "Looker",
+      "statusTitle": "Looker (Google Cloud core)",
+      "assetTypes": [
+        "looker.googleapis.com/Instance"
+      ]
+    },
+    {
+      "key": "kms",
+      "name": "Cloud KMS",
+      "statusTitle": "Cloud Key Management Service",
+      "assetTypes": [
+        "cloudkms.googleapis.com/KeyRing",
+        "cloudkms.googleapis.com/CryptoKey"
+      ]
+    },
+    {
+      "key": "serverless-vpc-access",
+      "name": "Serverless VPC Access",
+      "statusTitle": "Virtual Private Cloud (VPC)",
+      "assetTypes": [
+        "vpcaccess.googleapis.com/Connector"
+      ]
+    },
+    {
+      "key": "cloud-nat",
+      "name": "Cloud NAT",
+      "statusTitle": "Cloud NAT",
+      "assetTypes": [
+        "compute.googleapis.com/Router"
+      ]
+    },
+    {
+      "key": "firebase-hosting",
+      "name": "Firebase Hosting",
+      "statusTitle": "Firebase Hosting",
+      "assetTypes": [
+        "firebasehosting.googleapis.com/Site"
+      ]
+    },
+    {
+      "key": "vpc-network",
+      "name": "VPC network",
+      "statusTitle": "Virtual Private Cloud (VPC)",
+      "assetTypes": [
+        "compute.googleapis.com/Network",
+        "compute.googleapis.com/Subnetwork",
+        "compute.googleapis.com/Firewall",
+        "compute.googleapis.com/Route",
+        "compute.googleapis.com/Address",
+        "compute.googleapis.com/GlobalAddress"
+      ],
+      "backgroundNames": [
+        "default",
+        "default-allow-.*",
+        "default-route-.*"
+      ]
+    },
+    {
+      "key": "cloud-logging",
+      "name": "Cloud Logging",
+      "statusTitle": "Cloud Logging",
+      "assetTypes": [
+        "logging.googleapis.com/LogBucket",
+        "logging.googleapis.com/LogSink",
+        "logging.googleapis.com/LogMetric"
+      ],
+      "backgroundNames": [
+        "_Default",
+        "_Required"
+      ]
+    },
+    {
+      "key": "cloud-monitoring",
+      "name": "Cloud Monitoring",
+      "statusTitle": "Cloud Monitoring",
+      "assetTypes": [
+        "monitoring.googleapis.com/AlertPolicy",
+        "monitoring.googleapis.com/NotificationChannel"
+      ]
+    },
+    {
+      "key": "iam",
+      "name": "IAM",
+      "statusTitle": "Identity and Access Management",
+      "assetTypes": [
+        "iam.googleapis.com/ServiceAccount",
+        "iam.googleapis.com/Role"
+      ],
+      "backgroundNames": [
+        "\\d+-compute@developer\\.gserviceaccount\\.com",
+        ".*@appspot\\.gserviceaccount\\.com"
+      ]
+    },
+    {
+      "key": "cloud-build",
+      "name": "Cloud Build",
+      "statusTitle": "Cloud Build",
+      "assetTypes": [
+        "cloudbuild.googleapis.com/BuildTrigger"
+      ]
+    },
+    {
+      "key": "cloud-deploy",
+      "name": "Cloud Deploy",
+      "statusTitle": "Google Cloud Deploy",
+      "assetTypes": [
+        "clouddeploy.googleapis.com/DeliveryPipeline",
+        "clouddeploy.googleapis.com/Target"
+      ]
+    },
+    {
+      "key": "backup-dr",
+      "name": "Backup and DR",
+      "statusTitle": "Backup and DR",
+      "assetTypes": [
+        "backupdr.googleapis.com/BackupVault"
+      ]
+    }
+  ],
+  "ignore": [
+    "run.googleapis.com/Revision",
+    "run.googleapis.com/Execution",
+    "run.googleapis.com/Task",
+    "cloudresourcemanager.googleapis.com/Project",
+    "serviceusage.googleapis.com/Service",
+    "compute.googleapis.com/Project",
+    "iam.googleapis.com/ServiceAccountKey",
+    "iam.googleapis.com/PolicyV2",
+    "iam.googleapis.com/OauthClient",
+    "compute.googleapis.com/Disk",
+    "compute.googleapis.com/Snapshot",
+    "compute.googleapis.com/Image",
+    "compute.googleapis.com/InstanceTemplate",
+    "compute.googleapis.com/InstanceGroup",
+    "compute.googleapis.com/InstanceGroupManager",
+    "compute.googleapis.com/ResourcePolicy",
+    "compute.googleapis.com/License",
+    "appengine.googleapis.com/Service",
+    "appengine.googleapis.com/Version",
+    "bigquery.googleapis.com/Table",
+    "bigquery.googleapis.com/Model",
+    "bigquery.googleapis.com/Routine",
+    "pubsub.googleapis.com/Subscription",
+    "pubsub.googleapis.com/Snapshot",
+    "pubsub.googleapis.com/Schema",
+    "artifactregistry.googleapis.com/DockerImage",
+    "secretmanager.googleapis.com/SecretVersion",
+    "cloudkms.googleapis.com/CryptoKeyVersion",
+    "cloudkms.googleapis.com/ImportJob",
+    "sqladmin.googleapis.com/Backup",
+    "alloydb.googleapis.com/Instance",
+    "alloydb.googleapis.com/Backup",
+    "spanner.googleapis.com/Database",
+    "spanner.googleapis.com/Backup",
+    "redis.googleapis.com/Backup",
+    "file.googleapis.com/Backup",
+    "file.googleapis.com/Snapshot",
+    "container.googleapis.com/NodePool",
+    "bigtableadmin.googleapis.com/Table",
+    "bigtableadmin.googleapis.com/Backup",
+    "bigtableadmin.googleapis.com/AppProfile",
+    "bigtableadmin.googleapis.com/Cluster",
+    "dataproc.googleapis.com/Job",
+    "dataproc.googleapis.com/Batch",
+    "batch.googleapis.com/Job",
+    "transcoder.googleapis.com/Job",
+    "dlp.googleapis.com/DlpJob",
+    "cloudasset.googleapis.com/Feed",
+    "apikeys.googleapis.com/Key",
+    "logging.googleapis.com/Link",
+    "logging.googleapis.com/LogView",
+    "gkehub.googleapis.com/Feature",
+    "gkehub.googleapis.com/Fleet",
+    "gkehub.googleapis.com/Scope",
+    "gkehub.googleapis.com/Membership",
+    "netapp.googleapis.com/Backup",
+    "netapp.googleapis.com/Snapshot",
+    "looker.googleapis.com/Backup",
+    "backupdr.googleapis.com/Backup",
+    "config.googleapis.com/Preview",
+    "cloudbilling.googleapis.com/ProjectBillingInfo"
+  ]
+}

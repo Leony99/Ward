@@ -11,7 +11,8 @@ public record MonitoredConnection(UUID connectionId, String provider, String pro
                                   List<KnownProduct> products, java.util.Map<String, List<String>> resources) {
 
     // A product already stored (provider_product), as the cache loaded it
-    public record KnownProduct(UUID id, String product, String name, List<String> resources, int position) {
+    public record KnownProduct(UUID id, String product, String name, List<String> resources, int position,
+                               boolean background) {
 
         public KnownProduct {
             resources = List.copyOf(resources);

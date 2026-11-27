@@ -1,0 +1,238 @@
+Access Approval
+Access Context Manager
+Access Transparency
+Agent Assist
+Agent Gateway
+Vertex AI Batch Prediction
+Vertex AI Feature Store
+Vertex AI Training
+Vertex AI ML Metadata
+Agent Platform Model Garden
+Vertex AI Online Prediction
+Vertex AI Pipelines
+Vertex AI TensorBoard
+Vertex AI Workbench User Managed Notebooks
+Agent Registry
+Vertex AI Search
+Agent Studio on Agent Platform
+Vertex AI Agent Engine
+Retail API
+AI Platform Prediction
+AI Platform Training
+AlloyDB for PostgreSQL
+Anthos Service Mesh
+API Gateway
+Apigee
+Apigee Edge Private Cloud
+Apigee Edge Public Cloud
+Apigee Hybrid
+Apigee X
+App Hub
+App Lifecycle Manager
+Application Integration
+AppSheet
+Artifact Analysis
+Artifact Registry
+Assured Workloads
+Audit Manager
+AutoML Natural Language
+AutoML Tables
+AutoML Translation
+AutoML Video
+AutoML Vision
+Backup and DR
+Backup for GKE
+Bare Metal Solution
+Batch
+BeyondCorp Enterprise
+BigQuery Data Transfer Service
+Binary Authorization
+Certificate Authority Service
+Certificate Manager
+Chronicle Security
+Chronicle SOAR
+Cloud Armor
+Cloud Asset Inventory
+Cloud Billing
+Cloud Build
+Cloud CDN
+Cloud Data Fusion
+Cloud Data Loss Prevention
+Cloud Debugger
+Cloud Developer Tools
+Cloud Domains
+Cloud Endpoints
+Cloud External Key Manager
+Cloud Filestore
+Cloud Firestore
+Healthcare and Life Sciences
+Cloud HSM
+Cloud IDS
+Cloud Key Management Service
+Cloud Load Balancing
+Cloud Logging
+Cloud Machine Learning
+Cloud Memorystore
+Cloud Monitoring
+Cloud Multicast
+Cloud NAT
+Cloud Natural Language API
+Cloud Network Insights
+Cloud Profiler
+Cloud Run
+Cloud SDK - Client Libraries
+Cloud SDK - Google Cloud CLI
+Cloud Security Command Center
+Cloud Shell
+Cloud Source Repositories
+Cloud Spanner
+Cloud Storage for Firebase
+Cloud Talent Solution - Job Search
+Cloud Trace
+Cloud Translation
+Cloud Vision
+Cloud Workflows
+Cloud Workstations
+Colab Enterprise
+Contact Center AI Platform
+Contact Center Insights
+Container Registry
+Customer Experience Agent Studio
+Data Catalog
+Database Center
+Database Migration Service
+Dataform
+Dataplex
+Dataproc Metastore
+Datastream
+Developer Connect
+DevSite
+Dialogflow CX
+Dialogflow ES
+Document AI
+Document AI Warehouse
+Eventarc
+Financial Research agent in Gemini Enterprise
+Firebase AI Logic
+Firebase App Check
+Firebase App Hosting
+Firebase Authentication
+Firebase Hosting
+Firebase Phone Number Verification
+Firebase SQL Connect
+Firebase Test Lab
+Food Ordering AI Agent
+Game Servers
+Gemini Code Assist
+Gemini Data Analytics
+Gemini Enterprise
+Gemini Live Translate
+Gemini Notebook Enterprise
+Vertex Gemini API
+Gemini Transcribe
+GKE fleet management
+Google Antigravity for enterprises
+Google App Engine
+Google BigQuery
+Google Cloud Android App
+Google Cloud Bigtable
+Google Cloud Console
+Google Cloud Dataflow
+Google Cloud Dataproc
+Google Cloud Datastore
+Google Cloud Deploy
+Google Cloud DNS
+Google Cloud Functions
+Google Cloud Identity-Aware Proxy
+Google Cloud Infrastructure Components
+Google Cloud iOS App
+Google Cloud IoT
+Google Cloud Marketplace
+Google Cloud Migration Center
+Google Cloud NetApp Volumes
+Google Cloud Networking
+Google Cloud Pub/Sub
+Google Cloud Scheduler
+Google Cloud SQL
+Google Cloud Storage
+Google Cloud Support
+Google Cloud Tasks
+Google Compute Engine
+Google Distributed Cloud Edge
+Google Kubernetes Engine
+Hybrid Connectivity
+Identity and Access Management
+Identity Platform
+Vertex Imagen API
+Infrastructure Manager
+Integration Connectors
+Key Access Justifications
+Lending DocAI
+Looker (Google Cloud core)
+Looker Studio
+M4N
+Google Cloud Composer
+Managed Lustre
+Managed Service for Apache Kafka
+Managed Service for Microsoft Active Directory (AD)
+Mandiant Attack Surface Management
+Mandiant Hunt for Chronicle
+Mandiant Managed Defense
+Mandiant Security Validation
+Mandiant Threat Intelligence
+Media CDN
+Memorystore for Memcached
+Memorystore for Redis
+Memorystore for Redis Cluster
+Memorystore for Valkey
+Migrate to Virtual Machines
+Model Armor
+Vertex AI Model Monitoring
+Vertex AI Model Registry
+Network Connectivity Center
+Network Intelligence Center
+Network Security Integration
+Network Telemetry
+Operations
+Parallelstore
+Partner Cross-Cloud Interconnect
+Payment Gateway
+Persistent Disk
+Personalized Service Health
+Private Service Connect
+Procurement DocAI
+Provisioned Throughput
+Pub/Sub Lite
+RAG Engine on Agent Platform
+reCAPTCHA Enterprise
+Recommendation AI
+Recommender
+Resource Manager API
+Secret Manager
+Secure Source Manager
+Secure Web Proxy
+Service Directory
+Service Extensions
+Spectrum Access System
+Speech-to-Text
+Storage Transfer Service
+Text-to-Speech
+Traffic Director
+Transcoder API
+Unified Maintenance
+Vertex Veo API
+Vertex AI AutoML Image
+Vertex AI AutoML Tabular
+Vertex AI AutoML Text
+Vertex AI AutoML Video
+Vertex AI Data Labeling
+Vertex AI Explainable AI
+Vertex AI Managed Datasets
+Vertex AI Matching Engine
+Vertex AI Vizier
+Video Intelligence API
+Video Stitcher API
+Virtual Private Cloud (VPC)
+VMWare engine
+VPC Service Controls
+Web Risk

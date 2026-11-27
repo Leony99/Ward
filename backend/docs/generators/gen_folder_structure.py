@@ -30,13 +30,15 @@ ITEMS = [
     (2, "application-local.properties", "local profile: cookie without https and Ward ticking itself every minute", R),
     (2, "messages.properties", "error and report texts in English (the default)", R),
     (2, "messages_pt_BR.properties", "the same texts in Brazilian Portuguese", R),
-    (2, "db/migration/", "V1__init.sql (the tables), V2__check_schedules.sql (Flyway)", R),
+    (2, "db/migration/", "V1__init.sql (the tables) to V9__product_background.sql (Flyway)", R),
+    (2, "catalog/", "google-cloud.json, cloudflare.json: the products Ward knows (data, not code)", R),
     (2, "META-INF/additional-spring-…json", "description of the ward.* properties for the editor", R),
     (2, "static/", "empty in the project; the Dockerfile puts the screens' build here", R),
     (1, "src/test/java/com/leonycosta/ward/", "tests: one file per behavior", T),
     (2, "support/", "IntegrationTest (base), ApiResponse, TestMessages, TestcontainersConfig", T),
     (2, "auth/ project/ alert/ …", "tests live in the same package as the code they test", T),
     (1, "src/test/resources/static/", "a fake index.html to test SpaController", T),
+    (1, "src/test/resources/catalog/", "copies of Google's and Cloudflare's status-page names, to check the catalogs", T),
 ]
 
 tree("Ward: backend folder structure",

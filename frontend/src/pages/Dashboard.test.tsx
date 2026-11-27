@@ -86,8 +86,8 @@ describe('Dashboard', () => {
     renderDashboard()
 
     const summary = await screen.findByRole('region', { name: 'Dashboard summary' })
-    // Pack: Workers, Scheduler and Secret Manager up, Neon with a warning, Cloud Run down; Portfolio: Workers up
-    expect(await within(summary).findByText('4 up')).toBeInTheDocument()
+    // by provider — Pack: Cloudflare up, Google Cloud down (Cloud Run), Neon with a warning; Portfolio: Cloudflare up
+    expect(await within(summary).findByText('2 up')).toBeInTheDocument()
     expect(within(summary).getByText('1 warning')).toBeInTheDocument()
     expect(within(summary).getByText('1 down')).toBeInTheDocument()
     expect(within(summary).queryByText(/checked|waiting/)).not.toBeInTheDocument()

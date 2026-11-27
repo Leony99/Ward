@@ -232,25 +232,21 @@ public class CloudflareProvider implements Provider {
 
     // The account's resources by product key, each as Cloudflare returns it (only products with resources)
     private Map<String, List<JsonNode>> inventory(String accountId, String token) {
-        String a = "/accounts/" + accountId;
+        // every product of the catalog, where it says its resources are listed; one the token cannot read is left out
         Map<String, List<JsonNode>> found = new LinkedHashMap<>();
-        found.put(CloudflareProducts.WORKERS, list(optional(a + "/workers/scripts", token)));
-        found.put(CloudflareProducts.PAGES, list(optional(a + "/pages/projects", token)));
-        JsonNode r2 = optional(a + "/r2/buckets", token);
-        found.put(CloudflareProducts.R2, list(r2 == null ? null : r2.get("buckets")));
-        found.put(CloudflareProducts.D1, list(optional(a + "/d1/database", token)));
-        found.put(CloudflareProducts.KV, list(optional(a + "/storage/kv/namespaces", token)));
-        found.values().removeIf(List::isEmpty);
+        for (CloudflareProducts.Product product : CloudflareProducts.ALL) {
+            JsonNode answer = optional("/accounts/" + accountId + product.list(), token);
+            List<JsonNode> resources = list(answer == null || product.listField() == null ? answer : answer.get(product.listField()));
+            if (!resources.isEmpty()) {
+                found.put(product.key(), resources);
+            }
+        }
         return found;
     }
 
-    // a resource's name, as shown and ticked: a Worker's id, a KV namespace's title, the others' name
+    // a resource's name, as shown and ticked: the field the catalog names (a Worker's id, a KV namespace's title…)
     private static String name(String product, JsonNode resource) {
-        return switch (product) {
-            case CloudflareProducts.WORKERS -> text(resource, "id");
-            case CloudflareProducts.KV -> text(resource, "title");
-            default -> text(resource, "name");
-        };
+        return text(resource, CloudflareProducts.byKey(product).nameField());
     }
 
     private static Map<String, List<String>> names(Map<String, List<JsonNode>> inventory) {

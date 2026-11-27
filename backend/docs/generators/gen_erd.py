@@ -34,7 +34,7 @@ TABLES = {
     "provider_product": (1040, 400, MINT, "a product found in the provider (a row)", [
         ("id", "UUID", "PK"), ("project_provider_id", "UUID", "FK"), ("product", "VARCHAR(60)", "UK"),
         ("name", "VARCHAR(80)", ""), ("resources", "TEXT", ""), ("position", "INT", ""),
-        ("discovered_at", "TIMESTAMPTZ", "")]),
+        ("background", "BOOLEAN", ""), ("discovered_at", "TIMESTAMPTZ", "")]),
     "status_event": (1040, 640, VIOLET, "only the changes (down, back) and the first status", [
         ("id", "UUID", "PK"), ("product_id", "UUID", "FK"), ("status", "VARCHAR(20)", ""),
         ("occurred_at", "TIMESTAMPTZ", ""), ("detail_code", "VARCHAR(80)", ""), ("detail_args", "VARCHAR(300)", "")]),

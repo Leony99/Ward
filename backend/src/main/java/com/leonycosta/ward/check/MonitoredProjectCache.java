@@ -112,7 +112,7 @@ public class MonitoredProjectCache {
                 c.getProducts().stream()
                         .sorted(Comparator.comparingInt(ProviderProduct::getPosition))
                         .map(p -> new KnownProduct(p.getId(), p.getProduct(), p.getName(), p.resourceList(),
-                                p.getPosition()))
+                                p.getPosition(), p.isBackground()))
                         .toList(), c.chosenResources()));
     }
 

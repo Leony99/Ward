@@ -14,8 +14,12 @@ describe('providerTone', () => {
     expect(providerTone(provider('A', [product('Run', 'UP'), product('Db', 'WARNING')]))).toBe('warn')
   })
 
-  it('neutral: a product down or still checking, no access, not read yet, or no products', () => {
-    expect(providerTone(provider('A', [product('Db', 'WARNING'), product('Sql', 'DOWN')]))).toBe('neutral')
+  it('down: any product down (the box starts closed, so its colour says it)', () => {
+    expect(providerTone(provider('A', [product('Db', 'WARNING'), product('Sql', 'DOWN')]))).toBe('down')
+    expect(providerTone(provider('A', [product('Run', 'UP'), product('Sql', 'DOWN'), product('Fn', 'CHECKING')]))).toBe('down')
+  })
+
+  it('neutral: still checking, no access, not read yet, or no products', () => {
     expect(providerTone(provider('A', [product('Run', 'CHECKING')]))).toBe('neutral')
     expect(providerTone(provider('A', [product('Run', 'UP')], { unreachable: true }))).toBe('neutral')
     expect(providerTone(provider('A', [], { inspectedAt: null }))).toBe('neutral')
@@ -73,13 +77,21 @@ describe('projectSummary', () => {
 })
 
 describe('totals', () => {
-  it('adds up the products of every project: up, warnings and down apart (checking in none)', () => {
+  it('adds up the providers of every project by their colour: up, warning and down (checking in none)', () => {
     const projects = [
-      project('A', [provider('X', [product('Run', 'UP'), product('Fn', 'DOWN'), product('Db', 'WARNING')])]),
-      project('B', [provider('Y', [product('Key', 'UP'), product('Job', 'CHECKING')])]),
+      project('A', [
+        provider('X', [product('Run', 'UP'), product('Fn', 'DOWN'), product('Db', 'WARNING')]),
+        provider('W', [product('Workers', 'UP'), product('R2', 'WARNING')]),
+        provider('V', [product('Db', 'UP'), product('Key', 'UP')]),
+      ]),
+      project('B', [
+        provider('Y', [product('Key', 'UP')]),
+        provider('Z', [], { inspectedAt: null }),
+        provider('G', [product('Run', 'UP')], { unreachable: true }),
+      ]),
     ]
 
-    expect(totals(projects)).toEqual({ up: 2, warning: 1, down: 1 })
+    expect(totals(projects)).toEqual({ up: 2, warning: 1, down: 2 })
   })
 })
 

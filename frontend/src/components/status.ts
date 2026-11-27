@@ -28,9 +28,10 @@ export function projectSummary(providers: Provider[], t: TFunction): Summary {
 // The colour of a provider's box: 'up' (green) when it was read, has products and every one is UP; 'warn' (yellow) when
 // one has a WARNING and none is DOWN; otherwise 'neutral' (still checking, a product down, no access, nothing found:
 // the rows say what is wrong).
-export function providerTone(provider: Provider): 'up' | 'warn' | 'neutral' {
+export function providerTone(provider: Provider): 'up' | 'warn' | 'down' | 'neutral' {
   if (provider.unreachable || provider.inspectedAt === null || provider.products.length === 0) return 'neutral'
   const statuses = provider.products.map((p) => p.status)
+  if (statuses.includes('DOWN')) return 'down'
   if (statuses.every((s) => s === 'UP')) return 'up'
   if (statuses.includes('WARNING') && statuses.every((s) => s === 'UP' || s === 'WARNING')) return 'warn'
   return 'neutral'
@@ -42,13 +43,15 @@ export interface Totals {
   down: number
 }
 
-// The numbers at the top of the dashboard, adding up the products of every project ("checking" counts in neither)
+// The numbers at the top of the dashboard, adding up the providers of every project by the colour of their box
+// (providerTone): green = up, yellow = warning, red = down; a provider that could not be read counts as down, one still
+// checking (or with nothing found) in none
 export function totals(projects: Project[]): Totals {
-  const products = projects.flatMap((p) => p.providers).flatMap((p) => p.products)
+  const tones = projects.flatMap((p) => p.providers).map((p) => (p.unreachable ? 'down' : providerTone(p)))
   return {
-    up: products.filter((p) => p.status === 'UP').length,
-    warning: products.filter((p) => p.status === 'WARNING').length,
-    down: products.filter((p) => p.status === 'DOWN').length,
+    up: tones.filter((t) => t === 'up').length,
+    warning: tones.filter((t) => t === 'warn').length,
+    down: tones.filter((t) => t === 'down').length,
   }
 }
 

@@ -1,0 +1,144 @@
+{
+  "_about": "Cloudflare products Ward knows, in the order of the rows. key: stable, stored; name: on the row; statusComponent: its exact name on cloudflarestatus.com (layer 1); list: where the account's resources are listed (under /accounts/{id}); listField: the field holding the list when it is not the result itself; nameField: the field that names a resource; checks: what layer 2 checks (catalog.* message keys; none = exists = up). permission: an optional Read permission the product needs (a token without it is still accepted; the product just does not show). required: the Read permissions a token must have. CloudflareCatalogTest checks it against cloudflarestatus.com.",
+  "statusPage": "https://www.cloudflarestatus.com",
+  "everyProduct": [
+    {
+      "status": "DOWN",
+      "code": "catalog.cloudflare-gone"
+    }
+  ],
+  "required": [
+    "Workers Scripts Read",
+    "Account Analytics Read",
+    "Pages Read",
+    "Workers R2 Storage Read",
+    "D1 Read",
+    "Workers KV Storage Read",
+    "Zone Read",
+    "SSL and Certificates Read",
+    "Workers Routes Read"
+  ],
+  "products": [
+    {
+      "key": "workers",
+      "name": "Cloudflare Workers",
+      "statusComponent": "Workers",
+      "list": "/workers/scripts",
+      "nameField": "id",
+      "checks": [
+        {
+          "status": "DOWN",
+          "code": "catalog.cloudflare-no-deployment"
+        },
+        {
+          "status": "DOWN",
+          "code": "catalog.cloudflare-domain-inactive"
+        },
+        {
+          "status": "DOWN",
+          "code": "catalog.cloudflare-certificate"
+        },
+        {
+          "status": "DOWN",
+          "code": "catalog.cloudflare-limit-reached"
+        },
+        {
+          "status": "WARNING",
+          "code": "catalog.cloudflare-certificate-expiring"
+        },
+        {
+          "status": "WARNING",
+          "code": "catalog.cloudflare-limit-close"
+        }
+      ]
+    },
+    {
+      "key": "pages",
+      "name": "Cloudflare Pages",
+      "statusComponent": "Pages",
+      "list": "/pages/projects",
+      "nameField": "name",
+      "checks": [
+        {
+          "status": "DOWN",
+          "code": "catalog.cloudflare-no-deployment"
+        },
+        {
+          "status": "DOWN",
+          "code": "catalog.cloudflare-domain-inactive"
+        }
+      ]
+    },
+    {
+      "key": "r2",
+      "name": "Cloudflare R2",
+      "statusComponent": "R2",
+      "list": "/r2/buckets",
+      "listField": "buckets",
+      "nameField": "name"
+    },
+    {
+      "key": "d1",
+      "name": "Cloudflare D1",
+      "statusComponent": "D1",
+      "list": "/d1/database",
+      "nameField": "name",
+      "checks": [
+        {
+          "status": "DOWN",
+          "code": "catalog.cloudflare-database-full"
+        },
+        {
+          "status": "WARNING",
+          "code": "catalog.cloudflare-database-close"
+        }
+      ]
+    },
+    {
+      "key": "kv",
+      "name": "Workers KV",
+      "statusComponent": "Workers KV",
+      "list": "/storage/kv/namespaces",
+      "nameField": "title"
+    },
+    {
+      "key": "queues",
+      "name": "Cloudflare Queues",
+      "statusComponent": "Queues",
+      "list": "/queues",
+      "nameField": "queue_name",
+      "permission": "Queues Read"
+    },
+    {
+      "key": "durable-objects",
+      "name": "Durable Objects",
+      "statusComponent": "Durable Objects",
+      "list": "/workers/durable_objects/namespaces",
+      "nameField": "name"
+    },
+    {
+      "key": "hyperdrive",
+      "name": "Hyperdrive",
+      "statusComponent": "Hyperdrive",
+      "list": "/hyperdrive/configs",
+      "nameField": "name",
+      "permission": "Hyperdrive Read"
+    },
+    {
+      "key": "vectorize",
+      "name": "Vectorize",
+      "statusComponent": "Vectorize",
+      "list": "/vectorize/v2/indexes",
+      "nameField": "name",
+      "permission": "Vectorize Read"
+    },
+    {
+      "key": "workflows",
+      "name": "Cloudflare Workflows",
+      "statusComponent": "Workflows",
+      "list": "/workflows",
+      "nameField": "name",
+      "permission": "Workflows Read"
+    }
+  ]
+}

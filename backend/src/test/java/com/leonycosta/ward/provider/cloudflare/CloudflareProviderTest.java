@@ -111,8 +111,9 @@ class CloudflareProviderTest {
 
     // the inventory and layer 2
     MockResponse other(String path, RecordedRequest request) {
-        if (!path.endsWith("/scripts") && !path.endsWith("/projects") && !path.endsWith("/buckets")
-                && !path.endsWith("/database") && !path.endsWith("/namespaces")) {
+        // the inventory lists are the catalog's; anything else is a layer 2 read
+        boolean inventory = CloudflareProducts.ALL.stream().anyMatch(p -> path.equals("/accounts/" + ACCOUNT + p.list()));
+        if (!inventory) {
             layer2Calls.incrementAndGet();
         }
         if (path.equals("/graphql")) {
@@ -255,6 +256,31 @@ class CloudflareProviderTest {
                 .isEqualTo(Map.of("workers", List.of("pack-loja", "blog"), "r2", List.of("fotos")));
         assertThat(provider.resources(TOKEN)).containsEntry("workers", List.of("pack-loja", "blog"));
         assertThat(provider.resources("wrong-token")).isEmpty();
+    }
+
+    @Test
+    void theNewerProductsAreListedWhenTheTokenCanReadThem() {
+        api.put("/accounts/" + ACCOUNT + "/queues", "[{\"queue_name\":\"jobs\"}]");
+        api.put("/accounts/" + ACCOUNT + "/workers/durable_objects/namespaces", "[{\"name\":\"Room\"}]");
+        api.put("/accounts/" + ACCOUNT + "/hyperdrive/configs", "[{\"name\":\"pack-db\"}]");
+        api.put("/accounts/" + ACCOUNT + "/vectorize/v2/indexes", "[{\"name\":\"search\"}]");
+        api.put("/accounts/" + ACCOUNT + "/workflows", "[{\"name\":\"checkout\"}]");
+
+        assertThat(provider.validate(TOKEN).resources()).containsEntry("queues", List.of("jobs"))
+                .containsEntry("durable-objects", List.of("Room")).containsEntry("hyperdrive", List.of("pack-db"))
+                .containsEntry("vectorize", List.of("search")).containsEntry("workflows", List.of("checkout"));
+    }
+
+    @Test
+    void aProductTheTokenCannotReadIsLeftOutAndTheTokenIsStillAccepted() {
+        // "Queues Read" is optional: without it, Cloudflare answers 403 and Queues just does not show
+        errors.put("/accounts/" + ACCOUNT + "/queues", 403);
+        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"pack-loja\"}]");
+
+        var v = provider.validate(TOKEN);
+
+        assertThat(v.valid()).isTrue();
+        assertThat(v.resources()).containsOnlyKeys("workers");
     }
 
     // ------------------------------------------------------------------ inventory
