@@ -50,6 +50,10 @@ public class ProviderProduct {
     @Column(nullable = false)
     private int position;
 
+    // the app does not depend on it (never red); see ProductReport.background
+    @Column(nullable = false)
+    private boolean background;
+
     @Column(name = "discovered_at", nullable = false, updatable = false)
     private Instant discoveredAt = Instant.now();
 

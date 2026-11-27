@@ -208,6 +208,20 @@ class CheckServiceTest extends IntegrationTest {
     // ------------------------------------------------------------------ retry and the rule
 
     @Test
+    void aBackgroundProductReachesTheScreenMarkedAndNeverDown() {
+        Scenario c = projectWithDiscord();
+        answer(c, finds(run(ProductStatus.UP), new ProductReport("cloud-logging", "Cloud Logging", List.of("_Default"),
+                ProductStatus.DOWN, Detail.of("detail.provider-incident", "Logging is failing"), true)));
+        tick();
+
+        ApiResponse r = get("/api/projects", asUser(c.user())).expect(200);
+        String logging = "$.projects[0].providers[0].products[?(@.product == 'cloud-logging')]";
+        assertThat(r.list(logging + ".background")).containsExactly("true");
+        assertThat(r.list(logging + ".status")).containsExactly("WARNING");
+        assertThat(r.list("$.projects[0].providers[0].products[?(@.product == 'cloud-run')].background")).containsExactly("false");
+    }
+
+    @Test
     void aDownAnswerIsAskedOnceMoreAndABlipIsNotReported() {
         Scenario c = watchedProject();
         AtomicInteger calls = new AtomicInteger();

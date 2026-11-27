@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="866" viewBox="0 0 1300 866">
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="918" viewBox="0 0 1300 918">
 <defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
-<rect width="1300" height="866" fill="#0d1117"/>
+<rect width="1300" height="918" fill="#0d1117"/>
 <text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: backend folder structure</text>
 <text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Packages by feature: everything about projects lives in project/, everything about checks in check/, and so on.</text>
 <text x="40" y="102" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">FOLDER / FILE</text>
@@ -77,26 +77,33 @@
 <rect x="30" y="637" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 632 V649 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="654" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ db/migration/</text>
-<text x="560" y="654" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">V1__init.sql (the tables), V2__check_schedules.sql (Flyway)</text>
+<text x="560" y="654" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">V1__init.sql (the tables) to V9__product_background.sql (Flyway)</text>
 <path d="M80 658 V675 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="96" y="680" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">META-INF/additional-spring-…json</text>
-<text x="560" y="680" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">description of the ward.* properties for the editor</text>
+<text x="96" y="680" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ catalog/</text>
+<text x="560" y="680" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">google-cloud.json, cloudflare.json: the products Ward knows (data, not code)</text>
 <rect x="30" y="689" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 684 V701 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="96" y="706" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ static/</text>
-<text x="560" y="706" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">empty in the project; the Dockerfile puts the screens' build here</text>
-<path d="M54 710 V727 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="70" y="732" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ src/test/java/com/leonycosta/ward/</text>
-<text x="560" y="732" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">tests: one file per behavior</text>
+<text x="96" y="706" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">META-INF/additional-spring-…json</text>
+<text x="560" y="706" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">description of the ward.* properties for the editor</text>
+<path d="M80 710 V727 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="732" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ static/</text>
+<text x="560" y="732" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">empty in the project; the Dockerfile puts the screens' build here</text>
 <rect x="30" y="741" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
-<path d="M80 736 V753 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="96" y="758" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ support/</text>
-<text x="560" y="758" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">IntegrationTest (base), ApiResponse, TestMessages, TestcontainersConfig</text>
+<path d="M54 736 V753 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="758" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ src/test/java/com/leonycosta/ward/</text>
+<text x="560" y="758" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">tests: one file per behavior</text>
 <path d="M80 762 V779 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="96" y="784" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">auth/ project/ alert/ …</text>
-<text x="560" y="784" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">tests live in the same package as the code they test</text>
+<text x="96" y="784" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ support/</text>
+<text x="560" y="784" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">IntegrationTest (base), ApiResponse, TestMessages, TestcontainersConfig</text>
 <rect x="30" y="793" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
-<path d="M54 788 V805 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
-<text x="70" y="810" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ src/test/resources/static/</text>
-<text x="560" y="810" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">a fake index.html to test SpaController</text>
+<path d="M80 788 V805 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="96" y="810" font-size="13" font-weight="400" fill="#c9d1d9" text-anchor="start">auth/ project/ alert/ …</text>
+<text x="560" y="810" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">tests live in the same package as the code they test</text>
+<path d="M54 814 V831 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="836" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ src/test/resources/static/</text>
+<text x="560" y="836" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">a fake index.html to test SpaController</text>
+<rect x="30" y="845" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
+<path d="M54 840 V857 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
+<text x="70" y="862" font-size="13" font-weight="700" fill="#9cffc8" text-anchor="start">▸ src/test/resources/catalog/</text>
+<text x="560" y="862" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">copies of Google's and Cloudflare's status-page names, to check the catalogs</text>
 </svg>

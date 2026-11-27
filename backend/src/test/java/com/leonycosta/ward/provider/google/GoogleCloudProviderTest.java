@@ -60,6 +60,8 @@ class GoogleCloudProviderTest {
     private volatile boolean billingApiOff;
     private volatile boolean billingEnabled = true;
     private volatile String incidents = "[]";
+    // the asset types the last inventory search asked for (empty = every type)
+    private volatile List<String> searchedTypes = List.of();
     private volatile int statusPageCode = 200;
     private final Map<String, String> assetPages = new ConcurrentHashMap<>();
     private final Map<String, String> resources = new ConcurrentHashMap<>();
@@ -135,6 +137,7 @@ class GoogleCloudProviderTest {
                         + "google.rpc.ErrorInfo\",\"reason\":\"SERVICE_DISABLED\"}]}}");
             }
             String token = request.getUrl().queryParameter("pageToken");
+            searchedTypes = request.getUrl().queryParameterValues("assetTypes").stream().filter(t -> t != null).toList();
             return json(200, assetPages.getOrDefault(token == null ? "" : token, page(null)));
         }
         if (path.equals("/v1/projects/" + PROJECT + "/billingInfo")) {
@@ -162,6 +165,12 @@ class GoogleCloudProviderTest {
     private static String asset(String type, String host, String collection, String name) {
         return "{\"name\":\"//" + host + "/projects/" + PROJECT + "/locations/us-central1/" + collection + "/" + name
                 + "\",\"assetType\":\"" + type + "\",\"location\":\"us-central1\"}";
+    }
+
+    // a resource with labels, e.g. {"goog-managed-by":"cloudfunctions"}
+    private static String asset(String type, String host, String collection, String name, String labels) {
+        String plain = asset(type, host, collection, name);
+        return plain.substring(0, plain.length() - 1) + ",\"labels\":" + labels + "}";
     }
 
     private static String page(String next, String... results) {
@@ -472,6 +481,126 @@ class GoogleCloudProviderTest {
         assertThatThrownBy(() -> provider.inspect(new ProviderConnection(UUID.randomUUID(), UUID.randomUUID(),
                 "google-cloud", key))).satisfies(e -> assertThat(e.getMessage()).doesNotContain("PRIVATE KEY"));
         assertThat(Set.of(provider.toString())).allSatisfy(s -> assertThat(s).doesNotContain("PRIVATE"));
+    }
+
+    // ------------------------------------------------------------------ app or background
+
+    @Test
+    void googlesOwnBucketsAndRepositoriesAreBackground() {
+        assetPages.put("", page(null,
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-prod_cloudbuild"),
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "run-sources-pack-prod-us-central1"),
+                asset("artifactregistry.googleapis.com/Repository", "artifactregistry.googleapis.com", "repositories",
+                        "cloud-run-source-deploy")));
+
+        Inspection i = inspect();
+
+        assertThat(product(i, "cloud-storage").background()).isTrue();
+        assertThat(product(i, "artifact-registry").background()).isTrue();
+    }
+
+    @Test
+    void aResourceGoogleLabelsAsManagedIsBackground() {
+        assetPages.put("", page(null, asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "x-1",
+                "{\"goog-managed-by\":\"cloudfunctions\"}")));
+
+        assertThat(product(inspect(), "cloud-storage").background()).isTrue();
+    }
+
+    @Test
+    void oneResourceOfTheAppMakesTheProductTheApps() {
+        assetPages.put("", page(null,
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-fotos"),
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-prod_cloudbuild")));
+
+        assertThat(product(inspect(), "cloud-storage").background()).isFalse();
+    }
+
+    @Test
+    void anOutageOnABackgroundProductIsOnlyAWarning() {
+        assetPages.put("", page(null,
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-prod_cloudbuild")));
+        incidents = "[" + incident("Google Cloud Storage", "SERVICE_OUTAGE", null, "us-central1") + "]";
+
+        ProductReport storage = product(inspect(), "cloud-storage");
+
+        assertThat(storage.status()).isEqualTo(ProductStatus.WARNING);
+        assertThat(storage.detail().code()).isEqualTo("detail.provider-incident");
+    }
+
+    // ------------------------------------------------------------------ every product of the project
+
+    @Test
+    void theInventoryAsksForEveryResourceTypeNotOnlyTheCatalogs() {
+        assetPages.put("", page(null));
+        inspect();
+
+        assertThat(searchedTypes).isEmpty();
+    }
+
+    @Test
+    void productsTheCatalogKnowsAreRecognizedAppOrBackground() {
+        assetPages.put("", page(null,
+                asset("redis.googleapis.com/Instance", "redis.googleapis.com", "instances", "cache"),
+                asset("logging.googleapis.com/LogBucket", "logging.googleapis.com", "buckets", "_Default"),
+                asset("logging.googleapis.com/LogBucket", "logging.googleapis.com", "buckets", "_Required"),
+                asset("iam.googleapis.com/ServiceAccount", "iam.googleapis.com", "serviceAccounts",
+                        "872578691493-compute@developer.gserviceaccount.com")));
+
+        Inspection i = inspect();
+
+        assertThat(product(i, "memorystore-redis").name()).isEqualTo("Memorystore for Redis");
+        assertThat(product(i, "memorystore-redis").background()).isFalse();
+        // only what Google created by itself
+        assertThat(product(i, "cloud-logging").background()).isTrue();
+        assertThat(product(i, "iam").background()).isTrue();
+    }
+
+    @Test
+    void aProductIsBackgroundOnlyWhenAllItsResourcesAreGooglesOwnNeverByItsType() {
+        // the default network and its default rules: Google's; a network the person made: the app's
+        assetPages.put("", page(null,
+                asset("compute.googleapis.com/Network", "compute.googleapis.com", "networks", "default"),
+                asset("compute.googleapis.com/Firewall", "compute.googleapis.com", "firewalls", "default-allow-ssh"),
+                asset("iam.googleapis.com/ServiceAccount", "iam.googleapis.com", "serviceAccounts",
+                        "ward-reader@pack-prod.iam.gserviceaccount.com"),
+                asset("logging.googleapis.com/LogSink", "logging.googleapis.com", "sinks", "to-bigquery")));
+
+        Inspection i = inspect();
+        assertThat(product(i, "vpc-network").background()).isTrue();
+        assertThat(product(i, "iam").background()).isFalse();
+        assertThat(product(i, "cloud-logging").background()).isFalse();
+
+        assetPages.put("", page(null,
+                asset("compute.googleapis.com/Network", "compute.googleapis.com", "networks", "default"),
+                asset("compute.googleapis.com/Network", "compute.googleapis.com", "networks", "pack-vpc")));
+        assertThat(product(inspect(), "vpc-network").background()).isFalse();
+    }
+
+    @Test
+    void aTypeTheCatalogDoesNotKnowStillShowsAppUnlessGoogleMadeIt() {
+        assetPages.put("", page(null, asset("speech.googleapis.com/Config", "speech.googleapis.com", "configs", "cfg")));
+
+        ProductReport other = product(inspect(), "speech/Config");
+
+        assertThat(other.name()).isEqualTo("Config (speech)");
+        assertThat(other.resources()).containsExactly("cfg");
+        assertThat(other.status()).isEqualTo(ProductStatus.UP);
+        assertThat(other.background()).isFalse();
+
+        assetPages.put("", page(null, asset("speech.googleapis.com/Config", "speech.googleapis.com", "configs", "cfg",
+                "{\"goog-managed-by\":\"vertex-ai\"}")));
+        assertThat(product(inspect(), "speech/Config").background()).isTrue();
+    }
+
+    @Test
+    void partsOfOtherProductsAreNotProductsOfTheirOwn() {
+        assetPages.put("", page(null,
+                asset("run.googleapis.com/Revision", "run.googleapis.com", "revisions", "pack-api-00042-abc"),
+                asset("cloudresourcemanager.googleapis.com/Project", "cloudresourcemanager.googleapis.com", "projects", PROJECT),
+                asset("serviceusage.googleapis.com/Service", "serviceusage.googleapis.com", "services", "run.googleapis.com")));
+
+        assertThat(inspect().products()).isEmpty();
     }
 
     // ------------------------------------------------------------------ layer 1: the status page
