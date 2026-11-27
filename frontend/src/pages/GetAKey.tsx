@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProviders } from '../api/queries'
 import { KeyCli, KeyNotes, KeySteps } from '../components/KeyInstructions'
-import { hasKeyInstructions } from '../components/keys'
+import { hasCli, hasKeyInstructions, stepsTitle } from '../components/keys'
 
 // "How to get a key": choose a provider, see how to create its read-only key, in its console and with its CLI. The key
 // itself is sent in the project's window, which checks it.
 
-// Providers on the way: shown as "soon", not choosable
-const SOON = ['Cloudflare', 'Neon']
+// Providers on the way: shown as "soon", not choosable (none right now)
+const SOON: string[] = []
 
 export function GetAKey() {
   const { t } = useTranslation()
@@ -50,16 +50,20 @@ export function GetAKey() {
       {current && (
         <div className="mt-8 grid gap-8 md:grid-cols-2">
           <div className="grid content-start gap-3">
-            <h2 className="font-body text-[15px] font-bold tracking-normal">{t('keys.console', { name: current.name })}</h2>
+            <h2 className="font-body text-[15px] font-bold tracking-normal">{t(stepsTitle(current.key), { name: current.name })}</h2>
             <KeySteps provider={current.key} name={current.name} onPage />
           </div>
-          <div className="grid content-start gap-3">
-            <h2 className="font-body text-[15px] font-bold tracking-normal">{t('keys.cli', { tool: 'gcloud' })}</h2>
-            <KeyCli provider={current.key} />
-          </div>
+          {hasCli(current.key) && (
+            <div className="grid content-start gap-3">
+              <h2 className="font-body text-[15px] font-bold tracking-normal">{t('keys.cli', { tool: 'gcloud' })}</h2>
+              <KeyCli provider={current.key} />
+            </div>
+          )}
           <div className="grid gap-2 md:col-span-2">
             <KeyNotes provider={current.key} />
-            <p className="text-sm text-soft">{t('how.keys.send', { name: current.name })}</p>
+            <p className="text-sm text-soft">
+              {t(current.connectionForm === 'DIRECT' ? 'how.keys.sendConnection' : 'how.keys.send', { name: current.name })}
+            </p>
           </div>
         </div>
       )}

@@ -43,14 +43,15 @@
     "addProject": "Adicionar projeto",
     "legend": "Legenda",
     "legendUp": "no ar",
+    "legendWarning": "aviso",
     "legendDown": "fora",
-    "legendSleeping": "dormindo",
-    "legendPresent": "existe (sem status)",
     "legendChecking": "verificando"
   },
   "totals": {
     "label": "Totais",
     "up": "{{count}} no ar",
+    "warning_one": "{{count}} aviso",
+    "warning_other": "{{count}} avisos",
     "down": "{{count}} fora"
   },
   "time": {
@@ -61,6 +62,8 @@
   },
   "summary": {
     "down": "{{count}} fora",
+    "warning_one": "{{count}} aviso",
+    "warning_other": "{{count}} avisos",
     "allUp": "tudo no ar",
     "nothing": "nada para checar",
     "checking": "verificando"
@@ -98,7 +101,9 @@
     "connected": "Provedores conectados",
     "soon": "Os provedores chegam em breve — o Google Cloud é o primeiro.",
     "replaceKey": "Trocar chave",
-    "replaceKeyFor": "Trocar chave de {{name}}"
+    "replaceKeyFor": "Trocar chave de {{name}}",
+    "resources": "Recursos",
+    "resourcesOf": "Recursos de {{name}}"
   },
   "confirmDelete": {
     "title": "Excluir {{name}}?",
@@ -166,32 +171,49 @@
     "empty": "nenhum produto encontrado",
     "noAccess": "sem acesso",
     "up": "no ar",
-    "resources": "Recursos de {{name}}",
-    "others_one": "+ {{count}} outro: {{names}}",
-    "others_other": "+ {{count}} outros: {{names}}",
-    "othersList": "Outros produtos de {{name}}"
+    "warning": "aviso",
+    "resources": "Recursos de {{name}}"
   },
   "product": {
     "up": "no ar",
-    "sleeping": "dormindo",
-    "present": "existe",
+    "warning": "aviso",
     "checking": "verificando…",
     "ok": "ok {{time}}"
+  },
+  "warningTitle": {
+    "provider": "Aviso do provedor",
+    "project": "Aviso"
   },
   "detail": {
     "http-status": "HTTP {{0}}",
     "provider-error": "não foi possível ler o provedor: {{0}}",
     "timed-out": "tempo esgotado",
     "run-revision": "revisão {{0}}",
+    "run-revision-failed": "a revisão mais nova de {{0}} ({{1}}) falhou; a anterior continua no ar",
     "run-not-ready": "{{0}} fora do ar: {{1}}",
     "job-failed": "{{0}} falhou (código {{1}})",
     "job-paused": "{{0}} pausado",
     "provider-incident": "pane no provedor: {{0}}",
-    "billing-off": "faturamento desligado no projeto"
+    "provider-notice": "aviso do provedor: {{0}}",
+    "billing-off": "faturamento desligado no projeto",
+    "cloudflare-gone": "{{0}} não existe mais na conta da Cloudflare",
+    "cloudflare-no-deployment": "{{0}} não tem nada publicado",
+    "cloudflare-domain-inactive": "o domínio {{0}} não está ativo na Cloudflare",
+    "cloudflare-certificate": "o certificado de {{0}} não está ativo",
+    "cloudflare-certificate-expiring": "o certificado de {{0}} vence em {{1}} dias",
+    "cloudflare-limit-reached": "as {{0}} requisições diárias do plano grátis acabaram",
+    "cloudflare-limit-close": "{{0}} % das {{1}} requisições diárias do plano grátis usadas",
+    "cloudflare-database-full": "o banco {{0}} está cheio",
+    "cloudflare-database-close": "o banco {{0}} está {{1}} % cheio",
+    "neon-ok": "Flyway {{0}} · {{1}}",
+    "neon-size": "{{0}}",
+    "neon-unreachable": "não conecta: {{0}}",
+    "neon-quota": "o Neon parou o banco: {{0}}",
+    "neon-full": "o banco {{0}} chegou ao limite de {{1}}: gravações falham",
+    "neon-close": "o banco {{0}} está em {{1}} % do limite de {{2}}"
   },
   "guide": {
     "title": "Conectar {{name}}",
-    "intro": "O Ward lê o seu projeto com uma chave que só pode ler. Crie-a no seu próprio projeto:",
     "step1": "Ative três APIs no projeto: a Cloud Asset API (para listar o que existe), a Cloud Resource Manager API (para conferir o que a chave pode fazer) e a Cloud Billing API (para saber se o faturamento está ligado).",
     "step1Asset": "Abrir a Cloud Asset API",
     "step1ResourceManager": "Abrir a Cloud Resource Manager API",
@@ -203,13 +225,24 @@
     "commands": "Ou faça pelo gcloud, que não tem como errar o papel (no Cloud Shell, ou troque PROJECT pelo id do seu projeto)",
     "organization": "Está numa organização? Desde 2024, organizações novas bloqueiam a criação de chaves por padrão: um administrador pode desligar a política “Disable service account key creation” neste projeto.",
     "file": "Arquivo da chave (JSON)",
-    "paste": "Ou cole a chave",
-    "stored": "A chave é conferida de novo ao salvar, guardada criptografada e nunca mais mostrada.",
-    "check": "Conferir chave",
     "checking": "Conferindo…",
-    "accepted": "Chave aceita: {{account}}",
     "connect": "Conectar",
-    "use": "Usar esta chave"
+    "key": {
+      "intro": "O Ward lê o seu projeto com uma chave que só lê. Crie no seu próprio projeto:",
+      "paste": "Ou cole a chave",
+      "stored": "A chave é conferida de novo ao salvar, guardada criptografada e nunca mais mostrada.",
+      "check": "Checar chave",
+      "accepted": "Chave aceita: {{account}}",
+      "use": "Usar esta chave"
+    },
+    "direct": {
+      "intro": "O Ward conecta no seu banco com um usuário que só lê. Crie no seu próprio banco:",
+      "paste": "Cole a connection string",
+      "stored": "A connection string é conferida de novo ao salvar, guardada criptografada e nunca mais mostrada.",
+      "check": "Checar conexão",
+      "accepted": "Conexão aceita: {{account}}",
+      "use": "Usar esta conexão"
+    }
   },
   "key": {
     "invalid": "não é uma chave válida",
@@ -220,7 +253,18 @@
     "asset-api-off": "ative a Cloud Asset API no projeto {{0}}",
     "resource-manager-off": "ative a Cloud Resource Manager API no projeto {{0}}",
     "billing-api-off": "ative a Cloud Billing API no projeto {{0}}",
-    "key-id": "isto é o ID da chave, não a chave: envie o arquivo JSON baixado ao criar a chave"
+    "key-id": "isto é o ID da chave, não a chave: envie o arquivo JSON baixado ao criar a chave",
+    "cloudflare-inactive": "a Cloudflare não aceita este token: está errado, desativado ou vencido",
+    "cloudflare-not-a-token": "isto não é um token da Cloudflare: cole só o token (uma linha só, de letras, números, - e _), não o comando de teste",
+    "cloudflare-one-account": "o token precisa alcançar exatamente uma conta: em \"Account Resources\" escolha só a conta deste projeto",
+    "cloudflare-can-write": "o token pode alterar coisas ({{0}}): o Ward só aceita permissões de leitura (Read)",
+    "cloudflare-missing": "falta ao token a permissão {{0}}",
+    "cloudflare-cannot-confirm": "o Ward não consegue ler as permissões do token para confirmar que ele só lê: acrescente \"API Tokens Read\" (Account → API Tokens Read, ou User → API Tokens Read num token de usuário)",
+    "neon-not-a-connection": "isto não é uma connection string: cole no formato postgresql://usuário:senha@host/banco",
+    "neon-not-neon": "o Ward só conecta no Neon: o host precisa terminar em .neon.tech (porta 5432)",
+    "neon-refused": "o Neon recusou o usuário ou a senha: confira, ou crie o usuário de novo",
+    "neon-unreachable": "o Ward não conseguiu chegar ao banco: {{0}}",
+    "neon-can-write": "este usuário pode alterar o banco ({{0}}): crie um que só lê, como nos passos"
   },
   "menu": {
     "label": "Menu",
@@ -231,6 +275,7 @@
     },
     "projects": "Projetos",
     "howWorks": "Como o Ward funciona",
+    "providers": "Provedores",
     "getKey": "Como pegar a chave",
     "open": "Abrir o menu",
     "close": "Fechar o menu",
@@ -276,11 +321,13 @@
       "title": "Como pegar a chave",
       "intro": "O Ward lê cada provedor com uma chave que só lê, criada na sua própria conta: nada liga a sua conta à do Ward. Escolha o provedor:",
       "soon": "em breve",
-      "send": "Depois envie a chave na janela do projeto: Projetos → + Novo projeto (ou Editar) → + Provedor → {{name}}. O Ward confere a chave antes de aceitar."
+      "send": "Depois envie a chave na janela do projeto: Projetos → + Novo projeto (ou Editar) → + Provedor → {{name}}. O Ward confere a chave antes de aceitar.",
+      "sendConnection": "Depois cole a connection string na janela do projeto: Projetos → + Novo projeto (ou Editar) → + Provedor → {{name}}. O Ward confere antes de aceitar."
     }
   },
   "keys": {
     "console": "No console do {{name}}",
+    "dashboard": "No painel da {{name}}",
     "cli": "Pelo {{tool}}",
     "step5Page": "Guarde o arquivo: ele é enviado na janela do projeto (veja abaixo).",
     "google": {
@@ -291,6 +338,75 @@
         "roles": "Dá à conta só os quatro papéis de leitura.",
         "key": "Cria o arquivo da chave ward-key.json na pasta atual. Envie ao Ward e depois apague do seu computador."
       }
+    },
+    "cloudflare": {
+      "step1": "Abra API Tokens (My Profile → API Tokens, ou Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
+      "step1Link": "Abrir API Tokens",
+      "step2": "Permissões, todas <b>Read</b>:<br/>Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read e API Tokens Read;<br/>Zone → Zone Read, SSL e Certificates Read e Workers Routes Read.<br/>Um token criado em <b>My Profile</b> precisa também de <b>User → API Tokens Read</b>, para o Ward ler as permissões dele.<br/><b>Nada com Edit ou Write</b>: o Ward recusa tokens que podem alterar coisas.",
+      "step3": "<b>Account Resources:</b> inclua só a conta deste projeto. <b>Zone Resources:</b> as zonas do site dele (ou todas as zonas dessa conta).",
+      "step4": "Crie o token e copie: a Cloudflare mostra ele só uma vez.",
+      "step5": "Cole aqui e confira; depois marque quais Workers, Pages, buckets ou bancos este projeto usa.",
+      "step5Page": "Guarde o token: ele é colado na janela do projeto (veja abaixo), onde você também marca quais recursos este projeto usa.",
+      "note": "Uma conta da Cloudflare costuma ter vários sites, e o token alcança a conta inteira: o Ward só checa os recursos que você marcar para o projeto."
+    },
+    "neon": {
+      "step1": "Abra o projeto no console do Neon → SQL Editor, no banco que o app usa.",
+      "step1Link": "Abrir o console do Neon",
+      "step2": "Rode isto, com uma senha longa <b>só de letras e números</b> (ela vai dentro da connection string):",
+      "step2Note": "A segunda linha só se o app usa Flyway. <b>Crie o usuário por SQL, não na página Roles</b>: os usuários criados lá podem alterar o banco, e o Ward recusa.",
+      "step3": "Clique em Connect e copie o host da conexão (ep-….neon.tech).",
+      "step4": "Cole aqui neste formato e cheque:",
+      "step4Page": "Guarde a string, neste formato: ela é colada na janela do projeto (veja abaixo).",
+      "note": "O Ward conecta na agenda do projeto: um banco dormindo acorda a cada checagem e gasta horas de computação."
     }
+  },
+  "resources": {
+    "question": "Quais recursos este projeto usa?",
+    "tickOne": "Marque pelo menos um.",
+    "none": "A conta ainda não tem recursos que o Ward conhece (Workers, Pages, R2, D1, KV).",
+    "use": "Usar estes",
+    "products": {
+      "workers": "Workers",
+      "pages": "Pages",
+      "r2": "R2",
+      "d1": "D1",
+      "kv": "Workers KV"
+    }
+  },
+  "providers": {
+    "title": "Provedores",
+    "intro": "O que o Ward vigia em cada provedor. A camada 1 é a página de status pública do provedor; a camada 2 é o seu projeto dentro dele, lido com uma chave ou uma conexão que só lê. Vermelho para o projeto, amarelo é um aviso, verde é no ar.",
+    "statusPage": "Página de status:",
+    "everyProduct": "Em todos os produtos",
+    "form": {
+      "STATUS_PAGE": "Só página de status",
+      "READ_ONLY_KEY": "Chave só leitura",
+      "DIRECT": "Conexão direta"
+    },
+    "columns": {
+      "product": "Produto",
+      "layer1": "Camada 1 · página de status",
+      "layer2": "Camada 2 · seu projeto"
+    }
+  },
+  "catalog": {
+    "exists": "existe, sem incidente = no ar",
+    "cloudflare-gone": "um recurso marcado não existe mais na conta",
+    "cloudflare-no-deployment": "nada publicado (sem deploy ativo)",
+    "cloudflare-domain-inactive": "um domínio ou rota numa zona que não está ativa",
+    "cloudflare-certificate": "um certificado inativo ou vencido",
+    "cloudflare-limit-reached": "plano grátis: limite diário de requisições atingido",
+    "cloudflare-certificate-expiring": "um certificado vence em até 14 dias",
+    "cloudflare-limit-close": "plano grátis: 80 % das requisições diárias usadas",
+    "cloudflare-database-full": "um banco no limite de tamanho (gravações falham)",
+    "cloudflare-database-close": "um banco em 80 % do limite de tamanho",
+    "google-billing-off": "faturamento desligado (o Google para os serviços do projeto)",
+    "google-run-not-ready": "um serviço não está pronto",
+    "google-run-revision-failed": "a revisão mais nova falhou; a anterior continua no ar",
+    "google-job-failed": "a última execução de um job falhou",
+    "neon-unreachable": "o Ward não conecta (tempo esgotado, banco desligado, erro do Neon)",
+    "neon-quota": "uma cota do Neon acabou (horas de computação, transferência)",
+    "neon-full": "o banco no limite de tamanho (gravações falham)",
+    "neon-close": "o banco em 80 % do limite de tamanho"
   }
 }

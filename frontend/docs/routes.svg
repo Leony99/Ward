@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="956" viewBox="0 0 1560 956">
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1120" viewBox="0 0 1560 1120">
 <defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
-<rect width="1560" height="956" fill="#0d1117"/>
+<rect width="1560" height="1120" fill="#0d1117"/>
 <text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: frontend routes</text>
-<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Four screens, defined in src/router.tsx (TanStack Router). In production, Spring returns index.html for all and React</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Five screens, defined in src/router.tsx (TanStack Router). In production, Spring returns index.html for all and React</text>
 <text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">decides which one to show. Every API call goes through src/api/client.ts (session cookie + X-XSRF-TOKEN + Accept-Language).</text>
 <text x="40" y="120" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Every text comes from src/i18n/en.json or pt-BR.json: the browser language decides first, then the PT | EN switch.</text>
 <rect x="40" y="150" width="1480" height="160" rx="8" fill="#161b22" stroke="#62f0ff" stroke-opacity="0.5"/>
@@ -54,18 +54,31 @@
 <text x="1000" y="668" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/me  (the shell: user and language)</text>
 <text x="1000" y="688" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The rest is fixed text (src/i18n).</text>
 <text x="1000" y="708" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">No session (401): back to /sign-in.</text>
-<rect x="40" y="782" width="1480" height="140" rx="8" fill="#161b22" stroke="#e3b341" stroke-opacity="0.5"/>
-<rect x="40" y="782" width="4" height="140" rx="2" fill="#e3b341"/>
-<text x="62" y="814" font-size="22" font-weight="700" fill="#e3b341" text-anchor="start">/how-to-get-a-key</text>
-<text x="62" y="836" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">src/pages/GetAKey.tsx</text>
+<rect x="40" y="782" width="1480" height="140" rx="8" fill="#161b22" stroke="#9cffc8" stroke-opacity="0.5"/>
+<rect x="40" y="782" width="4" height="140" rx="2" fill="#9cffc8"/>
+<text x="62" y="814" font-size="22" font-weight="700" fill="#9cffc8" text-anchor="start">/providers</text>
+<text x="62" y="836" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">src/pages/Providers.tsx</text>
 <text x="380" y="808" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT SHOWS</text>
-<text x="380" y="832" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• In the shell: side panel (How to get a key marked)</text>
-<text x="380" y="852" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• One button per provider with a key (Cloudflare, Neon: soon)</text>
-<text x="380" y="872" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• The chosen one: console steps and CLI commands, each explained</text>
-<text x="380" y="892" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• (KeyInstructions, the same as the project modal's guide)</text>
+<text x="380" y="832" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• In the shell: side panel (Providers marked)</text>
+<text x="380" y="852" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• One section per provider: its connection form and status page</text>
+<text x="380" y="872" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• Checks on every product (Google: billing off)</text>
+<text x="380" y="892" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• A table: product · layer 1 (status-page component) · layer 2 (checks, red or yellow)</text>
 <text x="1000" y="808" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="start" letter-spacing="2">WHERE THE DATA COMES FROM</text>
-<text x="1000" y="832" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/providers  (which providers have a key, once)</text>
+<text x="1000" y="832" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/providers  (each provider with its catalog, once)</text>
 <text x="1000" y="852" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/me  (the shell: user and language)</text>
-<text x="1000" y="872" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The rest is fixed text (src/i18n).</text>
-<text x="1000" y="892" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">No session (401): back to /sign-in.</text>
+<text x="1000" y="872" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">No session (401): back to /sign-in.</text>
+<rect x="40" y="946" width="1480" height="140" rx="8" fill="#161b22" stroke="#e3b341" stroke-opacity="0.5"/>
+<rect x="40" y="946" width="4" height="140" rx="2" fill="#e3b341"/>
+<text x="62" y="978" font-size="22" font-weight="700" fill="#e3b341" text-anchor="start">/how-to-get-a-key</text>
+<text x="62" y="1000" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">src/pages/GetAKey.tsx</text>
+<text x="380" y="972" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">WHAT IT SHOWS</text>
+<text x="380" y="996" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• In the shell: side panel (How to get a key marked)</text>
+<text x="380" y="1016" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• One button per provider with steps (Cloudflare, Google Cloud, Neon)</text>
+<text x="380" y="1036" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• The chosen one: console steps (Neon: the SQL), CLI commands when there is a CLI</text>
+<text x="380" y="1056" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">• (KeyInstructions, the same as the project modal's guide)</text>
+<text x="1000" y="972" font-size="10" font-weight="700" fill="#8f76ff" text-anchor="start" letter-spacing="2">WHERE THE DATA COMES FROM</text>
+<text x="1000" y="996" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/providers  (which providers have a key, once)</text>
+<text x="1000" y="1016" font-size="12" font-weight="400" fill="#e3b341" text-anchor="start">GET /api/me  (the shell: user and language)</text>
+<text x="1000" y="1036" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The rest is fixed text (src/i18n).</text>
+<text x="1000" y="1056" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">No session (401): back to /sign-in.</text>
 </svg>

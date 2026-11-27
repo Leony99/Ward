@@ -13,6 +13,7 @@ Ward's screens: sign-in and the dashboard with the project cards. It is a SPA (R
 - [Languages](#languages)
 - [The menu](#the-menu)
 - [How Ward works](#how-ward-works)
+- [Providers](#providers)
 - [How to get a key](#how-to-get-a-key)
 - [The dashboard](#the-dashboard)
 - [Look](#look)
@@ -22,7 +23,7 @@ Ward's screens: sign-in and the dashboard with the project cards. It is a SPA (R
 | Part | Technology |
 |---|---|
 | Base | React 19, Vite 8, TypeScript |
-| Routes | TanStack Router (`/sign-in`; inside the shell, `/`, `/how-it-works` and `/how-to-get-a-key`) |
+| Routes | TanStack Router (`/sign-in`; inside the shell, `/`, `/how-it-works`, `/providers` and `/how-to-get-a-key`) |
 | API data | TanStack Query (cache and automatic refresh) |
 | Languages | i18next + react-i18next (`src/i18n/en.json` and `pt-BR.json`) |
 | Style | Tailwind CSS 4, with Ward's colors in `@theme` (`src/styles.css`) |
@@ -71,7 +72,7 @@ frontend/
 ├── vite.config.ts            plugins, proxy to Spring and test configuration
 └── src/
     ├── main.tsx              turns on React Query, the router and the languages
-    ├── router.tsx            the routes: /sign-in, and inside the shell / (projects), /how-it-works and /how-to-get-a-key
+    ├── router.tsx            the routes: /sign-in, and inside the shell / (projects), /how-it-works, /providers and /how-to-get-a-key
     ├── styles.css            Tailwind, Ward's colors, glass, buttons, background
     ├── api/
     │   ├── client.ts         every API call (CSRF, Accept-Language, 401, errors)
@@ -87,8 +88,8 @@ frontend/
     ├── components/
     │   ├── ProjectCard.tsx   the card: summary, ↻ check now, one box per provider, ⋯ menu (Edit, Notifications, Delete)
     │   ├── SortableProjects.tsx  makes the cards draggable; reorder.ts computes the new order
-    │   ├── ProviderBox.tsx   a box: the provider's name, its products with a status as rows, those that only exist folded into "+ 2 more: …" (opens them), "checking…", "no products found", "no access" or, with every product fine, "up"
-    │   ├── ProductRow.tsx    a row: status mark, product name, cyan resource count, detail; opens the resources on click
+    │   ├── ProviderBox.tsx   a box: the provider's name, every product as a row, "checking…", "no products found", "no access", or its colour: green "up" (all up) or yellow "warning"
+    │   ├── ProductRow.tsx    a row: status mark, product name, cyan resource count, detail; opens its warning and resources on click
     │   ├── StatusMark.tsx    the status mark (diamond, or a circle for "exists")
     │   ├── Totals.tsx        "6 up · 1 down"
     │   ├── Shell.tsx         around the signed-in pages: the side panel (logo, menu, PT | EN and photo; collapsible) and the page; no top bar. On a phone a thin bar (☰ and logo) opens the panel over the page
@@ -99,14 +100,15 @@ frontend/
     │   ├── useNow.ts         the current time every second (so the "12 s ago" moves)
     │   ├── Modal.tsx         base of the modals (Esc, click outside, trapped focus, animation) and the form styles
     │   ├── ProjectModal.tsx  create and edit: name, description, the connected providers (↑ ↓ ×, + Provider, Replace key) and the schedule
-    │   ├── ProviderKeyGuide.tsx  the guide in the project modal: the key's steps, then the key, "Check key" and the problems
-    │   ├── KeyInstructions.tsx  how to create a provider's read-only key: console steps, CLI commands each explained (shared by the guide and How to get a key); keys.ts says which providers have them
+    │   ├── ProviderKeyGuide.tsx  the guide in the project modal: the key's steps, then the key, "Check key", the problems and, for Cloudflare, the resources to tick; for Neon (a direct connection) the same with a connection string and "Check connection"
+    │   ├── ResourcePicker.tsx  the checkboxes of the resources a key reaches, by product (resources.ts: the helpers)
+    │   ├── KeyInstructions.tsx  how to create a provider's read-only key: console steps, CLI commands each explained (shared by the guide and How to get a key): Google Cloud (console and gcloud), Cloudflare (dashboard only) and Neon (the SQL that creates a read-only user); keys.ts says which providers have them, which have a CLI and the guide's words by connection form
     │   ├── ConfirmDelete.tsx deletes only after typing the project name
     │   ├── NotificationsModal.tsx  the report choice; e-mail, Discord and WhatsApp (soon), with "Send test"
     │   ├── ScheduleField.tsx the "Check" section of the project modal: every N minutes or fixed times
     │   ├── ProjectNotifications.tsx  fetches the channels from the API and opens the modal
     │   ├── Brand.tsx, Background.tsx
-    ├── pages/                SignIn, Dashboard (projects), HowItWorks, GetAKey
+    ├── pages/                SignIn, Dashboard (projects), HowItWorks, Providers, GetAKey
     └── test/                 setup.ts (jest-dom, English per test), data.ts (sample projects) and app.tsx (renderApp: the real routes at a path)
 ```
 
@@ -145,6 +147,7 @@ Every signed-in page sits in the **shell** (`Shell`): a **side panel** on the le
 |---|---|---|
 | Monitoring | Projects | `/` |
 | How | How Ward works | `/how-it-works` |
+| How | Providers | `/providers` |
 | How | How to get a key | `/how-to-get-a-key` |
 
 - **Collapse:** a round handle on the panel's right edge, halfway down, shrinks the panel to its icons (its arrow turns, and the same handle opens it again): the logo alone, the page icons, PT over EN and the photo. Collapsed, each page's name is still read by screen readers and shows on hover. The choice is kept in this browser (`localStorage`, `ward.menu.collapsed`); if the browser refuses its storage, the menu just starts open.
@@ -156,33 +159,41 @@ Every signed-in page sits in the **shell** (`Shell`): a **side panel** on the le
 `/how-it-works` (`HowItWorks`) explains the check, with a link to [How to get a key](#how-to-get-a-key):
 
 - **How a provider is checked:** the four steps in order, as blocks with arrows (down on a phone): inventory → layer 1, the provider (its public status page) → layer 2, the project (the read-only key: billing, then each resource) → up, each saying where it comes from and what turns a row red; then why the order matters, what happens when a status page does not answer, and what is not checked. The same as the main README's [How a provider is checked](../README.md#how-a-provider-is-checked).
+## Providers
+
+`/providers` (`Providers`) shows what Ward watches at each provider, from the backend's catalog (`GET /api/providers`, the `catalog` of each), so a new provider appears here by itself:
+
+- One section per provider: its name, its **connection form** (status page only, read-only key, direct connection) and a link to its status page.
+- Checks that apply to every product above the table ("On every product": Google's billing off, Cloudflare's ticked resource gone).
+- A table: **product · layer 1** (the status-page component it follows) **· layer 2** (each check with a small diamond in its colour: red stops the project, yellow is a warning, green is "exists, with no incident = up"). The check texts are `catalog.*` in `src/i18n`.
+- The menu icon: stacked layers, thin like the others.
+
 ## How to get a key
 
 `/how-to-get-a-key` (`GetAKey`) shows how to create each provider's read-only key:
 
-- A button per provider with key instructions (`GET /api/providers`, kept by `keys.ts`); Cloudflare and Neon show as "soon", disabled. The chosen one shows its console steps and its CLI (Google: `gcloud`), where to run it and each command with what it does, plus how to send the key (in the project's window, which checks it). The console's last step says to keep the file for that window (`KeySteps onPage`), not "send it here" as in the project's guide. The key itself is never typed on this page.
+- A button per provider with key instructions (`GET /api/providers`, kept by `keys.ts`): Google Cloud, Cloudflare and Neon (nothing is "soon" now; the `SOON` list stays for the next ones). Neon's steps: the Neon console's SQL Editor, the SQL that creates `ward_reader` (only `SELECT` on `flyway_schema_history`; "create it with SQL, not on the Roles page"), Connect → the host, and the connection string's shape; a note says a sleeping database wakes up for each check. The chosen one shows its steps ("In the Google Cloud console", "In the Cloudflare dashboard") and, when it has one, its CLI (Google: `gcloud`; Cloudflare has none, since wrangler cannot create API tokens), where to run it and each command with what it does, plus how to send the key (in the project's window, which checks it). The console's last step says to keep the file for that window (`KeySteps onPage`), not "send it here" as in the project's guide. The key itself is never typed on this page.
 - The steps come from `KeyInstructions`, the same component as the project modal's guide, so both always say the same.
 
 ## The dashboard
 
 - One card per project, plus the "Add project" card. Without projects, an invitation shows.
 - **Order:** drag a card to another place (mouse or touch on the whole card, after 8 px of movement, so clicks on its buttons still work; keyboard: Tab to the card, Space, arrows, Space, or Esc to cancel). The dashboard changes right away and the order is saved in the account (`PUT /api/projects/order`); if the API refuses, the cards go back and a message shows. A new project goes to the end.
-- **Card:** name, description and a badge with the summary (`2 down`, `all up`, `checking` or `nothing to check`). Down = products down plus boxes that could not be read; sleeping and existing products count as fine. With something down, the border turns red. The footer shows `3 providers · 7 products` and the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without providers. The next time is in the project's time zone.
+- **Card:** name, description and a badge with the summary (`2 down`, else `1 warning` in yellow, else `checking` or `all up`; `nothing to check` without providers). Down = products down plus boxes that could not be read. With something down, the border turns red. The footer shows `3 providers · 7 products` and the project's own checks: `last check 4 min ago · next at 07:00` (another day: `next at Nov 22, 06:00`), `waiting for the first check · next at …`, or `nothing to check` without providers. The next time is in the project's time zone.
 - **Check now** (↻ next to the ⋯, only when the project has providers): `POST /api/projects/{id}/check`. The icon spins while the API checks (up to ~15 s), then the dashboard is fetched again. It only sends a report if something went down or came back up. An error (e.g. another check still running) shows under the card's footer until the next try.
-- **Boxes** (one per connected provider, stacked in the project's order): only the provider's name ("Google Cloud") and how many products. Before its first read: "checking…"; read without products: "no products found". A provider that could not be read: red border, "no access", the reason, and its products dimmed with their last status. A provider read with every product fine (up, sleeping or existing): green border and "up" beside the count (`providerUp` in `status.ts`); with a product down or still checking it stays neutral, and the rows say what is wrong.
-- **Rows** (one per product): the status mark, only the product's name ("Google Cloud Run", never a resource such as "pack-api"), the number of resources in cyan next to the name when there are several, and on the right the status in a word (or, when down, the reason). A row with resources opens their names on click (and closes on a second click).
+- **Boxes** (one per connected provider, stacked in the project's order): only the provider's name ("Google Cloud") and how many products. Before its first read: "checking…"; read without products: "no products found". A provider that could not be read: red border, "no access", the reason, and its products dimmed with their last status. Otherwise its colour follows its products (`providerTone` in `status.ts`): every product up = green border and "up" beside the count; a warning and nothing down = yellow border and "warning"; a product down or still checking = neutral (the rows say what is wrong). Every product is a row: nothing is folded.
+- **Rows** (one per product): the status mark, only the product's name ("Google Cloud Run", never a resource such as "pack-api"), the number of resources in cyan next to the name when there are several, and on the right the status in a word (or, when down, the reason). A row with resources or a warning lights up under the pointer (a stronger tint of its own colour) and opens on click (and closes on a second click): the warning, then the resources' names.
 
   | Status | Mark | On the right |
   |---|---|---|
   | `UP` | solid mint diamond | "up" in mint; the provider's detail, or "ok 4 min ago", on hover |
+  | `WARNING` | solid yellow diamond | "warning" in yellow; opening the row (click) shows the warning on top: "Notice from the provider" when it comes from the provider's status page (layer 1), "Warning" when it is about the project inside the provider (layer 2) (`warningParts` in `status.ts`), then the resources |
   | `DOWN` | red diamond, pulsing | the provider's detail (`HTTP 503`) |
-  | `SLEEPING` | grey diamond, half filled | "sleeping" |
-  | `PRESENT` | grey circle | "exists" (for a provider that cannot say more; Google Cloud no longer uses it, see [How a provider is checked](../README.md#how-a-provider-is-checked)) |
   | `CHECKING` | cyan outline | "checking…" |
 
 - **No arrows** for now (decided with Leony).
 - **Refresh:** the data comes again every 30 s, and the "12 s ago" moves every second without calling the API. There is no global "checked" line at the top: each project runs on its own schedule.
-- **Create and edit** ("+ New project", the "Add project" card or "Edit" in the ⋯ menu): name, description and the **Providers** panel: the connected ones in box order (↑ ↓ change the order, × removes) and "+ Provider", a small menu with the providers Ward offers (`GET /api/providers`, `useProviders`) that are not connected yet. While Ward offers none, the panel says "Providers arrive soon — Google Cloud is the first." A connected provider Ward no longer offers still shows (by name) and can be removed. **A provider that needs a key** (Google Cloud) opens a guide instead of being added: the 5 steps to create a read-only service account key in the person's own project (the Cloud Asset, Cloud Resource Manager and Cloud Billing APIs on, with a link to each; only the roles Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser, with "not Admin, Developer or Editor" in bold; a JSON key), the same as `gcloud` commands (which cannot pick a wrong role), a note for organizations (key creation blocked by default since 2024), then the key (file or pasted) and "Check key" (`POST /api/providers/{key}/validate`, `useCheckKey`). Problems show translated (`key.*`); only an accepted key can be connected, and its row shows the account and "Replace key". The request carries `providers: [{provider, credentials}]`, with the key only when new or replaced; Ward finds the products by itself. A backend error shows in the modal, which stays open.
+- **Create and edit** ("+ New project", the "Add project" card or "Edit" in the ⋯ menu; a wider modal, 760 px, whose panels can shrink — `min-w-0` in `panelStyle`, since a fieldset is otherwise as wide as its longest line — so a long account truncates instead of scrolling sideways): name, description and the **Providers** panel: the connected ones in box order (↑ ↓ change the order, × removes) and "+ Provider", a small menu with the providers Ward offers (`GET /api/providers`, `useProviders`) that are not connected yet. While Ward offers none, the panel says "Providers arrive soon — Google Cloud is the first." A connected provider Ward no longer offers still shows (by name) and can be removed. **A provider that needs a key** (Google Cloud) opens a guide instead of being added: the 5 steps to create a read-only service account key in the person's own project (the Cloud Asset, Cloud Resource Manager and Cloud Billing APIs on, with a link to each; only the roles Cloud Asset Viewer, Cloud Run Viewer, Cloud Scheduler Viewer and Browser, with "not Admin, Developer or Editor" in bold; a JSON key), the same as `gcloud` commands (which cannot pick a wrong role), a note for organizations (key creation blocked by default since 2024), then the key (file or pasted) and "Check key" (`POST /api/providers/{key}/validate`, `useCheckKey`). Problems show translated (`key.*`); only an accepted key can be connected, and its row shows the account and "Replace key". **Cloudflare** opens its own guide (a custom token with only Read permissions, pasted); after "Check key" the account's resources show as checkboxes by product ("Which resources does this project use?"), and Connect needs one ticked. **Neon** (a direct connection) opens its guide with the SQL steps; the words follow the provider's `connectionForm` (`guideWords` in `keys.ts`): "Paste the connection string", "Check connection", "Connection accepted: neondb · ward_reader · sa-east-1", no file input and nothing to tick. Cloudflare's row then shows the choice (`Workers: pack-loja`) and a "Resources" button, which loads what the stored token reaches (`GET /api/projects/{id}/providers/cloudflare/resources`) with the choice ticked. The request carries `providers: [{provider, credentials, resources}]`, with the key only when new or replaced and the ticked resources for Cloudflare; Ward finds the products by itself. A backend error shows in the modal, which stays open.
 - **Check** (in the same modal, `ScheduleField`): `Every [1 hour ▾]` (15 min, 30 min, 1, 2, 6 or 12 hours) or `Every day at [06:00] [+ time]` (1 to 6 times, 5-minute steps, × removes one). Switching keeps what was filled in the other option. The time zone is the browser's, sent on every save. A new project: every hour.
 - **Delete** ("Delete" in the ⋯ menu): asks to type the project name before enabling the button.
 - After saving or deleting, the dashboard is fetched again.
@@ -206,7 +217,7 @@ Based on the Tesseract project (`Projects/Ideas/(Frontend)Tesseract`), following
 | `violet` | `#8f76ff` | Title gradient |
 | `up` | `#9cffc8` | Product up |
 | `down` | `#ff6b81` | Product down, box without access |
-| `idle` | `#8b88a0` | Product sleeping or that only exists |
+| `warn` | `#ffd166` | Product with a warning, yellow box and badge |
 
 - **Symbol** (`Logo` in `Brand.tsx`, `public/favicon.svg`): a watchtower seen from above, a square guarding a diamond (from Tesseract). Shown at 26 px; on its 24 grid the square and the diamond have 1.4 px lines and the dot is small, all with the same weight; the tab icon has its own 16 px drawing (1 px lines on whole pixels, the same weight at that size) instead of the 24 px one shrunk, its square, one pixel in from the edge, holds the dark background, and outside it the icon is transparent, so no background shows around it. The first drawing and the eye option are kept in [docs/brand](docs/brand).
 - Glass cards (`.glass`), pill buttons (`.btn`, `.btn-solid`), the thin background grid (`.grid-bg`), the title label (`.eyebrow`) and the gradient text (`.gradient-text`).

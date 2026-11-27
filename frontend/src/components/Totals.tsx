@@ -3,7 +3,7 @@ import type { Project } from '../api/types'
 import { totals } from './status'
 import { StatusMark } from './StatusMark'
 
-// "6 up · 1 down", adding up the products of every project (sleeping and existing count as up)
+// "6 up · 1 warning · 1 down", adding up the products of every project (the warnings only when there are some)
 export function Totals({ projects }: { projects: Project[] }) {
   const { t } = useTranslation()
   const n = totals(projects)
@@ -13,6 +13,12 @@ export function Totals({ projects }: { projects: Project[] }) {
         <StatusMark status="UP" />
         {t('totals.up', { count: n.up })}
       </li>
+      {n.warning > 0 && (
+        <li className="inline-flex items-center gap-2">
+          <StatusMark status="WARNING" />
+          {t('totals.warning', { count: n.warning })}
+        </li>
+      )}
       <li className="inline-flex items-center gap-2">
         <StatusMark status="DOWN" />
         {t('totals.down', { count: n.down })}

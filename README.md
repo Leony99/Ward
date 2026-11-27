@@ -6,7 +6,7 @@ What sets it apart from tools like UptimeRobot is showing the **architecture**, 
 
 The screens and the reports speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
 
-> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md).
+> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md). One status rule for every provider (green, yellow, red) and the second provider, Cloudflare: [design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) and [plan](docs/superpowers/plans/2026-11-26-status-rule-and-cloudflare.md). The third, Neon, connected directly to the database, the connection forms and the Providers page: [design](docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md) and [plan](docs/superpowers/plans/2026-11-27-neon-and-providers-page.md).
 
 ## Contents
 
@@ -23,41 +23,83 @@ The screens and the reports speak **English and Brazilian Portuguese**: the brow
 
 ## How a provider is checked
 
-Ward answers one question for each product a project uses at a provider: **is it working right now for this
-project?** It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by
-everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status. Design:
-[two-layer check](docs/superpowers/specs/2026-11-25-two-layer-check-design.md).
+Ward answers one question for each product a project uses at a provider: **can the project work normally right now
+because of it?** It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by
+everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status. The same rule for every
+provider ([status rule](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md); the layers:
+[two-layer check](docs/superpowers/specs/2026-11-25-two-layer-check-design.md)):
+
+| Status | Colour | Means |
+|---|---|---|
+| `UP` | green | everything is fine — including a product Ward has nothing of its own to read for: it exists and nothing stops it |
+| `WARNING` | yellow | there is a warning, but it still works |
+| `DOWN` | red | anything that keeps the project from working normally |
 
 ```
 connect the key ─► inventory: which products the project uses, and in which regions
                         │
-each check ──────► layer 1 · the provider: an open incident on the provider's public status page,
-                        │                  for this product, in one of its regions?  ── yes ─► down ("incident at the provider: …")
-                        │ no
+each check ──────► layer 1 · the provider: an incident on its public status page, for this product, in one of its regions?
+                        │      outage or disruption ─► red ("incident at the provider: …"), layer 2 not read
+                        │      only informative     ─► yellow ("notice from the provider: …"), unless layer 2 finds worse
                         ▼
-                   layer 2 · the project, with the read-only key: billing on?        ── no ──► every product down ("billing is off")
-                        │                                     the resource ready?   ── no ──► down (the provider's reason)
-                        │ yes
+                   layer 2 · the project, with the read-only key:
+                        │      billing off ─► every product red ("billing is off")
+                        │      the resource stopped (not ready, last run failed…) ─► red (the provider's reason)
+                        │      working, with something to look at (a failed new revision, the old one serving) ─► yellow
                         ▼
-                       up
+                     green
 ```
 
-| Step | Where it comes from | What makes a row red |
-|---|---|---|
-| Inventory | the provider's API, with the read-only key (Google: Cloud Asset Inventory) | — (it only says which products to check, and where) |
-| Layer 1: the provider | the provider's **public status page**, no key (Google: `status.cloud.google.com/incidents.json`) | an open incident of impact *disruption* or *outage* on the product, in the same region as a resource, global, or any region for a multi-region resource (`US`, `EU`) |
-| Layer 2: the project | the provider's API, with the read-only key | billing off (every product); a Cloud Run service not ready; a Scheduler job whose last run failed; the service a function runs on not ready. A product without a state of its own (Storage, Secret Manager, Artifact Registry, Pub/Sub…) passes by being in the inventory with billing on |
+| Step | Where it comes from | Red | Yellow |
+|---|---|---|---|
+| Inventory | the provider's API, with the read-only key (Google: Cloud Asset Inventory) | — (it only says which products to check, and where) | — |
+| Layer 1: the provider | the provider's **public status page**, no key (Google: `status.cloud.google.com/incidents.json`) | an open incident of impact *disruption* or *outage* on the product, in the same region as a resource, global, or any region for a multi-region resource (`US`, `EU`) | an open *informative* incident there |
+| Layer 2: the project | the provider's API, with the read-only key | billing off (every product); a Cloud Run service not ready; a Scheduler job whose last run failed; the service a function runs on not ready | a Cloud Run service whose newest revision failed while an older one still serves (not while a deploy is in progress) |
 
+- **Errors in the app's own code never count** (Leony's rule for every provider): an exception in its code, a failing
+  build. When such an error keeps a new revision from getting ready, Ward shows the revision, not the code.
+- A product without a state of its own (Storage, Secret Manager, Artifact Registry, Pub/Sub…) is **green** while it is
+  in the inventory, its provider has no incident on it and billing is on.
 - **The order matters:** layer 1 comes first, and a product red there is not read in layer 2. The row says which layer
   failed, because a provider incident and a project problem call for different actions.
 - **The status page does not answer:** layer 1 is skipped for that check (and logged), keeping its last answer; a
   status page down never turns projects red. It is read at most once a minute, shared by every project.
-- **Not checked:** the app's own code (a wrong key or connection inside it). An error there keeps a new revision from
-  getting ready, which layer 2 shows. The HTTP check of a URL still exists.
-- **Today:** Google Cloud. Cloudflare and Neon will follow the same two layers (both have a public status page).
-- **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same, and
-  **How to get a key** (`/how-to-get-a-key`) shows how to create each provider's read-only key, in its console or with
-  its CLI.
+- **History and reports:** every change of colour is recorded and, in the `CHANGES` mode, reported (a warning and its
+  end too); only red counts as downtime ("was down for …").
+- **Cloudflare** follows the same layers and colours, with one more step: a Cloudflare account often holds several
+  sites and its token reaches the whole account, so when the key is connected the person **ticks the resources the
+  project uses** (Workers, Pages, R2 buckets, D1 databases, KV namespaces) and Ward checks only those. A ticked resource
+  that no longer exists is red.
+
+  | Step | Red | Yellow |
+  |---|---|---|
+  | Layer 1: `cloudflarestatus.com` (product components only; data centres ignored) | the product's component in partial or major outage, or an open incident of impact major / critical on it | degraded performance, maintenance, or an incident of impact minor |
+  | Layer 2: Workers | nothing published; a custom domain or route on a zone that is not active; its certificate not active or expired; the free plan's 100,000 daily requests reached | 80 % of those requests; a certificate expiring within 14 days |
+  | Layer 2: Pages | no production deployment; a custom domain not active | — |
+  | Layer 2: D1 | a database at its size limit (500 MB free, 10 GB paid) | 80 % of it |
+  | Layer 2: R2, KV | — (green while they exist) | — |
+
+- **Neon** has no read-only API key, so Ward connects **directly to the database** with a Postgres user that can only
+  read, created with SQL (`CREATE ROLE ward_reader …`). The person pastes a connection string; Ward connects only to
+  `*.neon.tech` (port 5432), builds its own connection from it (verified TLS, short timeouts, read-only; every pasted
+  parameter ignored) and refuses a user that can write, naming what it can do. Connecting wakes a sleeping database:
+  the project's schedule says how often.
+
+  | Step | Red | Yellow |
+  |---|---|---|
+  | Layer 1: `neonstatus.com` (status.io), "Database Connectivity" in the database's region | partial or full service disruption (Ward does not connect) | maintenance, degraded performance, a security event |
+  | Layer 2: the database | cannot connect (timeout, database off, Neon's error); a quota that ran out; the database at its size limit (`neon.max_cluster_size`) | 80 % of the size limit |
+
+  A wrong password or a removed user is Ward losing access (the box says "no access"), not the project breaking. Green
+  shows the newest Flyway version and the size; a failed migration is the app's code and never changes the colour.
+- **Connection forms:** every provider says how Ward connects — **status page only**, **read-only key** (Google Cloud,
+  Cloudflare) or **direct connection** (Neon) — and the key guide words itself by it.
+- **Today:** Google Cloud, Cloudflare and Neon.
+- **On the screen:** in the side menu's **How** group, **How Ward works** (`/how-it-works`) explains the same,
+  **Providers** (`/providers`) lists each provider's connection form, status page and, product by product, what layer 1
+  follows and what layer 2 checks (from the backend's catalog, so a new provider shows up by itself), and **How to get a
+  key** (`/how-to-get-a-key`) shows how to create each provider's read-only key or user, in its console or with its
+  CLI.
 
 ## Stack
 
@@ -184,6 +226,9 @@ A Google Cloud project of its own, apart from Pack's, so the watcher does not fa
 | [Check schedules plan](docs/superpowers/plans/2026-11-21-check-schedules.md) | Its tasks |
 | [Provider map design](docs/superpowers/specs/2026-11-24-provider-map-design.md) | One box per provider, one row per product |
 | [Google Cloud provider design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) | The read-only key, the inventory and the statuses |
+| [Status rule and Cloudflare design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) | Green, yellow and red for every provider; the Cloudflare provider and the resources ticked per project |
+| [Neon and Providers page design](docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md) | Neon connected directly (a read-only Postgres user), the connection forms and the Providers page |
+| [Neon and Providers page plan](docs/superpowers/plans/2026-11-27-neon-and-providers-page.md) | Its tasks |
 | [Two-layer check design](docs/superpowers/specs/2026-11-25-two-layer-check-design.md) | How a provider is checked: its status page, then the project |
 | [Visual sketch](docs/sketch/ward-sketch.html) | The approved screens (open in the browser; drawn in Portuguese, before the languages) |
 

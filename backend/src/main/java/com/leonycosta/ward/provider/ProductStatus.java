@@ -1,17 +1,20 @@
 package com.leonycosta.ward.provider;
 
-// A product's status, as its provider reports it.
-//   UP        working
-//   DOWN      not working: the only status that is an outage (reported when it starts and when it ends)
-//   SLEEPING  stopped on purpose, wakes on demand (e.g. a Neon database): grey, never reported
-//   PRESENT   exists; Ward does not read a status for this kind of product: grey, never reported
+// A product's status, the same rule for every provider:
+//   UP       green: everything is fine
+//   WARNING  yellow: there is a warning, but it still works
+//   DOWN     red: anything that keeps the project from working normally (the only status that is an outage)
+// Errors in the monitored application's own code never count.
 public enum ProductStatus {
     UP,
-    DOWN,
-    SLEEPING,
-    PRESENT;
+    WARNING,
+    DOWN;
 
     public boolean down() {
         return this == DOWN;
+    }
+
+    public boolean warning() {
+        return this == WARNING;
     }
 }

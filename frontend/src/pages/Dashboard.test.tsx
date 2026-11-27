@@ -86,8 +86,9 @@ describe('Dashboard', () => {
     renderDashboard()
 
     const summary = await screen.findByRole('region', { name: 'Dashboard summary' })
-    // Pack: Workers, Scheduler, Secret Manager (exists) and Neon (sleeping) count as up; Cloud Run is down
-    expect(await within(summary).findByText('5 up')).toBeInTheDocument()
+    // Pack: Workers, Scheduler and Secret Manager up, Neon with a warning, Cloud Run down; Portfolio: Workers up
+    expect(await within(summary).findByText('4 up')).toBeInTheDocument()
+    expect(within(summary).getByText('1 warning')).toBeInTheDocument()
     expect(within(summary).getByText('1 down')).toBeInTheDocument()
     expect(within(summary).queryByText(/checked|waiting/)).not.toBeInTheDocument()
   })
@@ -113,6 +114,20 @@ describe('Dashboard', () => {
     await user.click(avatar)
     await user.click(within(screen.getByRole('menu', { name: 'Profile' })).getByRole('menuitem', { name: 'Sign out' }))
     await waitFor(() => expect(calls(fakeFetch, 'POST').map(([url]) => url)).toContain('/api/logout'))
+  })
+
+  it('the legend has the three statuses and checking', async () => {
+    answerWith({ projects: [pack()] })
+
+    renderDashboard()
+
+    const legend = await screen.findByRole('list', { name: 'Legend' })
+    expect(within(legend).getAllByRole('listitem').map((l) => l.textContent?.trim())).toEqual([
+      'up',
+      'warning',
+      'down',
+      'checking',
+    ])
   })
 
   it('without projects shows only the add card, with an invitation', async () => {

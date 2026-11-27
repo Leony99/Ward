@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '../i18n'
 import { product, project, provider } from '../test/data'
-import { detailText, nextCheckText, projectSummary, providerUp, relativeTime, totals } from './status'
+import { detailText, nextCheckText, projectSummary, providerTone, relativeTime, totals } from './status'
 
 const t = i18n.t.bind(i18n)
 
-describe('providerUp', () => {
-  it('a provider read, with every product fine (up, sleeping or existing), is up', () => {
-    expect(providerUp(provider('A', [product('Run', 'UP'), product('Db', 'SLEEPING'), product('Key', 'PRESENT')]))).toBe(true)
+describe('providerTone', () => {
+  it('a provider read with every product up is up', () => {
+    expect(providerTone(provider('A', [product('Run', 'UP'), product('Key', 'UP')]))).toBe('up')
   })
 
-  it('not up: a product down or still checking, no access, not read yet, or no products', () => {
-    expect(providerUp(provider('A', [product('Run', 'UP'), product('Sql', 'DOWN')]))).toBe(false)
-    expect(providerUp(provider('A', [product('Run', 'CHECKING')]))).toBe(false)
-    expect(providerUp(provider('A', [product('Run', 'UP')], { unreachable: true }))).toBe(false)
-    expect(providerUp(provider('A', [], { inspectedAt: null }))).toBe(false)
-    expect(providerUp(provider('A', []))).toBe(false)
+  it('a warning and nothing down makes it a warning', () => {
+    expect(providerTone(provider('A', [product('Run', 'UP'), product('Db', 'WARNING')]))).toBe('warn')
+  })
+
+  it('neutral: a product down or still checking, no access, not read yet, or no products', () => {
+    expect(providerTone(provider('A', [product('Db', 'WARNING'), product('Sql', 'DOWN')]))).toBe('neutral')
+    expect(providerTone(provider('A', [product('Run', 'CHECKING')]))).toBe('neutral')
+    expect(providerTone(provider('A', [product('Run', 'UP')], { unreachable: true }))).toBe('neutral')
+    expect(providerTone(provider('A', [], { inspectedAt: null }))).toBe('neutral')
+    expect(providerTone(provider('A', []))).toBe('neutral')
   })
 })
 
@@ -26,10 +30,19 @@ describe('projectSummary', () => {
     expect(projectSummary(boxes, t)).toEqual({ text: '2 down', tone: 'bad' })
   })
 
-  it('sleeping and existing count as fine', () => {
-    const boxes = [provider('A', [product('Run', 'UP'), product('Db', 'SLEEPING'), product('Key', 'PRESENT')])]
+  it('everything up is all up', () => {
+    expect(projectSummary([provider('A', [product('Run', 'UP'), product('Key', 'UP')])], t)).toEqual({
+      text: 'all up',
+      tone: 'ok',
+    })
+  })
 
-    expect(projectSummary(boxes, t)).toEqual({ text: 'all up', tone: 'ok' })
+  it('warnings count when nothing is down', () => {
+    const warned = [provider('A', [product('Run', 'UP'), product('Db', 'WARNING')])]
+    expect(projectSummary(warned, t)).toEqual({ text: '1 warning', tone: 'warn' })
+
+    const both = [provider('A', [product('Db', 'WARNING'), product('Sql', 'DOWN')])]
+    expect(projectSummary(both, t)).toEqual({ text: '1 down', tone: 'bad' })
   })
 
   it('a box that could not be read counts as one down', () => {
@@ -55,17 +68,18 @@ describe('projectSummary', () => {
 
     expect(projectSummary([provider('A', [product('Run', 'DOWN')])], t).text).toBe('1 fora')
     expect(projectSummary([provider('A', [product('Run', 'UP')])], t).text).toBe('tudo no ar')
+    expect(projectSummary([provider('A', [product('Run', 'WARNING'), product('Db', 'WARNING')])], t).text).toBe('2 avisos')
   })
 })
 
 describe('totals', () => {
-  it('adds up the products of every project; sleeping and existing count as up', () => {
+  it('adds up the products of every project: up, warnings and down apart (checking in none)', () => {
     const projects = [
-      project('A', [provider('X', [product('Run', 'UP'), product('Fn', 'DOWN'), product('Db', 'SLEEPING')])]),
-      project('B', [provider('Y', [product('Key', 'PRESENT'), product('Job', 'CHECKING')])]),
+      project('A', [provider('X', [product('Run', 'UP'), product('Fn', 'DOWN'), product('Db', 'WARNING')])]),
+      project('B', [provider('Y', [product('Key', 'UP'), product('Job', 'CHECKING')])]),
     ]
 
-    expect(totals(projects)).toEqual({ up: 3, down: 1 })
+    expect(totals(projects)).toEqual({ up: 2, warning: 1, down: 1 })
   })
 })
 

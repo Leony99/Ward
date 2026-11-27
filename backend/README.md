@@ -12,6 +12,8 @@ Ward's API, sign-in, the checks of each project's providers and products, the re
 - [Routes](#routes)
 - [Packages](#packages)
 - [Google Cloud provider](#google-cloud-provider)
+- [Cloudflare provider](#cloudflare-provider)
+- [Neon provider](#neon-provider)
 - [Alert channels](#alert-channels)
 - [The screens inside Spring](#the-screens-inside-spring)
 - [Ticks, schedules and reports](#ticks-schedules-and-reports)
@@ -113,8 +115,9 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
 | `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no provider is connected; 409 if a tick kept running for over 60 s; 404 for someone else's project |
 | `DELETE /api/projects/{id}` | yes | Deletes the project, its providers, products, history and channels (204) |
-| `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, needsCredentials}]`, sorted by name. Each provider is a `Provider` bean |
-| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}]}` (200 even with problems; 404 for an unknown provider) |
+| `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, connectionForm, needsCredentials, choosesResources, catalog}]`, sorted by name. Each provider is a `Provider` bean. `connectionForm`: `STATUS_PAGE`, `READ_ONLY_KEY` (Google Cloud, Cloudflare) or `DIRECT` (Neon); `needsCredentials` follows from it. `choosesResources`: the key reaches more than the project (Cloudflare), so its resources are ticked. `catalog`: what Ward watches (`Catalog`: the status page, checks on every product, and per product its status-page component and its checks as `{status, code}` with `catalog.*` message keys), for the Providers page |
+| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}], resources}` (200 even with problems; 404 for an unknown provider). `resources`: what the key reaches by product (`{"workers": ["pack-loja"]}`), for providers that choose resources |
+| `GET /api/projects/{id}/providers/{provider}/resources` | yes | What a connected provider's stored key reaches now, by product, to tick again when editing (404 for someone else's project or a provider not connected) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
 | `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
 | `POST /api/projects/{id}/channels/{EMAIL\|DISCORD}/test` | yes | Sends a test message (204; 400 if the channel is off; 502 if the channel refuses) |
@@ -146,10 +149,10 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 }
 ```
 
-- `providers`: the connected providers (`GET /api/providers` lists them), in the order of the boxes on the card. On `PUT`, a provider that stays keeps its connection, products and history; one that leaves is deleted with them.
+- `providers`: the connected providers (`GET /api/providers` lists them), in the order of the boxes on the card. On `PUT`, a provider that stays keeps its connection, products and history; one that leaves is deleted with them. Each is `{provider, credentials, resources}`: the key only when new or replaced, and — for a provider that chooses resources — the ticked ones by product (`null` keeps the stored choice; nothing ticked = 400 "Choose which resources of Cloudflare this project uses").
 - `credentials`: only for a provider that needs a key, and only when it is new or replaced; `null` keeps the stored key. The provider checks it again on save (400 "The key for Google Cloud was not accepted: …" or "Google Cloud needs a key."). It is stored encrypted and never comes back: the response has only `account`.
 - `schedule`: `INTERVAL` with `intervalMinutes`, or `DAILY` with `dailyTimes`; the other field is ignored. `timeZone` comes from the browser. A new project: every 60 min, `America/Sao_Paulo`.
-- In the response, each provider (box) carries its `name`, `inspectedAt` (its last successful read since Ward started; null = not yet) and its products (rows) in order; each product carries `name`, `resources` (the names of its resources), `status` (`UP`, `DOWN`, `SLEEPING`, `PRESENT` or `CHECKING`), `detail` (`{code, args}`, translated by the screen) and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without providers).
+- In the response, each provider (box) carries its `name`, `inspectedAt` (its last successful read since Ward started; null = not yet) and its products (rows) in order; each product carries `name`, `resources` (the names of its resources), `status` (`UP`, `WARNING`, `DOWN` or `CHECKING`), `detail` (`{code, args}`, translated by the screen) and `checkedAt`. The project carries `reportMode`, `lastCheckAt` (its last run since Ward started) and `nextCheckAt` (its next time; null without providers).
 
 ## Packages
 
@@ -160,7 +163,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 | `project` | `Project`, `ProjectProvider` (a provider connected to a project: a box) and `ProviderProduct` (a product found in it: a row), `Schedule` (the times of a project, aligned to the clock), `ScheduleType`, `ReportMode`, `ProjectService` (rules: owner, provider keys, schedule), `ProjectController`, the DTOs and the `ProjectChanged` event |
 | `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404), `RuleViolationException` (400) and `ConflictException` (409), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
 | `alert` | `AlertChannel` and `ChannelService` (each project's channels), `AlertService` (sends a project's report), `Report`/`ReportLine` (how a run went), `ReportPolicy` (whether it goes out), `AlertText` (the text, in the owner's language), `Notice` (title + lines + tone), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook) |
-| `provider` | `Provider` (the contract each provider implements: `key`, `name`, `inspect`, which discovers the products and reads their status in one call), `ProviderConnection`, `Inspection`/`ProductReport`/`ProductStatus` (what a provider found), `Detail` (a message key + arguments, translated on screen and in reports), `ProviderRegistry` (every `Provider` bean; none is fine) and `ProviderController` (`/api/providers`) |
+| `provider` | `Provider` (the contract each provider implements: `key`, `name`, `inspect`, which discovers the products and reads their status in one call; `choosesResources` / `resources` for a key that reaches more than the project), `ProviderConnection`, `Inspection`/`ProductReport`/`ProductStatus` (what a provider found), `Detail` (a message key + arguments, translated on screen and in reports), `ProviderRegistry` (every `Provider` bean; none is fine) and `ProviderController` (`/api/providers`) |
 | `crypto` | `Encryptor` (AES-GCM) and `CryptoConfig` (reads the master key) |
 | `check` | `CheckService` (the tick and "check now"), `DueProjects` (who runs on a tick), `ProductSync` (keeps the stored products in line with what a provider reports), `StatusRule` (down or not, what changed), `CurrentState` (products' status, last runs and last reads in memory), `MonitoredProjectCache` (monitored projects in memory), `Checker` and `HttpChecker` (a GET, kept for the providers to use), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the local profile's own tick, every minute) |
 
@@ -178,10 +181,43 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 - **Storing it:** `project_provider.credentials`, encrypted with AES-GCM (`Encryptor`, the master key outside the database), and `account` (`project · client e-mail`) to show. Decrypted only for the length of an inspection; never logged (`toString` hides it).
 - **Reading, on each run** (the two layers of [How a provider is checked](../README.md#how-a-provider-is-checked)):
   1. **Inventory:** a token (reused until a minute before it expires) → Cloud Asset Inventory (`searchAllResources`, every page, only the known product types) → the products in a fixed order, with the `location` of each resource.
-  2. **Layer 1, Google:** `GoogleStatusPage` reads `ward.google.status-url` + `/incidents.json` (public, no token), at most once a minute for every project. An incident counts for a product when it has no `end`, its `status_impact` is `SERVICE_DISRUPTION` or `SERVICE_OUTAGE`, it names the product (`GoogleProducts`' status-page title, e.g. "Cloud Run", "Google Cloud Storage") and `currently_affected_locations` holds a region of the product's resources, `global`, or nothing; a multi-region resource (`US`, `EU`, no digit) counts any region. Then the product is **down** with `detail.provider-incident` (the incident's text) and layer 2 is not read for it. If the page does not answer, layer 1 is skipped for that run (logged; the last answer is kept).
-  3. **Layer 2, the project:** billing first, read once (`cloudbilling` `v1/projects/{p}/billingInfo`; no `billingEnabled` = off): off = **every** remaining product down with `detail.billing-off`. Then **Google Cloud Run:** each service's `terminalCondition` (`CONDITION_SUCCEEDED` = up; otherwise down, with the message). **Cloud Scheduler:** each job's last attempt (`status.code` ≠ 0 = down; paused = up, said). **Cloud Functions:** a 2nd gen function runs on a Cloud Run service with its name; that service shows only under Cloud Functions, whose status is the service's (Cloud Run with only functions does not show). The others (Cloud Run Jobs, Cloud SQL, Storage, Secret Manager, Artifact Registry, Pub/Sub, Tasks, Firestore, Compute Engine, BigQuery, and a 1st gen function) have no state of their own: in the inventory with billing on = **up**. Google no longer reports `PRESENT`.
+  2. **Layer 1, Google:** `GoogleStatusPage` reads `ward.google.status-url` + `/incidents.json` (public, no token), at most once a minute for every project. An incident counts for a product when it has no `end`, its `status_impact` is `SERVICE_DISRUPTION` or `SERVICE_OUTAGE` (or `SERVICE_INFORMATION`, see below), it names the product (`GoogleProducts`' status-page title, e.g. "Cloud Run", "Google Cloud Storage") and `currently_affected_locations` holds a region of the product's resources, `global`, or nothing; a multi-region resource (`US`, `EU`, no digit) counts any region. Then the product is **down** with `detail.provider-incident` (the incident's text) and layer 2 is not read for it. An informative incident (`SERVICE_INFORMATION`) makes it a **warning** with `detail.provider-notice` instead, layer 2 still read (a red there wins); an outage wins over a notice. If the page does not answer, layer 1 is skipped for that run (logged; the last answer is kept).
+  3. **Layer 2, the project:** billing first, read once (`cloudbilling` `v1/projects/{p}/billingInfo`; no `billingEnabled` = off): off = **every** remaining product down with `detail.billing-off`. Then **Google Cloud Run:** each service's `terminalCondition` (`CONDITION_SUCCEEDED` = up; otherwise down, with the message); ready but `latestCreatedRevision` ≠ `latestReadyRevision` while not `reconciling` (the newest revision failed, an older one serves) = **warning** with `detail.run-revision-failed`. **Cloud Scheduler:** each job's last attempt (`status.code` ≠ 0 = down; paused = up, said). **Cloud Functions:** a 2nd gen function runs on a Cloud Run service with its name; that service shows only under Cloud Functions, whose status is the service's (Cloud Run with only functions does not show). The others (Cloud Run Jobs, Cloud SQL, Storage, Secret Manager, Artifact Registry, Pub/Sub, Tasks, Firestore, Compute Engine, BigQuery, and a 1st gen function) have no state of their own: in the inventory with billing on = **up**.
   - A refused call (401/403/5xx) makes the box "no access". A key saved before the Browser role and the Cloud Billing API were needed shows the box "no access" with Google's message until they are added.
 - **Addresses:** `ward.google.*` in `application.properties` (Google's); the tests point them to a fake Google (`MockWebServer`) with a real RSA key made in the test.
+
+## Cloudflare provider
+
+`provider/cloudflare/CloudflareProvider` (key `cloudflare`), with `CloudflareStatusPage` (layer 1) and `CloudflareProducts` (the products and the permissions). Design: [status rule and Cloudflare](../docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md).
+
+- **The key:** a Cloudflare **custom API token**, restricted to one account, with only Read permissions: Account → Workers Scripts Read, Account Analytics Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read and API Tokens Read; Zone → Zone Read, SSL and Certificates Read, Workers Routes Read. Pasted in the project's window.
+- **Validation** (`validate`), every problem a message key (`key.cloudflare-*`):
+  1. it reaches exactly one account (`GET /accounts`; none or two = refused);
+  2. it is active: an account-owned token verifies at `/accounts/{id}/tokens/verify`, a user token at `/user/tokens/verify`;
+  3. its own details (`/accounts/{id}/tokens/{token}` or `/user/tokens/{token}`, which need "API Tokens Read"; unreadable = refused, naming it): every allowed permission must end in "Read" (one that does not is refused by name), and every needed one must be there (a missing one is named);
+  4. the account's resources by product, for the person to tick (`Validation.resources`).
+- **The project's resources:** a token reaches the whole account, so `choosesResources` is true: the ticked resources are stored in `project_provider.resources` (one `product:name` per line, migration V8) and handed to the provider in `ProviderConnection.resources`. Only those are checked.
+- **Reading, on each run:** inventory (the account's Workers scripts, Pages projects, R2 buckets, D1 databases and KV namespaces) → for each product with ticked resources:
+  1. **Layer 1:** `CloudflareStatusPage` reads `ward.cloudflare.status-url` + `/api/v2/summary.json` (no token), at most once a minute. The product's component by exact name ("Workers", "Pages", "R2", "D1", "Workers KV"): `major_outage` / `partial_outage`, or an open incident of impact `critical` / `major` on it = **down** (`detail.provider-incident`, layer 2 not read); `degraded_performance` / `under_maintenance`, or an incident `minor` / `none` = **warning** (`detail.provider-notice`), unless layer 2 finds worse. Data-centre components never match a product.
+  2. A ticked resource that is gone from the account = **down** (`detail.cloudflare-gone`).
+  3. **Layer 2:** Workers — `…/workers/scripts/{name}/deployments` empty = down; each custom domain (`…/workers/domains`) on a zone (`/zones/{id}`) not `active` = down; the zone's certificate pack covering the hostname (`/zones/{id}/ssl/certificate_packs`) not `active` or expired = down, expiring within 14 days = warning; a route (`/zones/{id}/workers/routes`) on a zone not `active` = down; the day's requests for the account (GraphQL `workersInvocationsAdaptive`, UTC day) on the free plan: ≥ 100,000 = down, ≥ 80 % = warning. Pages — no `canonical_deployment` = down; a domain (`…/pages/projects/{name}/domains`) not `active` = down. D1 — `file_size` ≥ the limit (500 MB free, 10 GB paid) = down, ≥ 80 % = warning. R2 and KV — up while they exist.
+  - **The plan:** the paid Workers plan is read from `/accounts/{id}/subscriptions` when the token can see it (it needs billing access, not asked for); otherwise the free plan is assumed.
+  - A read the token cannot do (403/404) skips that check; a refused `GET /accounts` makes the box "no access". The worker's own errors are never read.
+  - Not read yet: KV and D1 daily read/write limits, R2 limits, Pages certificates' expiry.
+- **Addresses:** `ward.cloudflare.api-url` and `ward.cloudflare.status-url`; the tests point both to a fake Cloudflare (`MockWebServer`).
+
+## Neon provider
+
+`provider/neon/NeonProvider` (key `neon`, `ConnectionForm.DIRECT`), with `NeonAddress` (the connection string), `NeonStatusPage` (layer 1) and `NeonConnector` / `JdbcNeonConnector` (opens the connection; the tests point it at a Testcontainers Postgres). Design: [Neon and the Providers page](../docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md).
+
+- **Why a direct connection:** Neon's API key cannot be made read-only, so Ward does not use it. The person creates, in Neon's SQL Editor, a user that can only read (`CREATE ROLE ward_reader WITH LOGIN PASSWORD '…'; GRANT SELECT ON flyway_schema_history TO ward_reader;`) and pastes `postgresql://ward_reader:<password>@<host>/<database>`.
+- **The string** (`NeonAddress`): a `postgres://` or `postgresql://` URL with user, password, host and database (else `key.neon-not-a-connection`); the host under `.neon.tech`, port 5432 (else `key.neon-not-neon`: Ward connects nowhere else). Ward builds **its own** JDBC URL from host, port and database only — `sslmode=verify-full` with Java's trust store, connect/login 10 s, socket 15 s, read-only — and ignores every pasted parameter (some pgjdbc parameters load classes). User and password go as connection properties, never in a URL; `toString` hides the password. The region comes from the host (`ep-….sa-east-1.aws.neon.tech` → `sa-east-1`; Azure → `azure-…`).
+- **Validation** (`validate`): it connects (wrong user or password, SQLState `28P01` / `28000` → `key.neon-refused`; anything else → `key.neon-unreachable` with Neon's message, cleaned of the password), then refuses a user that can write, naming the first power found (`key.neon-can-write`): superuser, `CREATEROLE`, `CREATEDB`, `BYPASSRLS`, member of `neon_superuser`, `CREATE` on the database or a schema, `INSERT` / `UPDATE` / `DELETE` / `TRUNCATE` on a table. Account shown: `{database} · {user} · {region}`.
+- **Reading, on each run** (the project's schedule; connecting wakes a sleeping database): one product, `postgres` "Neon Postgres", whose resource is the database.
+  1. **Layer 1:** `NeonStatusPage` reads `ward.neon.status-url` (status.io's API for neonstatus.com, no key), at most once a minute: the component "Database Connectivity", in the container of the database's region (matched ignoring case, dashes and the "AWS" prefix). Codes 400 / 500 = **down** (`detail.provider-incident`, Ward does not connect); 200 / 300 / 600 = **warning** (`detail.provider-notice`) unless layer 2 finds worse. A region not on the page, or the page not answering, skips layer 1.
+  2. **Layer 2:** connect (5 s statement timeout). Cannot connect = **down** (`detail.neon-unreachable`, or `detail.neon-quota` when Neon's message says a quota was exceeded). The branch's size (`pg_database_size` of every non-template database) against Neon's own `neon.max_cluster_size` (MB; missing or `-1` = no check): at the limit = **down** (`detail.neon-full`), ≥ 80 % = **warning** (`detail.neon-close`). Otherwise **up** with `detail.neon-ok` (the newest successful `flyway_schema_history` version and the size) or `detail.neon-size` without Flyway.
+  - A wrong password or a removed user makes `inspect` throw: the box says "no access" — Ward lost its access, the project may be fine. A failed migration never changes the status.
+- **Catalog** (`catalog()`): neonstatus.com; "Neon Postgres" follows "Database Connectivity"; its checks as above.
 
 ## Alert channels
 
@@ -225,21 +261,23 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
 
 **Schedule** (`Schedule`): every 15, 30, 60, 120, 360 or 720 minutes counted from midnight in the project's time zone (all of them divide 24 h), or 1 to 6 fixed times a day, in steps of 5 minutes (the tick's step). Daylight saving: a time that does not exist that day is skipped; one that happens twice runs once. A time that falls while Ward is down is skipped.
 
-**Status rule** (`StatusRule`), per product and per run. Only "down" or "not down" matters: `UP`, `SLEEPING` (stopped on purpose, e.g. a Neon database) and `PRESENT` (exists, no status read for it) are all "not down".
+**Status rule** (`StatusRule`), per product and per run. A product is `UP` (green), `WARNING` (yellow: a warning, still working) or `DOWN` (red: something keeps the project from working normally); see [How a provider is checked](../README.md#how-a-provider-is-checked). Every change of status is recorded; only `DOWN` is downtime.
 
 | Last answer (the retry's, if there was one) | Change |
 |---|---|
 | down | `WENT_DOWN` if the last record was not down, or it is the product's first record |
-| not down | `CAME_BACK` (with the downtime) if the last record was down |
-| the same as the last record | nothing |
+| up or warning, after a recorded down | `CAME_BACK` (with the downtime) |
+| warning, after a recorded up | `WARNED` |
+| up, after a recorded warning | `CLEARED` |
+| the same as the last record, or the first record (not down) | nothing (the first record is written, it is not news) |
 
-`status_event` gets a row only on a change, or on the product's first record. After a restart, the state comes from the product's last event, so a restart during an outage does not report it again.
+`status_event` gets a row only on a change, or on the product's first record (migration V7 turned the old `SLEEPING` / `PRESENT` rows into `UP`). After a restart, the state comes from the product's last event, so a restart during an outage does not report it again.
 
 **Reports** (`ReportPolicy`):
 
 | Run | `CHANGES` (default) | `ALWAYS` |
 |---|---|---|
-| a product went down or came back | sends | sends |
+| a product went down or came back, got a warning or lost it | sends | sends |
 | scheduled, nothing changed | — | sends |
 | just saved, warming up or "check now", nothing changed | — | — |
 
@@ -247,14 +285,14 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
 Pack — Google Cloud Run is down · check of 06:00      (pt-BR: … Google Cloud Run fora do ar · checagem das 06:00)
 ✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00
 ✓ Cloud Scheduler · Google Cloud
+⚠ Cloud Scheduler · Google Cloud · notice from the provider: delayed jobs
 ✓ Secret Manager · Google Cloud
-◇ Neon Postgres · Neon · sleeping
 Dashboard: https://ward-….run.app
 ```
 
-- The title only states the status: one changed product is named (`Google Cloud Run is down`, `… is up`); otherwise `all up` or `1 down`. The time is the slot's, in the project's time zone.
-- Lines: first the providers that could not be read (or can be read again), then `<product> · <provider> · <detail>`. The changed products first, then the down ones, then the rest (box and row order inside each group). The detail is a message key from the provider (e.g. `detail.http-status`), translated; a product that came back adds `was down for 2 h 0 min`.
-- Discord colors the card by the tone: red if something is down, mint if everything is up, cyan for the channel test.
+- The title only states the status: one changed product is named (`Google Cloud Run is down`, `… is up`, `… has a warning`, `…: warning cleared`); otherwise `1 down`, else `2 warnings`, else `all up`. The time is the slot's, in the project's time zone.
+- Lines: first the providers that could not be read (or can be read again), then `<product> · <provider> · <detail>`. The changed products first, then the down ones, then the warnings, then the rest (box and row order inside each group). The detail is a message key from the provider (e.g. `detail.http-status`), translated; a product that came back adds `was down for 2 h 0 min`.
+- Discord colors the card by the tone: red if something is down, yellow if nothing is down but something has a warning, mint if everything is up, cyan for the channel test.
 
 **Connection pool:** `minimum-idle=0` and a 1 min `idle-timeout` in Hikari. An idle connection is closed, so nothing keeps Neon awake between uses.
 
@@ -289,7 +327,7 @@ Dashboard: https://ward-….run.app
 
 ## Database
 
-The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards, [V4__project_providers.sql](src/main/resources/db/migration/V4__project_providers.sql) the providers connected to a project and their products, [V5__products_replace_components.sql](src/main/resources/db/migration/V5__products_replace_components.sql) removes the hand-made components (and their history) and makes the history per product, and [V6__provider_credentials.sql](src/main/resources/db/migration/V6__provider_credentials.sql) adds a connection's encrypted key and its account. Hibernate only validates (`ddl-auto=validate`).
+The tables are created by Flyway, from [V1__init.sql](src/main/resources/db/migration/V1__init.sql); [V2__check_schedules.sql](src/main/resources/db/migration/V2__check_schedules.sql) adds each project's schedule and report mode, [V3__project_position.sql](src/main/resources/db/migration/V3__project_position.sql) the order of the cards, [V4__project_providers.sql](src/main/resources/db/migration/V4__project_providers.sql) the providers connected to a project and their products, [V5__products_replace_components.sql](src/main/resources/db/migration/V5__products_replace_components.sql) removes the hand-made components (and their history) and makes the history per product, [V6__provider_credentials.sql](src/main/resources/db/migration/V6__provider_credentials.sql) adds a connection's encrypted key and its account, [V7__three_statuses.sql](src/main/resources/db/migration/V7__three_statuses.sql) turns the old `SLEEPING` / `PRESENT` history into `UP`, and [V8__provider_resources.sql](src/main/resources/db/migration/V8__provider_resources.sql) adds the resources ticked for a connection. Neon needs no migration: its connection string is stored like a key (encrypted, `project_provider.credentials`). Hibernate only validates (`ddl-auto=validate`).
 
 | Table | What it stores |
 |---|---|

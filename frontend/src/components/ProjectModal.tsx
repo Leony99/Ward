@@ -3,12 +3,16 @@ import { useTranslation } from 'react-i18next'
 import type { KeyCheck, Project, ProjectRequest, ProviderInfo, Schedule } from '../api/types'
 import { fieldStyle, labelStyle, legendStyle, Modal, panelStyle } from './Modal'
 import { ProviderKeyGuide } from './ProviderKeyGuide'
+import { ResourcePicker } from './ResourcePicker'
+import { nothingTicked, type Resources, resourcesText, tickedOnly } from './resources'
 import { ScheduleField } from './ScheduleField'
 
 // Create or edit a project: name, description, the connected providers (in the order of the boxes on the card) and
 // when it is checked. A provider is connected once; Ward finds its products by itself. A provider that needs a key
-// (Google Cloud) opens a guide and is only added with a key Ward checked; a connected one can get its key replaced.
-// Keys only travel in the request (credentials) when new or replaced: otherwise the stored one stays.
+// (Google Cloud, Cloudflare) opens a guide and is only added with a key Ward checked; a connected one can get its key
+// replaced. Keys only travel in the request (credentials) when new or replaced: otherwise the stored one stays.
+// A provider whose key reaches a whole account (Cloudflare) also needs the project's resources ticked: in the guide
+// after the check, and later with "Resources" (loaded with the stored key).
 // The schedule's time zone is always the browser's, refreshed on every save.
 
 interface Props {
@@ -18,15 +22,23 @@ interface Props {
   onSave: (request: ProjectRequest) => Promise<void>
   // checks a key without saving it (POST /api/providers/{key}/validate)
   onCheckKey: (provider: string, credentials: string) => Promise<KeyCheck>
+  // editing: what a connected provider's stored key reaches now, to tick again
+  // (GET /api/projects/{id}/providers/{provider}/resources)
+  onLoadResources?: (provider: string) => Promise<Resources>
   onClose: () => void
 }
 
-// A connected provider in the form: its key, a new key to send (null = keep the stored one) and whose key it is
+// A connected provider in the form: its key, a new key to send (null = keep the stored one), whose key it is and, for
+// providers that choose resources, the ticked ones (null for the others)
 interface Connection {
   provider: string
   credentials: string | null
   account: string | null
+  resources: Resources | null
 }
+
+// Editing the ticked resources of a connected provider: what its key reaches, and what is ticked now
+type Picking = { provider: string; available: Resources | null; chosen: Resources } | null
 
 // The guide is open for a provider being added, or for replacing the key of a connected one
 type Guide = { provider: string; replacing: boolean } | null
@@ -38,14 +50,21 @@ const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 // A new project: every hour
 const NEW_SCHEDULE: Omit<Schedule, 'timeZone'> = { type: 'INTERVAL', intervalMinutes: 60, dailyTimes: [] }
 
-export function ProjectModal({ project, available, onSave, onCheckKey, onClose }: Props) {
+export function ProjectModal({ project, available, onSave, onCheckKey, onLoadResources, onClose }: Props) {
   const { t } = useTranslation()
   const editing = project !== undefined
   const [name, setName] = useState(project?.name ?? '')
   const [description, setDescription] = useState(project?.description ?? '')
   const [connections, setConnections] = useState<Connection[]>(
-    () => project?.providers.map((p) => ({ provider: p.provider, credentials: null, account: p.account })) ?? [],
+    () =>
+      project?.providers.map((p) => ({
+        provider: p.provider,
+        credentials: null,
+        account: p.account,
+        resources: p.resources ?? null,
+      })) ?? [],
   )
+  const [picking, setPicking] = useState<Picking>(null)
   const [guide, setGuide] = useState<Guide>(null)
   const [schedule, setSchedule] = useState<Schedule>(() => ({ ...(project?.schedule ?? NEW_SCHEDULE), timeZone: browserZone() }))
   const [error, setError] = useState<string | null>(null)
@@ -68,21 +87,41 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onClose }
     if (info(key)?.needsCredentials) {
       setGuide({ provider: key, replacing: false })
     } else {
-      setConnections((cs) => [...cs, { provider: key, credentials: null, account: null }])
+      setConnections((cs) => [...cs, { provider: key, credentials: null, account: null, resources: null }])
     }
   }
 
   // the guide hands over a checked key: a new connection, or a replaced key
-  const useKey = (credentials: string, account: string) => {
+  const useKey = (credentials: string, account: string, resources: Resources | null) => {
     if (!guide) return
     const key = guide.provider
     setConnections((cs) =>
       guide.replacing
-        ? cs.map((c) => (c.provider === key ? { ...c, credentials, account } : c))
-        : [...cs, { provider: key, credentials, account }],
+        ? cs.map((c) => (c.provider === key ? { ...c, credentials, account, resources: resources ?? c.resources } : c))
+        : [...cs, { provider: key, credentials, account, resources }],
     )
     setGuide(null)
   }
+
+  // editing the ticked resources: loads what the stored key reaches (a key not saved yet has none to load)
+  async function pick(c: Connection) {
+    setPicking({ provider: c.provider, available: null, chosen: c.resources ?? {} })
+    try {
+      const reach = onLoadResources ? await onLoadResources(c.provider) : {}
+      setPicking((p) => (p && p.provider === c.provider ? { ...p, available: reach } : p))
+    } catch (failure) {
+      setPicking(null)
+      setError(failure instanceof Error ? failure.message : t('errors.generic'))
+    }
+  }
+
+  const usePicked = () => {
+    if (!picking) return
+    setConnections((cs) => cs.map((c) => (c.provider === picking.provider ? { ...c, resources: tickedOnly(picking.chosen) } : c)))
+    setPicking(null)
+  }
+
+  const productName = (key: string) => t(`resources.products.${key}`, key)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -93,7 +132,7 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onClose }
       await onSave({
         name: name.trim(),
         description: blankToNull(description),
-        providers: connections.map((c) => ({ provider: c.provider, credentials: c.credentials })),
+        providers: connections.map((c) => ({ provider: c.provider, credentials: c.credentials, resources: c.resources })),
         schedule: { ...schedule, timeZone: browserZone() },
       })
       onClose()
@@ -110,6 +149,7 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onClose }
       title={editing ? t('projectModal.editTitle') : t('projectModal.newTitle')}
       description={t('projectModal.description')}
       onClose={onClose}
+      width="max-w-[760px]"
     >
       <form onSubmit={submit} className="mt-5 grid gap-4">
         <div className={`${panelStyle} grid gap-5`}>
@@ -146,7 +186,18 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onClose }
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold">{label}</span>
                         {c.account && <span className="block truncate text-xs text-muted">{c.account}</span>}
+                        {c.resources && <span className="block truncate text-xs text-soft">{resourcesText(c.resources, productName)}</span>}
                       </span>
+                      {info(c.provider)?.choosesResources && c.account && (
+                        <button
+                          type="button"
+                          className="rounded-full px-2.5 py-1 text-xs text-muted hover:bg-ink/[0.06] hover:text-ink"
+                          aria-label={t('projectModal.resourcesOf', { name: label })}
+                          onClick={() => pick(c)}
+                        >
+                          {t('projectModal.resources')}
+                        </button>
+                      )}
                       {info(c.provider)?.needsCredentials && (
                         <button
                           type="button"
@@ -183,11 +234,41 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onClose }
               </ol>
             )}
 
+            {picking && (
+              <div className="grid gap-2">
+                {picking.available === null ? (
+                  <p className="text-xs text-muted">{t('common.loading')}</p>
+                ) : (
+                  <ResourcePicker
+                    available={picking.available}
+                    chosen={picking.chosen}
+                    onChange={(chosen) => setPicking({ ...picking, chosen })}
+                  />
+                )}
+                <div className="flex justify-end gap-2.5">
+                  <button type="button" className="btn" onClick={() => setPicking(null)}>
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-solid"
+                    disabled={picking.available === null || nothingTicked(picking.chosen)}
+                    onClick={usePicked}
+                  >
+                    {t('resources.use')}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {guide ? (
               <ProviderKeyGuide
                 name={nameOf(guide.provider)}
                 provider={guide.provider}
                 replacing={guide.replacing}
+                choosesResources={info(guide.provider)?.choosesResources ?? false}
+                form={info(guide.provider)?.connectionForm}
+                chosenBefore={connections.find((c) => c.provider === guide.provider)?.resources ?? null}
                 onCheck={onCheckKey}
                 onUse={useKey}
                 onCancel={() => setGuide(null)}

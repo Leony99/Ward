@@ -35,7 +35,7 @@ describe('Shell', () => {
     const monitoring = within(menu).getByRole('list', { name: 'Monitoring' })
     expect(within(monitoring).getAllByRole('link').map((l) => l.textContent)).toEqual(['Projects'])
     const how = within(menu).getByRole('list', { name: 'How' })
-    expect(within(how).getAllByRole('link').map((l) => l.textContent)).toEqual(['How Ward works', 'How to get a key'])
+    expect(within(how).getAllByRole('link').map((l) => l.textContent)).toEqual(['How Ward works', 'Providers', 'How to get a key'])
 
     const projects = within(menu).getByRole('link', { name: 'Projects' })
     expect(projects).toHaveAttribute('href', '/')

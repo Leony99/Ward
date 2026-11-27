@@ -52,6 +52,18 @@ const GROUPS = [
         ),
       },
       {
+        to: '/providers',
+        label: 'menu.providers',
+        exact: false,
+        // stacked layers: what Ward watches at each provider, layer by layer
+        icon: icon(
+          <>
+            <path d="M2.5 5.5 8 3l5.5 2.5L8 8z" />
+            <path d="M2.5 8.5 8 11l5.5-2.5M2.5 11 8 13.5l5.5-2.5" />
+          </>,
+        ),
+      },
+      {
         to: '/how-to-get-a-key',
         label: 'menu.getKey',
         exact: false,

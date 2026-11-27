@@ -187,6 +187,16 @@ class GoogleCloudProviderTest {
                         + "/revisions/" + name + "-00042-abc\"}");
     }
 
+    // A ready service whose newest revision is not the one serving (failed, or still deploying when reconciling)
+    private void serviceWithNewRevision(String name, String created, boolean reconciling) {
+        String base = "projects/" + PROJECT + "/locations/us-central1/services/" + name + "/revisions/";
+        resources.put("/v2/projects/" + PROJECT + "/locations/us-central1/services/" + name,
+                "{\"terminalCondition\":{\"type\":\"Ready\",\"state\":\"CONDITION_SUCCEEDED\",\"message\":\"\"},"
+                        + "\"reconciling\":" + reconciling + ","
+                        + "\"latestCreatedRevision\":\"" + base + created + "\","
+                        + "\"latestReadyRevision\":\"" + base + name + "-00042-abc\"}");
+    }
+
     private void job(String name, String state, Integer code) {
         resources.put("/v1/projects/" + PROJECT + "/locations/us-central1/jobs/" + name,
                 "{\"state\":\"" + state + "\"" + (code == null ? "" : ",\"status\":{\"code\":" + code + "}") + "}");
@@ -360,6 +370,23 @@ class GoogleCloudProviderTest {
     }
 
     @Test
+    void aFailedNewRevisionWithTheOldOneServingIsAWarning() {
+        serviceWithNewRevision("pack-api", "pack-api-00043-xyz", false);
+
+        ProductReport run = product(inspect(), "cloud-run");
+
+        assertThat(run.status()).isEqualTo(ProductStatus.WARNING);
+        assertThat(run.detail()).isEqualTo(Detail.of("detail.run-revision-failed", "pack-api", "pack-api-00043-xyz"));
+    }
+
+    @Test
+    void aDeployInProgressIsUp() {
+        serviceWithNewRevision("pack-api", "pack-api-00043-xyz", true);
+
+        assertThat(product(inspect(), "cloud-run").status()).isEqualTo(ProductStatus.UP);
+    }
+
+    @Test
     void aSchedulerJobWhoseLastRunFailedIsDownAndAPausedOneIsSaid() {
         assetPages.put("", page(null,
                 asset("cloudscheduler.googleapis.com/Job", "cloudscheduler.googleapis.com", "jobs", "keep-alive"),
@@ -468,15 +495,49 @@ class GoogleCloudProviderTest {
     }
 
     @Test
-    void anIncidentElsewhereClosedOnlyInformativeOrOnAnotherProductDoesNotCount() {
+    void anIncidentElsewhereClosedOrOnAnotherProductDoesNotCount() {
         service("pack-api", "CONDITION_SUCCEEDED", "");
         incidents = "[" + String.join(",",
                 incident("Cloud Run", "SERVICE_OUTAGE", null, "europe-west2"),
                 incident("Cloud Run", "SERVICE_OUTAGE", "2026-11-25T11:00:00+00:00", "us-central1"),
-                incident("Cloud Run", "SERVICE_INFORMATION", null, "us-central1"),
                 incident("Google Cloud Storage", "SERVICE_OUTAGE", null, "us-central1")) + "]";
 
         assertThat(product(inspect(), "cloud-run").status()).isEqualTo(ProductStatus.UP);
+    }
+
+    @Test
+    void anInformationIncidentIsAWarningAndLayer2IsStillRead() {
+        service("pack-api", "CONDITION_SUCCEEDED", "");
+        incidents = "[" + incident("Cloud Run", "SERVICE_INFORMATION", null, "us-central1") + "]";
+
+        ProductReport run = product(inspect(), "cloud-run");
+
+        assertThat(run.status()).isEqualTo(ProductStatus.WARNING);
+        assertThat(run.detail()).isEqualTo(Detail.of("detail.provider-notice", "Cloud Run is failing"));
+    }
+
+    @Test
+    void anOutageWinsOverANotice() {
+        incidents = "[" + String.join(",",
+                incident("Cloud Run", "SERVICE_INFORMATION", null, "us-central1"),
+                incident("Cloud Run", "SERVICE_OUTAGE", null, "us-central1")) + "]";
+
+        ProductReport run = product(inspect(), "cloud-run");
+
+        assertThat(run.status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(run.detail().code()).isEqualTo("detail.provider-incident");
+    }
+
+    @Test
+    void aNoticeDoesNotHideALayer2Red() {
+        service("pack-api", "CONDITION_SUCCEEDED", "");
+        billingEnabled = false;
+        incidents = "[" + incident("Cloud Run", "SERVICE_INFORMATION", null, "us-central1") + "]";
+
+        ProductReport run = product(inspect(), "cloud-run");
+
+        assertThat(run.status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(run.detail()).isEqualTo(Detail.of("detail.billing-off"));
     }
 
     @Test

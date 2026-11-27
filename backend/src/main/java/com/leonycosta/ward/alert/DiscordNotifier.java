@@ -18,6 +18,7 @@ public class DiscordNotifier implements Notifier {
     private static final int RED = 0xff6b81;
     private static final int MINT = 0x9cffc8;
     private static final int CYAN = 0x62f0ff;
+    private static final int YELLOW = 0xffd166;
 
     private final RestClient discord;
 
@@ -35,6 +36,7 @@ public class DiscordNotifier implements Notifier {
         int color = switch (notice.tone()) {
             case BAD -> RED;
             case GOOD -> MINT;
+            case WARN -> YELLOW;
             case INFO -> CYAN;
         };
         Map<String, Object> embed = Map.of(

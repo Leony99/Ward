@@ -112,13 +112,13 @@
 <text x="50" y="640" font-size="12" font-weight="700" fill="#9cffc8" text-anchor="start">GET</text>
 <text x="140" y="640" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/providers</text>
 <text x="520" y="640" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">provider/ProviderController</text>
-<text x="920" y="640" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The providers a project can connect to: [{key, name, needsCredentials}]</text>
+<text x="920" y="640" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The providers: [{key, name, connectionForm, needsCredentials, choosesResources, catalog}]</text>
 <text x="1360" y="640" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
 <text x="1430" y="640" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Provider beans</text>
 <text x="50" y="664" font-size="12" font-weight="700" fill="#e3b341" text-anchor="start">POST</text>
 <text x="140" y="664" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">/api/providers/{key}/validate</text>
 <text x="520" y="664" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">provider/ProviderController</text>
-<text x="920" y="664" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Checks a key without saving it: {account, problems}</text>
+<text x="920" y="664" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Checks a key or connection string without saving it: {account, problems, resources}</text>
 <text x="1360" y="664" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">yes</text>
 <text x="1430" y="664" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">the provider (e.g. Google)</text>
 <text x="40" y="702" font-size="15" font-weight="700" fill="#8f76ff" text-anchor="start">Report channels</text>

@@ -27,8 +27,8 @@ GROUPS = [
         ("DELETE", "/api/projects/{id}", "project/ProjectController", "Deletes everything of the project (204)", "yes", "project (cascade)"),
     ]),
     ("Providers", [
-        ("GET", "/api/providers", "provider/ProviderController", "The providers a project can connect to: [{key, name, needsCredentials}]", "yes", "Provider beans"),
-        ("POST", "/api/providers/{key}/validate", "provider/ProviderController", "Checks a key without saving it: {account, problems}", "yes", "the provider (e.g. Google)"),
+        ("GET", "/api/providers", "provider/ProviderController", "The providers: [{key, name, connectionForm, needsCredentials, choosesResources, catalog}]", "yes", "Provider beans"),
+        ("POST", "/api/providers/{key}/validate", "provider/ProviderController", "Checks a key or connection string without saving it: {account, problems, resources}", "yes", "the provider (e.g. Google)"),
     ]),
     ("Report channels", [
         ("GET", "/api/projects/{id}/channels", "alert/ChannelController", "The 3 channels, with the masked target", "yes", "alert_channel"),

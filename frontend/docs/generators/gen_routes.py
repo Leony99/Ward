@@ -42,10 +42,18 @@ ROUTES = [
          data=["GET /api/me  (the shell: user and language)",
                "The rest is fixed text (src/i18n).",
                "No session (401): back to /sign-in."]),
+    dict(url="/providers", file="src/pages/Providers.tsx", color=MINT,
+         shows=["In the shell: side panel (Providers marked)",
+                "One section per provider: its connection form and status page",
+                "Checks on every product (Google: billing off)",
+                "A table: product · layer 1 (status-page component) · layer 2 (checks, red or yellow)"],
+         data=["GET /api/providers  (each provider with its catalog, once)",
+               "GET /api/me  (the shell: user and language)",
+               "No session (401): back to /sign-in."]),
     dict(url="/how-to-get-a-key", file="src/pages/GetAKey.tsx", color=YELLOW,
          shows=["In the shell: side panel (How to get a key marked)",
-                "One button per provider with a key (Cloudflare, Neon: soon)",
-                "The chosen one: console steps and CLI commands, each explained",
+                "One button per provider with steps (Cloudflare, Google Cloud, Neon)",
+                "The chosen one: console steps (Neon: the SQL), CLI commands when there is a CLI",
                 "(KeyInstructions, the same as the project modal's guide)"],
          data=["GET /api/providers  (which providers have a key, once)",
                "GET /api/me  (the shell: user and language)",
@@ -56,7 +64,7 @@ ROUTES = [
 W = 1560
 s = Svg(W)
 s.text(40, 52, "Ward: frontend routes", 24, TITLE, "700")
-s.text(40, 80, "Four screens, defined in src/router.tsx (TanStack Router). In production, Spring returns index.html for all and React", 13, MUTED)
+s.text(40, 80, "Five screens, defined in src/router.tsx (TanStack Router). In production, Spring returns index.html for all and React", 13, MUTED)
 s.text(40, 100, "decides which one to show. Every API call goes through src/api/client.ts (session cookie + X-XSRF-TOKEN + Accept-Language).", 13, MUTED)
 s.text(40, 120, "Every text comes from src/i18n/en.json or pt-BR.json: the browser language decides first, then the PT | EN switch.", 13, MUTED)
 

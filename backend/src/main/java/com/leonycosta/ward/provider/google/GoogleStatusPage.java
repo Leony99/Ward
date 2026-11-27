@@ -17,9 +17,10 @@ import java.util.Optional;
 import java.util.Set;
 
 // Layer 1 of a Google check: Google's public status page (status.cloud.google.com/incidents.json), which needs no key.
-// An incident counts for a product when it is still open (no end), hurts the service (disruption or outage, not mere
-// information), names the product, and is in a region of the project's resources: the same region, global, or any
-// region for a multi-region resource (US, EU…), since any of its regions may be the one failing.
+// An incident counts for a product when it is still open (no end), names the product, and is in a region of the
+// project's resources: the same region, global, or any region for a multi-region resource (US, EU…), since any of its
+// regions may be the one failing. A disruption or outage stops the product (outage = true); an informative one is a
+// warning.
 //
 // The page is read at most once a minute and shared by every project. If it does not answer, the last answer is kept
 // (or none): a status page down must not turn every project red.
@@ -27,9 +28,11 @@ final class GoogleStatusPage {
 
     private static final Logger log = LoggerFactory.getLogger(GoogleStatusPage.class);
     private static final Duration FRESH = Duration.ofMinutes(1);
-    private static final Set<String> HURTS = Set.of("SERVICE_DISRUPTION", "SERVICE_OUTAGE");
+    // outages stop the product (red); a notice is a warning (yellow)
+    private static final Set<String> OUTAGE = Set.of("SERVICE_DISRUPTION", "SERVICE_OUTAGE");
+    private static final Set<String> NOTICE = Set.of("SERVICE_INFORMATION");
 
-    record Incident(Set<String> products, Set<String> locations, String description) {
+    record Incident(Set<String> products, Set<String> locations, String description, boolean outage) {
     }
 
     private record Read(List<Incident> incidents, Instant at) {
@@ -46,12 +49,13 @@ final class GoogleStatusPage {
         this.clock = clock;
     }
 
-    // The open incident on this product (its title on the status page) in one of these locations, if any
+    // The open incident on this product (its title on the status page) in one of these locations, if any; an outage
+    // before a notice
     Optional<Incident> incident(String statusTitle, Collection<String> resourceLocations) {
         return incidents().stream()
                 .filter(i -> i.products().contains(statusTitle))
                 .filter(i -> affects(i.locations(), resourceLocations))
-                .findFirst();
+                .min((a, b) -> Boolean.compare(b.outage(), a.outage()));
     }
 
     private static boolean affects(Set<String> incidentLocations, Collection<String> resourceLocations) {
@@ -95,11 +99,13 @@ final class GoogleStatusPage {
             JsonNode end = i.get("end");
             JsonNode impact = i.get("status_impact");
             boolean ended = end != null && !end.isNull() && !end.asString().isBlank();
-            if (ended || impact == null || !HURTS.contains(impact.asString())) {
+            boolean outage = impact != null && OUTAGE.contains(impact.asString());
+            boolean notice = impact != null && NOTICE.contains(impact.asString());
+            if (ended || !(outage || notice)) {
                 continue;
             }
             open.add(new Incident(titles(i.get("affected_products")), ids(i.get("currently_affected_locations")),
-                    i.get("external_desc") == null ? "" : i.get("external_desc").asString().strip()));
+                    i.get("external_desc") == null ? "" : i.get("external_desc").asString().strip(), outage));
         }
         return open;
     }

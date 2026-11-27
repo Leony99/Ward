@@ -82,10 +82,12 @@ PACKAGES = {
         ("HttpClients", "timeout of outgoing calls"),
     ], []),
     "provider": (VIOLET, "the providers a project connects to (one bean each)", [
-        ("Provider  interface", "key, name, inspect (discover + status)"),
+        ("Provider  interface", "key, name, form, catalog, validate, inspect"),
+        ("ConnectionForm  enum", "STATUS_PAGE, READ_ONLY_KEY, DIRECT"),
+        ("Catalog  record", "what Ward watches (Providers page)"),
         ("ProviderConnection  record", "a provider connected to a project"),
         ("Inspection, ProductReport", "what a provider found on one run"),
-        ("ProductStatus  enum", "UP, DOWN, SLEEPING, PRESENT"),
+        ("ProductStatus  enum", "UP, WARNING, DOWN"),
         ("Detail  record", "message key + arguments (translated)"),
         ("ProviderRegistry", "every Provider bean, by key"),
         ("ProviderController", "GET /api/providers, …/validate"),
@@ -93,6 +95,12 @@ PACKAGES = {
         ("google/GoogleCloudProvider", "keys, inventory, layers 1 and 2"),
         ("google/GoogleStatusPage", "layer 1: Google's incidents"),
         ("google/GoogleKey, …Products", "the key read; the product list"),
+        ("cloudflare/CloudflareProvider", "token, resources, layers 1 and 2"),
+        ("cloudflare/CloudflareStatusPage", "layer 1: cloudflarestatus.com"),
+        ("neon/NeonProvider", "direct connection, layers 1 and 2"),
+        ("neon/NeonAddress", "the connection string, Neon hosts only"),
+        ("neon/NeonStatusPage", "layer 1: neonstatus.com (status.io)"),
+        ("neon/NeonConnector, Jdbc…", "opens the read-only connection"),
     ], []),
 }
 

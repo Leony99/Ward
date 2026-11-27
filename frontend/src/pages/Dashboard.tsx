@@ -11,6 +11,7 @@ import {
   useSaveOrder,
   useSaveProject,
 } from '../api/queries'
+import { call } from '../api/client'
 import type { Project } from '../api/types'
 import { ConfirmDelete } from '../components/ConfirmDelete'
 import { ProjectCard } from '../components/ProjectCard'
@@ -124,6 +125,11 @@ export function Dashboard() {
             project={open.kind === 'edit' ? open.project : undefined}
             available={providers.data}
             onCheckKey={(provider, credentials) => checkKey.mutateAsync({ provider, credentials })}
+            onLoadResources={
+              open.kind === 'edit'
+                ? (provider) => call<Record<string, string[]>>('GET', `/api/projects/${open.project.id}/providers/${provider}/resources`)
+                : undefined
+            }
             onSave={async (request) => {
               await save.mutateAsync({ id: open.kind === 'edit' ? open.project.id : undefined, request })
             }}
@@ -172,13 +178,10 @@ function Legend() {
         <StatusMark status="UP" /> {t('dashboard.legendUp')}
       </li>
       <li className="inline-flex items-center gap-2">
+        <StatusMark status="WARNING" /> {t('dashboard.legendWarning')}
+      </li>
+      <li className="inline-flex items-center gap-2">
         <StatusMark status="DOWN" /> {t('dashboard.legendDown')}
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <StatusMark status="SLEEPING" /> {t('dashboard.legendSleeping')}
-      </li>
-      <li className="inline-flex items-center gap-2">
-        <StatusMark status="PRESENT" /> {t('dashboard.legendPresent')}
       </li>
       <li className="inline-flex items-center gap-2">
         <StatusMark status="CHECKING" /> {t('dashboard.legendChecking')}

@@ -67,6 +67,13 @@ public class ProjectController {
         service.checkNow(CurrentUser.id(auth), id);
     }
 
+    // The resources the project's stored key reaches, to tick when editing (providers that choose resources)
+    @GetMapping("/{id}/providers/{provider}/resources")
+    public java.util.Map<String, java.util.List<String>> resources(Authentication auth, @PathVariable UUID id,
+                                                                  @PathVariable String provider) {
+        return service.resources(CurrentUser.id(auth), id, provider);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(Authentication auth, @PathVariable UUID id) {

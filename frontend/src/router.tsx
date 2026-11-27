@@ -4,10 +4,11 @@ import { Shell } from './components/Shell'
 import { Dashboard } from './pages/Dashboard'
 import { GetAKey } from './pages/GetAKey'
 import { HowItWorks } from './pages/HowItWorks'
+import { Providers } from './pages/Providers'
 import { SignIn } from './pages/SignIn'
 
 // Ward's screens: sign-in (/sign-in) and, inside the shell (top bar + side menu), the projects (/), how Ward works
-// (/how-it-works) and how to get a key (/how-to-get-a-key). Spring returns index.html for all of them.
+// (/how-it-works), the providers and what Ward watches at each (/providers) and how to get a key (/how-to-get-a-key). Spring returns index.html for all of them.
 
 const root = createRootRoute({
   component: () => (
@@ -50,6 +51,12 @@ const howItWorksRoute = createRoute({
   component: HowItWorks,
 })
 
+const providersRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/providers',
+  component: Providers,
+})
+
 const getAKeyRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/how-to-get-a-key',
@@ -58,7 +65,7 @@ const getAKeyRoute = createRoute({
 
 const routeTree = root.addChildren([
   signInRoute,
-  shellRoute.addChildren([dashboardRoute, howItWorksRoute, getAKeyRoute]),
+  shellRoute.addChildren([dashboardRoute, howItWorksRoute, providersRoute, getAKeyRoute]),
 ])
 
 // The tests make their own, with a memory history
