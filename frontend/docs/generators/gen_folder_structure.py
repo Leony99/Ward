@@ -1,11 +1,9 @@
 # Generates frontend/docs/folder-structure.svg: the frontend folders and what lives in each one.
 # Usage (from the project root): python frontend/docs/generators/gen_folder_structure.py
 # The list below is written by hand from the project: if the structure changes, update it and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import CYAN, MINT, VIOLET, YELLOW, tree  # noqa: E402
+from svg import CYAN, MINT, VIOLET, YELLOW, tree
 
 P, C, L, T, D = CYAN, "#79c0ff", YELLOW, MINT, VIOLET   # colors: root, code, languages, tests, docs
 
@@ -39,6 +37,7 @@ ITEMS = [
     (3, "Shell, SideMenu", "the side panel (logo, menu, PT | EN, photo; collapsible) and the page", C),
     (3, "KeyInstructions, keys.ts", "how to create each provider's key or connection (Google, Cloudflare, Neon)", C),
     (3, "ProviderTabs, tabs.ts", "one tab per provider, the same on Providers and How to get a key", C),
+    (3, "LayerCard", "a layer's card, the same on Providers and How Ward works", C),
     (3, "ResourcePicker, resources.ts", "tick the resources a Cloudflare token reaches", C),
     (3, "LanguageSwitch", "the PT | EN switch (sign-in and side panel)", C),
     (3, "Modal, ProjectModal, …", "modals: create/edit, notifications, confirm delete", C),

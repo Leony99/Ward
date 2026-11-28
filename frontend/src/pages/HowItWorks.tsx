@@ -2,27 +2,20 @@ import { motion } from 'motion/react'
 import { Link } from '@tanstack/react-router'
 import { Fragment, useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LayerCard } from '../components/LayerCard'
 
-// "How Ward works", in four parts: how to use it (five steps, from the key to reading the card); how a provider is
+// "How Ward works", in three parts: how to use it (five steps, from the key to reading the card); how a provider is
 // checked (the key's inventory first — it says which products, and so which incidents, matter — then layer 1, layer
-// 2, up); when a check runs and what follows (the timer, everything at once, the second try, only the changes
-// recorded, when a report goes out); layer 2's two kinds of product (with a state, read from the inventory; no state,
-// exists + no incident + billing on); and what each provider covers (which products enter, what layer 2 reads). The
-// same as the README's "How Ward works". How to get each key is its own page (GetAKey); every product, check by
-// check, is on Providers.
+// 2, up; the two layers are the same cards as on Providers, layer 2 with its two kinds of product); and when a check runs and what follows (the timer, everything at once, the second try, only the
+// changes recorded, when a report goes out). The same as the README's "How Ward works". How to get each key is its
+// own page (GetAKey); every product, check by check, is on Providers.
 
 const USE = ['key', 'project', 'provider', 'notifications', 'card'] as const
 
-// The steps of a check, in order: [title, where it comes from, what it does, what makes a row red (none for "up")]
+// The steps of a check, in order: the inventory, the two layers (LayerCard, the same as on Providers), up
 const STEPS = ['inventory', 'layer1', 'layer2', 'up'] as const
 
 const RUN = ['schedule', 'together', 'retry', 'record', 'report'] as const
-
-const COVERAGE = [
-  { key: 'google', name: 'Google Cloud' },
-  { key: 'cloudflare', name: 'Cloudflare' },
-  { key: 'neon', name: 'Neon' },
-] as const
 
 const link = 'text-cyan underline underline-offset-2'
 
@@ -39,7 +32,6 @@ export function HowItWorks() {
       <UseSection />
       <CheckSection />
       <RunSection />
-      <CoverageSection />
     </main>
   )
 }
@@ -110,30 +102,21 @@ function CheckSection() {
               transition={{ duration: 0.45, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
               className={`grid content-start gap-2 border p-4 ${step === 'up' ? 'border-up/35' : 'border-line bg-glass'}`}
             >
-              <p className="text-[11px] tracking-[0.14em] text-muted uppercase">{t(`how.check.${step}.source`)}</p>
-              <h3 className={`font-body text-[15px] font-bold tracking-normal ${step === 'up' ? 'text-up' : ''}`}>
-                {t(`how.check.${step}.title`)}
-              </h3>
-              <p className="text-sm text-soft">{t(`how.check.${step}.what`)}</p>
-              {step !== 'up' && step !== 'inventory' && (
-                <p className="text-sm text-down">{t(`how.check.${step}.red`)}</p>
+              {step === 'layer1' || step === 'layer2' ? (
+                <LayerCard layer={step} />
+              ) : (
+                <>
+                  <p className="text-[11px] tracking-[0.14em] text-muted uppercase">{t(`how.check.${step}.source`)}</p>
+                  <h3 className={`font-body text-[15px] font-bold tracking-normal ${step === 'up' ? 'text-up' : ''}`}>
+                    {t(`how.check.${step}.title`)}
+                  </h3>
+                  <p className="text-sm text-soft">{t(`how.check.${step}.what`)}</p>
+                </>
               )}
             </motion.li>
           </Fragment>
         ))}
       </ol>
-
-      <ul aria-label={t('how.check.kinds.label')} className="mt-6 grid gap-2 md:grid-cols-2">
-        {(['withState', 'noState'] as const).map((kind) => (
-          <li key={kind} className="grid content-start gap-1.5 border border-line bg-glass p-4">
-            <p className="text-[11px] tracking-[0.14em] text-muted uppercase">{t('how.check.kinds.source')}</p>
-            <h3 className={`font-body text-[15px] font-bold tracking-normal ${kind === 'withState' ? 'text-cyan' : ''}`}>
-              {t(`how.check.kinds.${kind}.title`)}
-            </h3>
-            <p className="text-sm text-soft">{t(`how.check.kinds.${kind}.text`)}</p>
-          </li>
-        ))}
-      </ul>
 
       <ul className="mt-6 grid max-w-[80ch] list-disc gap-2 pl-5 text-sm text-soft marker:text-cyan">
         <li>{t('how.check.order')}</li>
@@ -154,49 +137,6 @@ function RunSection() {
           <li key={item}>{t(`how.run.items.${item}`)}</li>
         ))}
       </ul>
-    </Section>
-  )
-}
-
-function CoverageSection() {
-  const { t } = useTranslation()
-  return (
-    <Section
-      title={t('how.coverage.title')}
-      intro={
-        <>
-          {t('how.coverage.intro')}{' '}
-          <Link to="/providers" className={link}>
-            {t('menu.providers')}
-          </Link>
-          .
-        </>
-      }
-    >
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-line text-[11px] tracking-[0.14em] text-muted uppercase">
-              {(['provider', 'products', 'layer2'] as const).map((c) => (
-                <th key={c} scope="col" className="py-2 pr-4 font-normal">
-                  {t(`how.coverage.columns.${c}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {COVERAGE.map((p) => (
-              <tr key={p.key} className="border-b border-line/60 align-top">
-                <th scope="row" className="py-3 pr-4 font-semibold whitespace-nowrap">
-                  {p.name}
-                </th>
-                <td className="py-3 pr-4 text-soft">{t(`how.coverage.${p.key}.products`)}</td>
-                <td className="py-3 text-soft">{t(`how.coverage.${p.key}.layer2`)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </Section>
   )
 }

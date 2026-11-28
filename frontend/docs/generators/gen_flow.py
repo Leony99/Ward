@@ -1,11 +1,9 @@
 # Generates frontend/docs/flow.svg: the code of "create a project", from the click until the card shows on the dashboard.
 # Usage (from the project root): python frontend/docs/generators/gen_flow.py
 # The code in each step is copied by hand from the project: if it changes, update the lists below and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import draw_flow  # noqa: E402
+from svg import draw_flow
 
 OUTPUT = Path(__file__).resolve().parent.parent / "flow.svg"
 

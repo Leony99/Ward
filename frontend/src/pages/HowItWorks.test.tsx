@@ -51,22 +51,23 @@ describe('HowItWorks', () => {
     expect(within(steps).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Inventory',
       'Layer 1 · the provider',
-      'Layer 2 · the project',
+      'Layer 2 · your project',
       'Up',
     ])
-    expect(within(check).getByText(/open incident on this product, in the region of its resources/)).toBeInTheDocument()
-    expect(within(check).getByText(/billing is off/)).toBeInTheDocument()
+    expect(within(steps).getByText(/is there an incident on this product, in the region of the project's resources/)).toBeInTheDocument()
   })
 
-  it('layer 2 splits the products: with a state (read from the inventory) and without (exists + no incident + billing on)', async () => {
+  it('the two layers are the same cards as on Providers: layer 2 inside its step, with its two kinds of product', async () => {
     renderApp('/how-it-works')
 
     const check = await screen.findByRole('region', { name: 'How a provider is checked' })
-    const groups = within(check).getByRole('list', { name: 'Layer 2: two kinds of product' })
-    expect(within(groups).getByText('With a state')).toBeInTheDocument()
-    expect(within(groups).getByText(/the state of each resource/)).toBeInTheDocument()
-    expect(within(groups).getByText('No state')).toBeInTheDocument()
-    expect(within(groups).getByText(/exists \+ no incident \(\+ billing on, at Google\) = up/)).toBeInTheDocument()
+    const steps = within(check).getByRole('list', { name: 'The steps of a check' })
+    const layer2 = within(steps).getByRole('heading', { name: 'Layer 2 · your project' }).parentElement!
+    expect(within(layer2).getByText('With a state')).toBeInTheDocument()
+    expect(within(layer2).getByText(/the worst one decides/)).toBeInTheDocument()
+    expect(within(layer2).getByText('No state')).toBeInTheDocument()
+    expect(within(layer2).getByText(/exists \+ no incident \(\+ billing on, at Google\) = green/)).toBeInTheDocument()
+    expect(within(check).queryByRole('list', { name: 'Layer 2: two kinds of product' })).not.toBeInTheDocument()
     expect(within(check).getByText(/an API turned on/)).toBeInTheDocument()
   })
 
@@ -87,19 +88,12 @@ describe('HowItWorks', () => {
     expect(within(run).getByText(/only the changes/)).toBeInTheDocument()
   })
 
-  it('a table of what each provider covers: which products enter and what layer 2 reads', async () => {
+  it('has no table of what each provider covers (every product is on Providers)', async () => {
     renderApp('/how-it-works')
 
-    const coverage = await screen.findByRole('region', { name: 'What each provider covers' })
-    const table = within(coverage).getByRole('table')
-    expect(within(table).getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Google Cloud', 'Cloudflare', 'Neon'])
-    const cloudflare = within(table).getByRole('row', { name: /Cloudflare/ })
-    expect(within(cloudflare).getByText(/Only the resources you ticked/)).toBeInTheDocument()
-    expect(within(cloudflare).getByText(/a Tunnel/)).toBeInTheDocument()
-    const neon = within(table).getByRole('row', { name: /Neon/ })
-    expect(within(neon).getByText(/Neon Auth \(its neon_auth schema\)/)).toBeInTheDocument()
-    expect(within(neon).getByText(/connected = up/)).toBeInTheDocument()
-    expect(within(coverage).getByRole('link', { name: 'Providers' })).toHaveAttribute('href', '/providers')
+    await screen.findByRole('region', { name: 'When a check runs' })
+    expect(screen.queryByRole('region', { name: 'What each provider covers' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('in Portuguese', async () => {
@@ -112,6 +106,5 @@ describe('HowItWorks', () => {
     expect(screen.getByRole('region', { name: 'Como usar o Ward' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Como um provedor é checado' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Quando a checagem roda' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'O que cada provedor cobre' })).toBeInTheDocument()
   })
 })

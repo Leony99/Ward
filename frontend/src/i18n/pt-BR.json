@@ -298,18 +298,6 @@
         "title": "Inventário",
         "what": "O Ward lista quais produtos o projeto usa e em que regiões estão: um produto aparece quando o projeto tem um recurso dele (uma instância, um bucket, um cluster) ou uma API ligada dele (produtos que você só chama, como Translation ou Gemini). Sem a chave, o Ward não tem como saber isso: é a chave que diz quais produtos importam, para que só uma pane num produto que o projeto usa, na região dele, chegue ao projeto. Só esses são checados."
       },
-      "layer1": {
-        "source": "A cada checagem · página de status pública",
-        "title": "Camada 1 · o provedor",
-        "what": "O Ward lê a página de status pública do provedor e procura uma pane aberta neste produto, na região dos seus recursos. Uma pane num produto que o projeto não usa é ignorada.",
-        "red": "Vermelho: uma pane (interrupção ou queda) no produto na sua região, ou global. A camada 2 não é lida."
-      },
-      "layer2": {
-        "source": "A cada checagem · chave de leitura",
-        "title": "Camada 2 · o projeto",
-        "what": "Com a chave, o Ward lê o próprio projeto: no Google só pelo inventário, primeiro o faturamento; no Cloudflare pela lista de cada produto. Depois o estado de cada produto, que é de um de dois tipos (abaixo).",
-        "red": "Vermelho: faturamento desligado (todos os produtos), ou um recurso que falhou, foi parado ou pausado."
-      },
       "up": {
         "source": "Resultado",
         "title": "No ar",
@@ -318,19 +306,7 @@
       "order": "A ordem importa: a camada 1 vem primeiro, e a linha diz qual camada falhou, porque uma pane do provedor e um problema no projeto pedem ações diferentes.",
       "statusPageDown": "Se uma página de status não responder, a camada 1 é pulada naquela checagem: uma página de status fora do ar nunca deixa os seus projetos vermelhos.",
       "notChecked": "Não checado: o código da sua aplicação (uma exceção num Worker, um erro 500 da sua API, uma migração que falhou) nem se o site responde por HTTP. Um erro no código só aparece de forma indireta: ele impede uma revisão nova de ficar pronta, o que a camada 2 mostra.",
-      "background": "O que o provedor cria sozinho (o bucket de build do Google, a rede padrão, os buckets de log) é de fundo: o Ward vigia também, mas nunca deixa um projeto vermelho, no máximo amarelo.",
-      "kinds": {
-        "label": "Camada 2: dois tipos de produto",
-        "source": "Camada 2",
-        "withState": {
-          "title": "Com estado",
-          "text": "Cloud SQL, VMs, GKE, Scheduler no Google; uma zona, um Tunnel, um deploy do Pages, um certificado no Cloudflare… O Ward lê o estado de cada recurso (no Google, no inventário; no Cloudflare, na lista do próprio produto), e o pior decide: falhou, parado, pausado ou desligado (mesmo de propósito) = vermelho; sendo criado, atualizado ou em manutenção = amarelo; rodando ou pronto = verde. O aviso diz qual recurso e em que estado."
-        },
-        "noState": {
-          "title": "Sem estado",
-          "text": "Storage, Secret Manager, APIs que você só chama no Google; Workers, R2, KV, D1 no Cloudflare… Não há mais o que perguntar a eles: existe + sem pane (+ faturamento ligado, no Google) = no ar."
-        }
-      }
+      "background": "O que o provedor cria sozinho (o bucket de build do Google, a rede padrão, os buckets de log) é de fundo: o Ward vigia também, mas nunca deixa um projeto vermelho, no máximo amarelo."
     },
     "keys": {
       "title": "Como pegar a chave",
@@ -371,27 +347,6 @@
         "retry": "Um provedor que falha, ou diz que um produto está fora, ganha uma segunda chance: o Ward espera 5 s e pergunta de novo. Só duas falhas seguidas deixam um produto fora — menos alarme falso.",
         "record": "O status atual fica na memória; o banco guarda só as mudanças (caiu, voltou, um aviso começou ou acabou), que são o histórico.",
         "report": "Uma mudança sempre vai para os canais do projeto. Um produto que continua fora não é avisado de novo, e salvar o projeto, um reinício ou o ↻ só mandam relatório quando algo mudou."
-      }
-    },
-    "coverage": {
-      "title": "O que cada provedor cobre",
-      "intro": "Quais produtos de cada provedor entram num projeto e o que a camada 2 lê deles. Todos os produtos, checagem por checagem, estão na página",
-      "columns": {
-        "provider": "Provedor",
-        "products": "Quais produtos entram",
-        "layer2": "O que a camada 2 lê"
-      },
-      "google": {
-        "products": "Todos os produtos da página de status do Google que um projeto pode usar (cerca de 190): achados por um recurso no inventário ou pela API ligada. Os poucos que não aparecem em projetos (o console, o Cloud Shell, serviços à parte como o Looker Studio) ficam de fora, cada um com o motivo, no arquivo do catálogo.",
-        "layer2": "Faturamento desligado = todos os produtos fora. Depois, pelo inventário: cerca de 50 produtos têm estado (Cloud SQL, VMs, GKE, Memorystore, Spanner, Scheduler, Functions…), lido recurso a recurso; os outros não têm e ficam no ar enquanto existem, sem pane e com faturamento ligado."
-      },
-      "cloudflare": {
-        "products": "Só os recursos que você marcou para o projeto: uma conta Cloudflare costuma ter vários sites, e um token não pode ser limitado a alguns deles. Todo componente da cloudflarestatus.com que é um produto está no catálogo (cerca de 75): uma zona marcada traz também o que toda zona tem (DNS, CDN, WAF, regras) e o que as configurações dela ligam (Argo, Always Online…). Um produto só aparece quando o token consegue lê-lo.",
-        "layer2": "Igual ao Google: um produto com estado é lido recurso a recurso na lista dele — uma zona (active, pending, moved), um Tunnel (healthy, degraded, down), o último deploy de um projeto do Pages, um certificado, um health check… —, e o pior decide; um sem estado (Workers, R2, KV, D1…) fica no ar enquanto existe. Um recurso marcado que sumiu fica fora."
-      },
-      "neon": {
-        "products": "O banco (\"Neon Postgres\") sempre; e o que o Ward acha dentro dele: o Neon Auth (o schema neon_auth) e a Data API (a extensão pg_session_jwt). A chave da API do Neon não pode ser só de leitura, então o Ward conecta no próprio banco: o que não fica nele (Object Storage, Functions, AI Gateway) e a gestão do Neon (console, operações de branch) ficam de fora.",
-        "layer2": "Igual aos outros: o banco tem estado, a conexão — connected = no ar; unreachable ou cota esgotada = fora, com as palavras do Neon. O Neon Auth e a Data API não têm: ficam no ar enquanto o banco os tem. Conectar acorda um banco dormindo, então checar mais vezes gasta mais horas da cota do Neon."
       }
     }
   },

@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProviders } from '../api/queries'
 import type { CatalogCheck, CatalogProduct, ProviderInfo } from '../api/types'
+import { LayerCard } from '../components/LayerCard'
 import { ProviderTabs } from '../components/ProviderTabs'
 import { panelProps } from '../components/tabs'
 
@@ -63,21 +64,7 @@ function LayersSection() {
       <div className="mt-4 grid gap-2 md:grid-cols-2">
         {(['layer1', 'layer2'] as const).map((layer) => (
           <div key={layer} className="grid content-start gap-2 border border-line bg-glass p-4">
-            <p className="text-[11px] tracking-[0.14em] text-muted uppercase">{t(`providers.layers.${layer}.source`)}</p>
-            <h3 className="font-body text-[15px] font-bold tracking-normal">{t(`providers.layers.${layer}.title`)}</h3>
-            <p className="text-sm text-soft">{t(`providers.layers.${layer}.text`)}</p>
-            {layer === 'layer2' && (
-              <ul className="grid gap-1 text-sm text-soft">
-                <li>
-                  <span className="mr-2 text-[10px] font-semibold tracking-[0.14em] text-cyan uppercase">{t('providers.withState')}</span>
-                  {t('providers.layers.withState')}
-                </li>
-                <li>
-                  <span className="mr-2 text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">{t('providers.noState')}</span>
-                  {t('providers.layers.noState')}
-                </li>
-              </ul>
-            )}
+            <LayerCard layer={layer} />
           </div>
         ))}
       </div>

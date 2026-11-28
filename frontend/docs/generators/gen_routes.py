@@ -1,11 +1,9 @@
 # Generates frontend/docs/routes.svg: Ward's screens, the file of each one, what they show and where the data comes from.
 # Usage (from the project root): python frontend/docs/generators/gen_routes.py
 # The list below is written by hand from router.tsx: if a route changes, update it and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import CYAN, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg  # noqa: E402
+from svg import CYAN, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg
 
 ROUTES = [
     dict(url="/sign-in", file="src/pages/SignIn.tsx", color=CYAN,
@@ -38,7 +36,7 @@ ROUTES = [
          shows=["In the shell: side panel (How Ward works marked)",
                 "How to use Ward: 5 steps (key, project, providers, report, card)",
                 "How a provider is checked: inventory (the key) → layer 1 → layer 2 → up",
-                "When a check runs; what each provider covers (a table)",
+                "When a check runs: timer, second try, what is recorded, reports",
                 "Links to /how-to-get-a-key and /providers"],
          data=["GET /api/me  (the shell: user and language)",
                "The rest is fixed text (src/i18n).",

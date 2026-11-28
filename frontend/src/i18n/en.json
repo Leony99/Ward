@@ -298,18 +298,6 @@
         "title": "Inventory",
         "what": "Ward lists which products the project uses and in which regions: a product shows when the project has a resource of it (an instance, a bucket, a cluster) or an API turned on for it (products you only call, such as Translation or Gemini). Without the key, Ward cannot know that: it is the key that says which products matter, so only an incident on a product the project uses, in its region, reaches the project. Only these are checked."
       },
-      "layer1": {
-        "source": "Every check · public status page",
-        "title": "Layer 1 · the provider",
-        "what": "Ward reads the provider's public status page and looks for an open incident on this product, in the region of its resources. An incident on a product the project does not use is ignored.",
-        "red": "Red: an outage (disruption or outage) of the product in your region, or global. Layer 2 is not read."
-      },
-      "layer2": {
-        "source": "Every check · read-only key",
-        "title": "Layer 2 · the project",
-        "what": "With the key, Ward reads the project itself: at Google only from the inventory, first billing; at Cloudflare from each product's own list. Then the state of each product, which falls into one of two kinds (below).",
-        "red": "Red: billing is off (every product), or a resource failed, stopped or was paused."
-      },
       "up": {
         "source": "Result",
         "title": "Up",
@@ -318,19 +306,7 @@
       "order": "The order matters: layer 1 comes first, and the row says which layer failed, because a provider incident and a problem in the project call for different actions.",
       "statusPageDown": "If a status page does not answer, layer 1 is skipped in that check: a status page down never turns your projects red.",
       "notChecked": "Not checked: your app's own code (an exception in a Worker, a 500 from your API, a failed migration) nor whether the site answers over HTTP. An error in the code shows only indirectly: it keeps a new revision from getting ready, which layer 2 shows.",
-      "background": "What the provider creates by itself (Google's build bucket, the default network, the log buckets) is background: Ward watches it too, but it never turns a project red, at most yellow.",
-      "kinds": {
-        "label": "Layer 2: two kinds of product",
-        "source": "Layer 2",
-        "withState": {
-          "title": "With a state",
-          "text": "Cloud SQL, VMs, GKE, Scheduler on Google; a zone, a Tunnel, a Pages deployment, a certificate on Cloudflare… Ward reads the state of each resource (Google: in the inventory; Cloudflare: in the product's own list), and the worst one decides: failed, stopped, paused or off (even on purpose) = red; being created, updated or under maintenance = yellow; running or ready = green. The warning names the resource and its state."
-        },
-        "noState": {
-          "title": "No state",
-          "text": "Storage, Secret Manager, APIs you only call on Google; Workers, R2, KV, D1 on Cloudflare… There is nothing more to ask them: exists + no incident (+ billing on, at Google) = up."
-        }
-      }
+      "background": "What the provider creates by itself (Google's build bucket, the default network, the log buckets) is background: Ward watches it too, but it never turns a project red, at most yellow."
     },
     "keys": {
       "title": "How to get a key",
@@ -371,27 +347,6 @@
         "retry": "A provider that fails, or says a product is down, gets a second chance: Ward waits 5 s and asks once more. Only two failures in a row make a product down — fewer false alarms.",
         "record": "The current status stays in memory; the database keeps only the changes (went down, came back, a warning started or ended), which is the history.",
         "report": "A change always goes out to the project's channels. A product that stays down is not reported again, and saving a project, a restart or ↻ only send a report when something changed."
-      }
-    },
-    "coverage": {
-      "title": "What each provider covers",
-      "intro": "Which products of each provider enter a project, and what layer 2 reads for them. Every product, check by check, is on the page",
-      "columns": {
-        "provider": "Provider",
-        "products": "Which products enter",
-        "layer2": "What layer 2 reads"
-      },
-      "google": {
-        "products": "Every product of Google's status page a project can use (about 190): found by a resource in the inventory or by its API turned on. The few that no project shows (the console, Cloud Shell, separate services such as Looker Studio) are left out, each with why, in the catalog file.",
-        "layer2": "Billing off = every product down. Then, from the inventory: about 50 products have a state (Cloud SQL, VMs, GKE, Memorystore, Spanner, Scheduler, Functions…), read resource by resource; the others have none and are up while they exist, with no incident and billing on."
-      },
-      "cloudflare": {
-        "products": "Only the resources you ticked for the project: one Cloudflare account often holds several sites, and a token cannot be limited to some of them. Every component of cloudflarestatus.com that is a product is in the catalog (about 75): a ticked zone also brings what every zone has (DNS, CDN, WAF, rules) and what its settings turn on (Argo, Always Online…). A product shows only when the token can read it.",
-        "layer2": "The same as Google: a product with a state is read resource by resource from its own list — a zone (active, pending, moved), a Tunnel (healthy, degraded, down), a Pages project's last deployment, a certificate, a health check… —, the worst decides; one without a state (Workers, R2, KV, D1…) is up while it exists. A ticked resource that is gone is down."
-      },
-      "neon": {
-        "products": "The database (\"Neon Postgres\") always; and what Ward finds inside it: Neon Auth (its neon_auth schema) and the Data API (its pg_session_jwt extension). Neon's API key cannot be made read-only, so Ward connects to the database itself: what does not live in it (Object Storage, Functions, AI Gateway) and managing Neon (console, branch operations) are left out.",
-        "layer2": "The same as the others: the database has a state, its connection — connected = up; unreachable or a quota that ran out = down, with Neon's words. Neon Auth and the Data API have none: up while the database has them. Connecting wakes a sleeping database, so checking more often uses more of Neon's hours."
       }
     }
   },

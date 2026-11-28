@@ -102,6 +102,7 @@ frontend/
     │   ├── ProviderKeyGuide.tsx  the guide in the project modal: the key's steps, then the key, "Check key", the problems and, for Cloudflare, the resources to tick; for Neon (a direct connection) the same with a connection string and "Check connection"
     │   ├── ResourcePicker.tsx  the checkboxes of the resources a key reaches, by product (resources.ts: the helpers)
     │   ├── ProviderTabs.tsx  one tab per provider (name, count, ← →), the same on Providers and How to get a key; tabs.ts ties a tab to its panel
+    │   ├── LayerCard.tsx     a layer's card (where it comes from, title, text; layer 2 with its two kinds of product), the same on Providers and How Ward works
     │   ├── KeyInstructions.tsx  how to create a provider's read-only key: console steps, CLI commands each explained (shared by the guide and How to get a key): Google Cloud (console and gcloud), Cloudflare (dashboard only) and Neon (the SQL that creates a read-only user); keys.ts says which providers have them, which have a CLI and the guide's words by connection form
     │   ├── ConfirmDelete.tsx deletes only after typing the project name
     │   ├── NotificationsModal.tsx  the report choice; e-mail, Discord and WhatsApp (soon), with "Send test"
@@ -156,13 +157,12 @@ Every signed-in page sits in the **shell** (`Shell`): a **side panel** on the le
 
 ## How Ward works
 
-`/how-it-works` (`HowItWorks`) has four parts, each a section with its heading:
+`/how-it-works` (`HowItWorks`) has three parts, each a section with its heading:
 
 - **How to use Ward:** five numbered cards — create a read-only key (with a link to [How to get a key](#how-to-get-a-key)), create the project (name, description, schedule), connect the providers (+ Provider → Check key; Cloudflare's resources to tick; Neon's connection string), choose where the report goes (⋯ → Notifications; Report), read the card (colours, click the box for the warning, ↻, totals by provider). The same as the main README's [How to use Ward](../README.md#how-to-use-ward).
 
-- **How a provider is checked:** the four steps in order, as blocks with arrows (down on a phone), then **layer 2's two kinds of product** as two cards ("With a state": the state of each resource in the inventory, the worst decides; "No state": exists + no incident + billing on): inventory (a resource of the product or its API turned on; the key comes first: it says which products the project uses, and so which incidents on the status page matter) → layer 1, the provider (its public status page) → layer 2, the project (the read-only key: billing, then each resource) → up, each saying where it comes from and what turns a row red; then why the order matters, what happens when a status page does not answer, what background is and what is not checked. The same as the main README's [How a provider is checked](../README.md#how-a-provider-is-checked).
+- **How a provider is checked:** the four steps in order, as blocks with arrows (down on a phone): inventory (a resource of the product or its API turned on; the key comes first: it says which products the project uses, and so which incidents on the status page matter) → layer 1, the provider → layer 2, your project → up. The two layers are the very cards of Providers' "How the two layers work" (`LayerCard`), layer 2 with its two kinds of product (**With a state** / **No state**); then why the order matters, what happens when a status page does not answer, what background is and what is not checked. The same as the main README's [How a provider is checked](../README.md#how-a-provider-is-checked).
 - **When a check runs:** the 5-minute timer and ↻, everything at once with a time limit, the second try after 5 s, only the changes recorded, when a report goes out. The same as the main README's [When a check runs](../README.md#when-a-check-runs).
-- **What each provider covers:** a table — provider · which products enter (Google Cloud: the whole inventory; Cloudflare: only the ticked resources; Neon: the database and what Ward finds in it) · what layer 2 reads — with a link to Providers for every product.
 ## Providers
 
 `/providers` (`Providers`) shows what Ward watches at each provider, from the backend's catalog (`GET /api/providers`, the `catalog` of each), so a new provider appears here by itself:
