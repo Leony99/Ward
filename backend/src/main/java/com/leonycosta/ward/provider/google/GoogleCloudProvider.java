@@ -43,7 +43,10 @@ import java.util.concurrent.ConcurrentHashMap;
 //
 //   validate: the key's shape and token address (GoogleKey) → a token → its permissions (testIamPermissions, on the
 //             Cloud Resource Manager API, which must be on): all the needed ones, none of the forbidden ones (writing,
-//             access control, reading people's data) → the Cloud Asset API answers → the Cloud Billing API answers.
+//             access control, making tokens, reading people's data) → its roles, on every resource of the project
+//             (Cloud Asset's searchAllIamPolicies, which Cloud Asset Viewer allows): only the read-only ones
+//             (ALLOWED_ROLES), an allow-list, so a role the deny-list does not know, or one given on a single resource
+//             (Token Creator on another service account), is refused too → the Cloud Billing API answers.
 //   inspect:  a token (reused while it lasts) → the products of the project, and the regions of their resources, from
 //             Cloud Asset Inventory → for each product, in this order:
 //               layer 1, the provider: an open incident on Google's public status page for this product, in one of
@@ -71,6 +74,8 @@ public class GoogleCloudProvider implements Provider {
     static final String SCOPE = "https://www.googleapis.com/auth/cloud-platform";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    // the most pages Ward reads of one list (500 resources a page for the inventory)
+    static final int MAX_PAGES = 100;
 
     // what Ward needs, and the role that gives it (shown when it is missing)
     static final Map<String, String> REQUIRED = new LinkedHashMap<>();
@@ -78,6 +83,8 @@ public class GoogleCloudProvider implements Provider {
     static {
         // the inventory, with each resource's state: all of layer 2
         REQUIRED.put("cloudasset.assets.searchAllResources", "Cloud Asset Viewer");
+        // to read the roles given to the key's account, anywhere in the project (validate's allow-list)
+        REQUIRED.put("cloudasset.assets.searchAllIamPolicies", "Cloud Asset Viewer");
         // to read whether billing is on (Cloud Billing's billingInfo asks for it)
         REQUIRED.put("resourcemanager.projects.get", "Browser");
     }
@@ -91,7 +98,13 @@ public class GoogleCloudProvider implements Provider {
             "compute.instances.delete", "cloudsql.instances.update", "cloudsql.instances.delete",
             "artifactregistry.repositories.delete", "resourcemanager.projects.delete",
             "resourcemanager.projects.setIamPolicy", "iam.serviceAccountKeys.create", "iam.serviceAccounts.actAs",
-            "iam.roles.create", "secretmanager.versions.access", "storage.objects.get");
+            "iam.roles.create", "secretmanager.versions.access", "storage.objects.get",
+            // making tokens or signing as another account is writing through it
+            "iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.getOpenIdToken", "iam.serviceAccounts.signBlob",
+            "iam.serviceAccounts.signJwt", "iam.serviceAccounts.implicitDelegation");
+
+    // the only roles the key's account may have, on any resource of its project
+    static final Set<String> ALLOWED_ROLES = Set.of("roles/cloudasset.viewer", "roles/browser");
 
     private record Token(String value, Instant expiresAt) {
     }
@@ -190,6 +203,10 @@ public class GoogleCloudProvider implements Provider {
 
         try {
             search(key, token, 1, null);
+            List<String> extra = roles(key, token).stream().filter(role -> !ALLOWED_ROLES.contains(role)).sorted().toList();
+            if (!extra.isEmpty()) {
+                return Validation.problem(Detail.of("key.role-not-allowed", String.join(", ", extra)));
+            }
         } catch (GoogleError e) {
             return Validation.problem("SERVICE_DISABLED".equals(e.reason)
                     ? Detail.of("key.asset-api-off", key.projectId())
@@ -224,6 +241,41 @@ public class GoogleCloudProvider implements Provider {
         return granted;
     }
 
+    // Every role given to the key's own account, on any resource of the project (bindings of others are left out)
+    private Set<String> roles(GoogleKey key, String token) {
+        String member = "serviceAccount:" + key.clientEmail();
+        Set<String> roles = new java.util.TreeSet<>();
+        String page = null;
+        int pages = 0;
+        do {
+            UriComponentsBuilder uri = UriComponentsBuilder
+                    .fromUriString(endpoints.asset() + "/v1/projects/" + key.projectId() + ":searchAllIamPolicies")
+                    .queryParam("query", "policy:\"" + member + "\"");
+            if (page != null) {
+                uri.queryParam("pageToken", page);
+            }
+            JsonNode answer = get(uri.encode().build().toUriString(), token);
+            JsonNode results = answer.get("results");
+            if (results != null) {
+                results.forEach(r -> {
+                    JsonNode bindings = r.path("policy").path("bindings");
+                    bindings.forEach(b -> {
+                        boolean mine = false;
+                        for (JsonNode m : b.path("members")) {
+                            mine |= member.equalsIgnoreCase(m.asString());
+                        }
+                        if (mine) {
+                            roles.add(b.path("role").asString());
+                        }
+                    });
+                });
+            }
+            JsonNode nextToken = answer.get("nextPageToken");
+            page = nextToken == null || nextToken.asString().isBlank() ? null : nextToken.asString();
+        } while (page != null && ++pages < MAX_PAGES);
+        return roles;
+    }
+
     // ------------------------------------------------------------------ inspect
 
     @Override
@@ -245,6 +297,7 @@ public class GoogleCloudProvider implements Provider {
         // the resources Google labels as its own (goog-managed-by…): background, whatever their name
         java.util.Set<String> googleManaged = new java.util.HashSet<>();
         String page = null;
+        int pages = 0;
         do {
             JsonNode answer = search(key, token, 500, page);
             JsonNode results = answer.get("results");
@@ -265,7 +318,7 @@ public class GoogleCloudProvider implements Provider {
             }
             JsonNode next = answer.get("nextPageToken");
             page = next == null || next.asString().isBlank() ? null : next.asString();
-        } while (page != null);
+        } while (page != null && ++pages < MAX_PAGES);
 
         // the Cloud Run services that are functions: same location and name as a function
         List<String> functions = GoogleProducts.ALL.stream()

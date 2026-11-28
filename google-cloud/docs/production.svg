@@ -62,6 +62,6 @@
 <text x="290" y="492" font-size="11" font-weight="400" fill="#8b949e" text-anchor="start">checks</text>
 <line x1="510" y1="520" x2="510" y2="618" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
 <text x="520" y="585" font-size="11" font-weight="400" fill="#9cffc8" text-anchor="start">JDBC + TLS (pool of 5)</text>
-<text x="40" y="772" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Checks: Cloud Scheduler ticks Ward every 5 min (with the internal key); each project runs on its own schedule</text>
+<text x="40" y="772" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">Checks: Cloud Scheduler ticks Ward every 5 min (with a Google ID token); each project runs on its own schedule</text>
 <text x="40" y="790" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">and gets one report per run. The free quota is per billing account, shared with Pack (Scheduler: 3 free jobs).</text>
 </svg>

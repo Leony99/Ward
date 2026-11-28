@@ -205,6 +205,35 @@ class CloudflareProviderTest {
         assertThat(v.problems()).contains(Detail.of("key.cloudflare-can-write", "Workers Scripts Write"));
     }
 
+    // an allow-list: a Read permission Ward does not use (some read people's data: logs, stored objects) is refused too
+    @Test
+    void aReadPermissionWardDoesNotUseIsRefusedByName() {
+        permissions.add("Workers KV Storage Read");
+        permissions.add("Account Settings Read");
+
+        Validation v = provider.validate(TOKEN);
+
+        assertThat(v.valid()).isFalse();
+        assertThat(v.problems()).containsExactly(Detail.of("key.cloudflare-not-used", "Account Settings Read"));
+    }
+
+    @Test
+    void everyPermissionTheCatalogNamesIsAccepted() {
+        permissions.addAll(CloudflareProducts.ALLOWED);
+
+        assertThat(provider.validate(TOKEN).problems()).isEmpty();
+    }
+
+    // an id Cloudflare answers goes into the next path only if it is an id
+    @Test
+    void anIdThatIsNotAnIdNeverReachesAPath() {
+        assertThat(CloudflareProvider.id("0123abcd_-")).isEqualTo("0123abcd_-");
+        for (String bad : new String[]{"a/b", "a?b", "a#b", "..", "", "a b"}) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> CloudflareProvider.id(bad)).as(bad)
+                    .isInstanceOf(RuntimeException.class);
+        }
+    }
+
     @Test
     void aMissingPermissionIsNamed() {
         permissions.remove("Zone Read");

@@ -27,8 +27,8 @@ GitHub Actions ── push to main: new image ──► Artifact Registry
 | Piece | Where | What it does |
 |---|---|---|
 | Cloud Run `ward` | `us-central1` | A single container with the screens and the API ([Dockerfile](../Dockerfile)). At most **1 instance**, because the ticks keep the components' state in memory |
-| Cloud Scheduler `ward-check` | `us-central1` | The tick: `POST /internal/check` every 5 minutes, with `ward-internal-key` in the `X-Ward-Key` header. No retry: a failed tick is covered by the next one |
-| Secret Manager | project `ward` | `ward-db-password`, `ward-github-client-secret`, `ward-master-key` (encrypts the alert targets), `ward-internal-key` (protects `POST /internal/check`); optional: `ward-resend-api-key` (e-mail), `ward-google-client-secret` (Google sign-in) |
+| Cloud Scheduler `ward-check` | `us-central1` | The tick: `POST /internal/check` every 5 minutes, with a Google ID token (OIDC) for the `ward-scheduler` account, made for that address; Ward checks it (`SchedulerAuth`), so no key sits in the job's settings. No retry: a failed tick is covered by the next one |
+| Secret Manager | project `ward` | `ward-db-password`, `ward-github-client-secret`, `ward-master-key` (encrypts the stored keys and alert targets), `ward-internal-key` (Ward does not start without it; in production the scheduler's token opens `/internal/check` instead); optional: `ward-resend-api-key` (e-mail), `ward-google-client-secret` (Google sign-in) |
 | Artifact Registry `ward` | `us-central1` | The images, one per commit; only the 2 most recent are kept ([config/cleanup-images.json](config/cleanup-images.json)) |
 | Neon `ward` | AWS `us-east-2` | The PostgreSQL. It sleeps when idle: a tick only writes when a status changes, and the connection pool closes idle connections after 1 min |
 | Budget `ward` | billing account | 1 (in the account's currency) on the project, with e-mails at 50%, 90% and 100% |
@@ -59,10 +59,11 @@ Usage, from the repository root and with gcloud signed in (see [TOOLS.md](../TOO
 | `apis` | Turns on Cloud Run, Artifact Registry, Secret Manager, IAM, Billing and Cloud Scheduler |
 | `images` | Creates the image repository with the cleanup policy |
 | `secrets` | Sends the database password, the GitHub secret and the optional ones to Secret Manager (a new version only when the value changed, so it can run again); generates the master key and the internal key (only once: a new master key would make the saved alert targets unreadable) |
-| `accounts` | Creates `ward-run` (Ward running; only reads its secrets) and `github-deploy` (pushes images and publishes revisions, without touching permissions) |
-| `github` | Workload Identity Federation: only `Leony99/Ward`, and only runs on `main`, can act as `github-deploy`. No key stored on GitHub. Prints the 4 variables for GitHub |
-| `deploy` | Builds the image, pushes it and makes the first deploy, with the variables and the secrets |
-| `scheduler` | Creates (or updates) the `ward-check` job: `*/5 * * * *` in UTC, `POST /internal/check` with the internal key read from Secret Manager, 60 s deadline, no retry |
+| `accounts` | Creates `ward-run` (Ward running; only reads its secrets), `github-deploy` (pushes images and publishes revisions of the `ward` service only, without touching permissions; an older Cloud Run role on the whole project is taken off) and `ward-scheduler` (the tick's identity) |
+| `github` | Workload Identity Federation: only this repository, matched by its **id** and its owner's id (a name can change hands, an id never does), and only runs on `main`, can act as `github-deploy`. No key stored on GitHub. Prints the 4 variables for GitHub |
+| `deploy` | Builds the image, pushes it and makes the first deploy, with the variables and the secrets: Ward's database URL checks Neon's certificate (`sslmode=verify-full`, Java's trust store), and only the scheduler's token opens `/internal/check`. Gives `github-deploy` its Cloud Run role on the service |
+| `scheduler` | Creates (or updates) the `ward-check` job: `*/5 * * * *` in UTC, `POST /internal/check` with a Google ID token for `ward-scheduler` (an older job's `X-Ward-Key` header is taken off), 60 s deadline, no retry; and tells Ward to accept only that token |
+| `security` | Brings a production made before the security review (2026-11-27) up to date, without a new image: Ward's database URL with the certificate checked, and `github-deploy`'s Cloud Run role on the service only. Run `accounts`, `github` and `scheduler` before it |
 | `budget` | Budget of 1 (in the account's currency) on the project, with e-mails at 50%, 90% and 100% |
 | `options` | Later, on the running service: turns on the optional features filled in `backend/.env.prod` (e-mail through Resend, sign in with Google), without a new image. Run `secrets` and `accounts` before it |
 
@@ -80,7 +81,11 @@ No step prints a secret: the values go from `backend/.env.prod` straight to Secr
 
 ## Everyday deploys
 
-Every push to `main` that passes the tests, the image build and Trivy runs the `deploy` job of [ci-cd.yml](../.github/workflows/ci-cd.yml). It builds the image tagged with the commit, pushes it to Artifact Registry and swaps only the image on Cloud Run: memory, limits, variables and secrets stay as `setup.sh` left them. Before production exists (the `GCP_PROJECT_ID` variable is empty), the job is skipped.
+Every push to `main` that passes the tests, the image build and Trivy runs the `deploy` job of [ci-cd.yml](../.github/workflows/ci-cd.yml). It takes **the very image Trivy checked** (handed over by the `docker` job, not built again), tags it with the commit, pushes it to Artifact Registry and swaps only the image on Cloud Run: memory, limits, variables and secrets stay as `setup.sh` left them. Before production exists (the `GCP_PROJECT_ID` variable is empty), the job is skipped. The [Dockerfile](../Dockerfile)'s base images are pinned to their digests.
+
+## Bringing production up to date after the security review
+
+Production made before 2026-11-27 still has the older settings. Once, from the repository root: `bash google-cloud/setup.sh accounts`, then `github`, `scheduler` and `security` (no new image needed; the next deploy brings the new code). Until then, the tick keeps working with the key (the new code accepts it while `WARD_SCHEDULER_ACCOUNT` is not set).
 
 ## Costs and the free quota
 

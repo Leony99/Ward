@@ -11,6 +11,6 @@ import java.util.List;
 public record ProjectRequest(
         @NotBlank(message = "{validation.project.name}") @Size(max = 60) String name,
         @Size(max = 160) String description,
-        @NotNull List<@NotNull @Valid ProviderRequest> providers,
+        @NotNull @Size(max = 20) List<@NotNull @Valid ProviderRequest> providers,
         @NotNull @Valid ScheduleRequest schedule) {
 }

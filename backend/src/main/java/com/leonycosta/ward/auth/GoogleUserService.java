@@ -45,6 +45,8 @@ public class GoogleUserService extends OidcUserService {
             claims.putAll(fromGoogle.getUserInfo().getClaims());
         }
         claims.put(CurrentUser.ATTRIBUTE, id.toString());
-        return new DefaultOidcUser(fromGoogle.getAuthorities(), fromGoogle.getIdToken(), new OidcUserInfo(claims), "sub");
+        // named by the Ward id, as with GitHub: one person, one index of sessions
+        return new DefaultOidcUser(fromGoogle.getAuthorities(), fromGoogle.getIdToken(), new OidcUserInfo(claims),
+                CurrentUser.ATTRIBUTE);
     }
 }

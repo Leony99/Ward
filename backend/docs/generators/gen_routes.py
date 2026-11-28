@@ -16,6 +16,7 @@ GROUPS = [
         ("GET", "/api/me", "user/MeController", "Who is signed in: {id, email, name, avatarUrl, locale}", "yes", "users"),
         ("PUT", "/api/me/locale", "user/MeController", "Saves the language: {\"locale\": \"en\" | \"pt-BR\"}", "yes", "users.locale"),
         ("POST", "/api/logout", "auth/SecurityConfig (logout)", "Ends the session (204)", "yes", "spring_session"),
+        ("POST", "/api/sessions/sign-out-everywhere", "auth/SessionController", "Ends every session of the person, on every device (204)", "yes", "spring_session"),
     ]),
     ("Projects and their providers", [
         ("GET", "/api/projects", "project/ProjectController", "The dashboard: projects, boxes, products and their status", "yes", "project, providers, products + memory"),
@@ -23,7 +24,7 @@ GROUPS = [
         ("PUT", "/api/projects/order", "project/ProjectController", "The order of the cards, after a drag (204, 400)", "yes", "project.position"),
         ("PUT", "/api/projects/{id}", "project/ProjectController", "Replaces name, description, providers, schedule", "yes", "project, project_provider"),
         ("PUT", "/api/projects/{id}/report-mode", "project/ProjectController", "When the report goes out (CHANGES or ALWAYS)", "yes", "project"),
-        ("POST", "/api/projects/{id}/check", "project/ProjectController", "Check now: runs the project right away (204, 400, 409)", "yes", "memory; status_event"),
+        ("POST", "/api/projects/{id}/check", "project/ProjectController", "Check now: runs the project right away (204, 400, 409, 429)", "yes", "memory; status_event"),
         ("DELETE", "/api/projects/{id}", "project/ProjectController", "Deletes everything of the project (204)", "yes", "project (cascade)"),
     ]),
     ("Providers", [
@@ -36,8 +37,9 @@ GROUPS = [
         ("POST", "/api/projects/{id}/channels/{type}/test", "alert/ChannelController", "Sends a test message (204, 400, 502)", "yes", "alert_channel → Resend/Discord"),
     ]),
     ("Checks and health", [
-        ("POST", "/internal/check", "check/CheckController", "A tick: runs the due projects (Cloud Scheduler, 5 min)", "key", "memory; status_event"),
+        ("POST", "/internal/check", "check/CheckController", "A tick: runs the due projects (Cloud Scheduler, 5 min)", "token", "memory; status_event"),
         ("GET", "/actuator/health/liveness", "(Spring Actuator)", "Ward is up (does not query the database)", "no", "—"),
+        ("GET", "/actuator/health", "(Spring Actuator)", "The full health: asks the database, so it needs a login", "yes", "Ward's database"),
     ]),
     ("Screens", [
         ("GET", "/  and  /sign-in  (and /{route})", "config/SpaController + static/", "Returns index.html; React shows the screen", "no", "static/ (frontend build)"),

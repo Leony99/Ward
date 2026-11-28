@@ -46,7 +46,8 @@ class GoogleCloudProviderTest {
     private static final String PROJECT = "pack-prod";
     private static final String EMAIL = "ward-reader@pack-prod.iam.gserviceaccount.com";
     // only these two roles: Cloud Asset Viewer (the inventory, with each resource's state) and Browser (billing)
-    private static final List<String> READ_ONLY = List.of("cloudasset.assets.searchAllResources", "resourcemanager.projects.get");
+    private static final List<String> READ_ONLY = List.of("cloudasset.assets.searchAllResources",
+            "cloudasset.assets.searchAllIamPolicies", "resourcemanager.projects.get");
 
     private MockWebServer google;
     private KeyPair keys;
@@ -54,6 +55,10 @@ class GoogleCloudProviderTest {
 
     // what the fake Google answers; each test changes what it needs
     private volatile List<String> granted = READ_ONLY;
+    // the roles given to the key's account, on any resource of the project: resource → roles
+    private volatile Map<String, List<String>> bindings = Map.of(
+            "//cloudresourcemanager.googleapis.com/projects/" + PROJECT, List.of("roles/cloudasset.viewer", "roles/browser"));
+    private volatile String iamQuery;
     private volatile String tokenError;
     private volatile boolean assetApiOff;
     private volatile boolean resourceManagerOff;
@@ -140,6 +145,17 @@ class GoogleCloudProviderTest {
             String token = request.getUrl().queryParameter("pageToken");
             searchedTypes = request.getUrl().queryParameterValues("assetTypes").stream().filter(t -> t != null).toList();
             return json(200, assetPages.getOrDefault(token == null ? "" : token, page(null)));
+        }
+        if (path.equals("/v1/projects/" + PROJECT + ":searchAllIamPolicies")) {
+            iamQuery = request.getUrl().queryParameter("query");
+            List<String> results = new ArrayList<>();
+            bindings.forEach((resource, roles) -> results.add("{\"resource\":\"" + resource + "\",\"policy\":{\"bindings\":["
+                    + String.join(",", roles.stream().map(role -> "{\"role\":\"" + role + "\",\"members\":[\"serviceAccount:"
+                    + EMAIL + "\",\"user:someone@example.com\"]}").toList()) + "]}}"));
+            // a binding of someone else, on the same project: not the key's
+            results.add("{\"resource\":\"//cloudresourcemanager.googleapis.com/projects/" + PROJECT + "\",\"policy\":"
+                    + "{\"bindings\":[{\"role\":\"roles/owner\",\"members\":[\"user:someone@example.com\"]}]}}");
+            return json(200, "{\"results\":[" + String.join(",", results) + "]}");
         }
         if (path.equals("/v1/projects/" + PROJECT + "/billingInfo")) {
             if (billingApiOff) {
@@ -259,6 +275,16 @@ class GoogleCloudProviderTest {
         assertThat(codes(provider.validate("x".repeat(20_000)))).containsExactly("key.invalid");
     }
 
+    // the project id goes into the paths of Google's APIs: one that is not Google's format is refused
+    @Test
+    void aProjectIdOutsideGooglesFormatIsRefused() {
+        for (String id : new String[]{"pack-prod/../other", "pack-prod?x=1", "Pack Prod", "p"}) {
+            String key = key().replace("\"" + PROJECT + "\"", JSON.writeValueAsString(id));
+
+            assertThat(codes(provider.validate(key))).as(id).containsExactly("key.invalid");
+        }
+    }
+
     @Test
     void aKeyThatSendsTheTokenRequestElsewhereIsRefusedWithoutCallingIt() {
         Validation v = provider.validate(key("https://evil.example/token"));
@@ -279,7 +305,7 @@ class GoogleCloudProviderTest {
 
     @Test
     void aMissingRoleIsNamed() {
-        granted = List.of("cloudasset.assets.searchAllResources");
+        granted = List.of("cloudasset.assets.searchAllResources", "cloudasset.assets.searchAllIamPolicies");
 
         Validation v = provider.validate(key());
 
@@ -289,9 +315,49 @@ class GoogleCloudProviderTest {
 
     @Test
     void cloudAssetViewerAndBrowserAreEnoughNoCloudRunOrSchedulerRole() {
-        granted = List.of("cloudasset.assets.searchAllResources", "resourcemanager.projects.get");
+        granted = READ_ONLY;
 
         assertThat(provider.validate(key()).problems()).isEmpty();
+        // the roles asked for are this key's account's, in its project
+        assertThat(iamQuery).isEqualTo("policy:\"serviceAccount:" + EMAIL + "\"");
+    }
+
+    // An allow-list, not a deny-list: any role besides Cloud Asset Viewer and Browser, anywhere in the project (a role
+    // given on one service account, such as Token Creator, does not show on the project's permissions), is refused
+    @Test
+    void aRoleBesidesTheTwoReadOnlyOnesIsRefusedEvenOnASingleResource() {
+        bindings = Map.of(
+                "//cloudresourcemanager.googleapis.com/projects/" + PROJECT, List.of("roles/cloudasset.viewer", "roles/browser"),
+                "//iam.googleapis.com/projects/" + PROJECT + "/serviceAccounts/deployer@" + PROJECT + ".iam.gserviceaccount.com",
+                List.of("roles/iam.serviceAccountTokenCreator"));
+
+        Validation v = provider.validate(key());
+
+        assertThat(v.valid()).isFalse();
+        assertThat(codes(v)).containsExactly("key.role-not-allowed");
+        assertThat(v.problems().getFirst().args().getFirst()).isEqualTo("roles/iam.serviceAccountTokenCreator");
+    }
+
+    @Test
+    void aCustomRoleIsRefusedToo() {
+        bindings = Map.of("//cloudresourcemanager.googleapis.com/projects/" + PROJECT,
+                List.of("roles/cloudasset.viewer", "roles/browser", "projects/" + PROJECT + "/roles/reader"));
+
+        assertThat(codes(provider.validate(key()))).containsExactly("key.role-not-allowed");
+    }
+
+    // and the permissions that make tokens for other accounts are on the deny-list as well
+    @Test
+    void makingTokensForOtherAccountsCountsAsMoreThanReading() {
+        List<String> more = new ArrayList<>(READ_ONLY);
+        more.addAll(List.of("iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.signJwt"));
+        granted = more;
+
+        Validation v = provider.validate(key());
+
+        assertThat(codes(v)).contains("key.too-much");
+        assertThat(v.problems().getFirst().args().getFirst())
+                .contains("iam.serviceAccounts.getAccessToken", "iam.serviceAccounts.signJwt");
     }
 
     @Test

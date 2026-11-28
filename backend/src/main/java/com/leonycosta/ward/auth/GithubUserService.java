@@ -70,7 +70,8 @@ public class GithubUserService extends DefaultOAuth2UserService {
 
         Map<String, Object> attributes = new HashMap<>(fromGithub.getAttributes());
         attributes.put(CurrentUser.ATTRIBUTE, id.toString());
-        return new DefaultOAuth2User(fromGithub.getAuthorities(), attributes, "id");
+        // named by the Ward id: the session is indexed by it (SessionController finds every session of the person)
+        return new DefaultOAuth2User(fromGithub.getAuthorities(), attributes, CurrentUser.ATTRIBUTE);
     }
 
     // The account's e-mails on GitHub. If GitHub does not answer in time, sign-in fails with "github_unavailable"

@@ -98,6 +98,18 @@ final class CloudflareProducts {
     // it Ward cannot read the token's details at all, and says so. Each product's own permission is optional.
     static final List<String> REQUIRED = CatalogFile.texts(FILE, "required");
 
+    // Every permission a token given to Ward may have: the required ones, each product's own and "API Tokens Read".
+    // An allow-list: a Read permission Ward does not use (some read people's data: logs, stored objects, settings)
+    // is refused like a write one.
+    static final java.util.Set<String> ALLOWED = allowed();
+
+    private static java.util.Set<String> allowed() {
+        java.util.Set<String> all = new java.util.TreeSet<>(REQUIRED);
+        ALL.stream().map(Product::permission).filter(java.util.Objects::nonNull).forEach(all::add);
+        all.add("API Tokens Read");
+        return Collections.unmodifiableSet(all);
+    }
+
     // Components of cloudflarestatus.com no account shows (a site, the dashboard, a public service), with why
     static final Map<String, String> NOT_DETECTABLE = notDetectable();
 

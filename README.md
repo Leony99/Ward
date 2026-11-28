@@ -173,7 +173,7 @@ each check ──────► layer 1 · the provider: an incident on its pub
 
 | Part | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, OAuth2 Client, Data JPA, Validation, Session JDBC, Actuator), OkHttp (the check's GET) |
+| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, OAuth2 Client, Data JPA, Validation, Session JDBC, Actuator) |
 | Database | PostgreSQL 18 (Neon in production), migrations with Flyway |
 | Backend tests | JUnit, Mockito, MockMvc, Testcontainers, MockWebServer |
 | Frontend | React 19, Vite, TypeScript, TanStack Router and Query, Tailwind 4, Motion, react-i18next |
@@ -252,6 +252,8 @@ The [Dockerfile](Dockerfile) has three stages:
 2. **backend** (Maven): copies `dist/` into `src/main/resources/static` and builds the jar;
 3. **final** (Java 21, Alpine): only the jar, with a user without privileges.
 
+Each base image is pinned to its digest (`@sha256:…`), not only to its tag, which can be moved to other contents.
+
 The copy into `static/` only happens inside the build: in the project, `frontend/` and `backend/` stay separate, and `backend/src/main/resources/static/` stays empty (it is in `.gitignore`). Development does not change: Vite on 5173, Spring on 8080.
 
 ## CI/CD
@@ -264,9 +266,9 @@ The copy into `static/` only happens inside the build: in the project, `frontend
 | `frontend` | `npm run typecheck`, `npm test` and `npm run build` |
 | `codeql` | Security analysis of the Java and the TypeScript (`security-extended`). Skipped while the repository is private: CodeQL on private repositories needs GitHub Advanced Security (paid) |
 | `docker` | Builds the image and runs Trivy (fails on critical and high vulnerabilities that already have a fix) |
-| `deploy` | Only on push to `main`, after the jobs above: pushes the image tagged with the commit and swaps it on Cloud Run. Signs in to Google Cloud without a stored key (Workload Identity Federation). Skipped until production exists |
+| `deploy` | Only on push to `main`, after the jobs above: pushes **the image Trivy checked** (handed over by `docker`, not built again), tagged with the commit, and swaps it on Cloud Run. Signs in to Google Cloud without a stored key (Workload Identity Federation, trusting this repository by its id). Skipped until production exists |
 
-Third-party actions are pinned to the commit SHA.
+Third-party actions are pinned to the commit SHA. The Maven wrapper checks the SHA-256 of the Maven it downloads (`distributionSha256Sum`). What protects Ward and the keys it keeps: [backend/README.md#security](backend/README.md#security).
 
 ## Production
 

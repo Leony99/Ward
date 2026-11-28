@@ -31,7 +31,8 @@
   "profile": {
     "of": "Profile of {{name}}",
     "label": "Profile",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "signOutEverywhere": "Sign out everywhere"
   },
   "dashboard": {
     "eyebrow": "Dashboard",
@@ -219,7 +220,7 @@
     "step1ResourceManager": "Open the Cloud Resource Manager API",
     "step1Billing": "Open the Cloud Billing API",
     "step2": "Create a service account (IAM & Admin → Service accounts → Create), for example <code>ward-reader</code>.",
-    "step3": "Give it only these roles: Cloud Asset Viewer and Browser (to read whether billing is on). Cloud Asset Viewer reads the whole inventory, with the state of each resource: that is all of layer 2. <b>Not Admin, Developer or Editor</b>: the search lists them side by side, and Ward refuses keys that can change things or read secret values. Skip the optional step \"Principals with access\".",
+    "step3": "Give it only these roles: Cloud Asset Viewer and Browser (to read whether billing is on). Cloud Asset Viewer reads the whole inventory, with the state of each resource: that is all of layer 2. <b>Not Admin, Developer or Editor</b>: the search lists them side by side, and Ward refuses a key whose account has any other role, on the project or on any resource in it. Skip the optional step \"Principals with access\".",
     "step4": "Create a JSON key (the account → Keys → Add key → Create new key → JSON) and download it.",
     "step5": "Send the file here, or paste its content, and check it.",
     "commands": "Or do it with gcloud, which cannot pick a wrong role (in the Cloud Shell, or replace PROJECT with your project id)",
@@ -250,6 +251,7 @@
     "refused": "Google refused the key: {{0}}",
     "missing": "the key lacks {{0}}: give the account the role {{1}}",
     "too-much": "the key can do more than read ({{0}}): give the account only the read-only roles",
+    "role-not-allowed": "the key's account has a role besides Cloud Asset Viewer and Browser ({{0}}): remove it, on the project and on every resource",
     "asset-api-off": "turn on the Cloud Asset API in the project {{0}}",
     "resource-manager-off": "turn on the Cloud Resource Manager API in the project {{0}}",
     "billing-api-off": "turn on the Cloud Billing API in the project {{0}}",
@@ -258,6 +260,7 @@
     "cloudflare-not-a-token": "This is not a Cloudflare token: paste only the token itself (a single line of letters, numbers, - and _), not the test command",
     "cloudflare-one-account": "the token must reach exactly one account: in \"Account Resources\" choose only this project's account",
     "cloudflare-can-write": "the token can change things ({{0}}): Ward only accepts Read permissions",
+    "cloudflare-not-used": "the token reads something Ward does not use ({{0}}): give it only the permissions in Ward's list",
     "cloudflare-missing": "the token lacks the permission {{0}}",
     "cloudflare-cannot-confirm": "Ward cannot read the token's permissions to confirm it only reads: add \"API Tokens Read\" (Account → API Tokens Read, or User → API Tokens Read for a user token)",
     "neon-not-a-connection": "This is not a connection string: paste it as postgresql://user:password@host/database",
@@ -409,7 +412,7 @@
     "cloudflare": {
       "step1": "Open API Tokens (My Profile → API Tokens, or Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
       "step1Link": "Open API Tokens",
-      "step2": "Permissions, all <b>Read</b>.<br/><b>Required: Zone Read</b> (Zone → Zone Read).<br/>Then, for each product the project uses, its Read permission (Account or Zone) — without one, that product just does not show: Workers Scripts Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read, Queues Read, Hyperdrive Read, Vectorize Read, Workflows Read, Pipelines Read, Containers Read, Workers AI Read, AI Gateway Read, AutoRAG Read, Cloudflare Images Read, Stream Read, Calls Read, Turnstile Sites Read, Account Analytics Read, Logs Read, Notifications Read, Account Filter Lists Read, Registrar Domains Read, Email Sending Read, Access: Apps and Policies Read, Workers R2 Data Catalog Read, Browser Rendering Read, Artifacts Read, Cloudflare Tunnel Read, Zero Trust Read, Magic Transit Read, Magic WAN Read, IP Prefixes Read, DNS Firewall Read, Account: Secondary DNS Read, SSL and Certificates Read, Load Balancers Read, Health Checks Read, Waiting Rooms Read, Email Routing Rules Read.<br/>A token made in <b>My Profile</b> also needs <b>User → API Tokens Read</b>, so Ward can read its own permissions.<br/><b>Nothing with Edit or Write</b>: Ward refuses tokens that can change things.",
+      "step2": "Permissions, all <b>Read</b>.<br/><b>Required: Zone Read</b> (Zone → Zone Read).<br/>Then, for each product the project uses, its Read permission (Account or Zone) — without one, that product just does not show: Workers Scripts Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read, Queues Read, Hyperdrive Read, Vectorize Read, Workflows Read, Pipelines Read, Containers Read, Workers AI Read, AI Gateway Read, AutoRAG Read, Cloudflare Images Read, Stream Read, Calls Read, Turnstile Sites Read, Account Analytics Read, Logs Read, Notifications Read, Account Filter Lists Read, Registrar Domains Read, Email Sending Read, Access: Apps and Policies Read, Workers R2 Data Catalog Read, Browser Rendering Read, Artifacts Read, Cloudflare Tunnel Read, Zero Trust Read, Magic Transit Read, Magic WAN Read, IP Prefixes Read, DNS Firewall Read, Account: Secondary DNS Read, SSL and Certificates Read, Load Balancers Read, Health Checks Read, Waiting Rooms Read, Email Routing Rules Read.<br/>A token made in <b>My Profile</b> also needs <b>User → API Tokens Read</b>, so Ward can read its own permissions.<br/><b>Nothing else</b>: Ward refuses a token with Edit or Write, or with a Read permission not in this list.",
       "step3": "<b>Account Resources:</b> include only the account of this project. <b>Zone Resources:</b> the zones of its site (or all zones of that account).",
       "step4": "Create the token and copy it: Cloudflare shows it only once.",
       "step5": "Paste it here and check it; then tick the zones, Workers, Pages projects, buckets, tunnels… this project uses.",

@@ -9,9 +9,12 @@
 #
 # The project files do not change: the copy into static/ only happens in here, during the build.
 # Build, from the project root:  docker build -t ward .
+#
+# Each base image is pinned to its digest (@sha256:…), not only to its tag: a tag can be moved to other contents, a
+# digest cannot. To update one, read the tag's current digest and swap it here (the tag stays beside it, to read).
 
 # --- Stage 1: screens ---
-FROM node:22-alpine AS frontend
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS frontend
 WORKDIR /build
 
 # First only package.json and the lock: Docker caches this layer, so the dependencies are only downloaded
@@ -24,7 +27,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # --- Stage 2: backend ---
-FROM maven:3.9-eclipse-temurin-21 AS backend
+FROM maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS backend
 WORKDIR /build
 
 COPY backend/pom.xml .
@@ -37,7 +40,7 @@ RUN mvn -q package -DskipTests
 
 # --- Stage 3: run ---
 # Alpine variant (minimal Linux): a much smaller image, which matters in Google Cloud's image registry
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 WORKDIR /app
 
 # Does not run as root: if someone breaks into the application, they have no power over the container

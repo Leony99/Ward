@@ -16,6 +16,9 @@ import java.util.Base64;
 // toString never shows the private key.
 record GoogleKey(String projectId, String clientEmail, PrivateKey privateKey, String tokenUri) {
 
+    private static final java.util.regex.Pattern PROJECT_ID =
+            java.util.regex.Pattern.compile("(?:[a-z][a-z0-9.-]{0,62}:)?[a-z][a-z0-9-]{4,28}[a-z0-9]");
+
     static final int MAX_SIZE = 10_000;
     // the key's id the console lists (40 hex characters), often pasted instead of the downloaded file
     private static final java.util.regex.Pattern KEY_ID = java.util.regex.Pattern.compile("[0-9a-f]{40}");
@@ -52,6 +55,11 @@ record GoogleKey(String projectId, String clientEmail, PrivateKey privateKey, St
         String email = field(json, "client_email");
         String pem = field(json, "private_key");
         if (projectId == null || email == null || pem == null) {
+            throw new Problem(Detail.of("key.invalid"));
+        }
+        // Google's own format ("my-project-123", or "example.com:my-project" for older ones): the id goes into the
+        // paths of Google's APIs, so nothing else may come in through it
+        if (!PROJECT_ID.matcher(projectId).matches()) {
             throw new Problem(Detail.of("key.invalid"));
         }
         String tokenUri = field(json, "token_uri");

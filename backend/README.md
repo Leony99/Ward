@@ -17,7 +17,7 @@ Ward's API, sign-in, the checks of each project's providers and products, the re
 - [Alert channels](#alert-channels)
 - [The screens inside Spring](#the-screens-inside-spring)
 - [Ticks, schedules and reports](#ticks-schedules-and-reports)
-- [HTTP check](#http-check)
+- [Security](#security)
 - [Database](#database)
 - [Tests](#tests)
 
@@ -42,7 +42,8 @@ The `local` profile turns off the session cookie's `secure` flag (localhost is h
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google |
 | `WARD_ALLOWED_EMAILS` | Who may sign in (e-mails or `@domain.com`, comma-separated). Empty, nobody gets in |
 | `WARD_MASTER_KEY` | 32-byte AES key in Base64 that encrypts the alert targets (`openssl rand -base64 32`). Required |
-| `WARD_INTERNAL_KEY` | Key of the `X-Ward-Key` header on `POST /internal/check` (sent by the Cloud Scheduler job). Required |
+| `WARD_INTERNAL_KEY` | Key of the `X-Ward-Key` header on `POST /internal/check` (local and tests). Required, at least 32 characters |
+| `WARD_SCHEDULER_ACCOUNT`, `WARD_SCHEDULER_AUDIENCE` | Production only (set by `google-cloud/setup.sh`): the Cloud Scheduler job's service account and Ward's `/internal/check` address. With them, only a Google ID token for that account opens `/internal/check`, and the key above no longer does (`SchedulerAuth`) |
 | `RESEND_API_KEY` | E-mail delivery through Resend. Empty, e-mail is off |
 | `WARD_EMAIL_SENDER` | Sender of the e-mails (default `Ward <onboarding@resend.dev>`) |
 | `WARD_DASHBOARD_URL` | Dashboard link at the end of every report |
@@ -58,22 +59,13 @@ There is no e-mail and password: the person signs in with GitHub or Google, and 
    - returns the same user if the person already signed in with that provider;
    - links to the existing user if they already signed in with the other provider using the same e-mail;
    - otherwise, creates the user.
-4. The session lives in PostgreSQL (Spring Session JDBC), so it survives Cloud Run restarts.
+4. The session lives in PostgreSQL (Spring Session JDBC), so it survives Cloud Run restarts. It lasts **7 days** without use (`spring.session.timeout`: Spring Session reads its own property; `server.servlet.session.timeout` alone left it at 30 minutes) and is indexed by the Ward user id (the principal's name), whatever provider the person signed in with.
 
 Any other sign-in failure (the person cancelled on GitHub or Google, GitHub did not answer within 10 s, or an unexpected error such as the database being down) goes back to `/sign-in?error=login-failed`: "Could not sign in. Try again." `LoginFailureHandler` decides which. Unexpected errors are turned into a sign-in failure by `LoginFailureHandler.unexpected` (the details go to the log), so the screen never ends on Spring's error page.
 
-**Removing access from someone who already signed in:** removing the e-mail from `WARD_ALLOWED_EMAILS` only blocks **new** sign-ins; the session of whoever is already signed in stays valid for up to 30 days. To end it right away:
+**Removing access from someone who already signed in:** remove the e-mail from `WARD_ALLOWED_EMAILS` (in `.env` or in the Cloud Run variables) and restart Ward. On their next call `SessionGuard`, which runs before every `/api` call, finds the e-mail off the list: every session of that person ends and the call gets **401** (the screen goes back to sign-in). The same happens if the user is deleted from the database.
 
-1. remove the e-mail from `WARD_ALLOWED_EMAILS` (in `.env` or in the Cloud Run variables) and restart Ward;
-2. delete the sessions in the database (on Neon: dashboard → SQL Editor):
-
-   ```sql
-   DELETE FROM spring_session;   -- ends ALL sessions (the attributes go in cascade)
-   ```
-
-   Everyone has to sign in again; whoever is still on the list gets in normally, and whoever left is rejected. (Deleting only one person's session requires their id at the provider, which is in `principal_name`; with a single owner, deleting all of them is simpler.)
-
-If the user is deleted from the database while the session is still alive, `GET /api/me` answers **401** and the screen goes back to sign-in.
+**Sign out everywhere** (the profile menu): `POST /api/sessions/sign-out-everywhere` ends every session of the person, on every device, this one included (`SessionController`). A cookie someone else copied stops working with it.
 
 **Creating the credentials:**
 
@@ -108,21 +100,23 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `GET /api/me` | yes | Who is signed in: `{id, email, name, avatarUrl, locale}` |
 | `PUT /api/me/locale` | yes | Saves the language: `{"locale": "en" \| "pt-BR"}` (200 with the same body as `GET /api/me`; 400 otherwise) |
 | `POST /api/logout` | yes | Ends the session (204) |
+| `POST /api/sessions/sign-out-everywhere` | yes | Ends every session of the person, on every device, this one included (204) |
 | `GET /api/projects` | yes | The dashboard: `{projects: [{id, name, description, providers: [{id, provider, name, unreachable, error, inspectedAt, products: [{id, product, name, resources, status, detail, checkedAt}]}], schedule, reportMode, lastCheckAt, nextCheckAt}]}` |
 | `POST /api/projects` | yes | Creates a project (201). `providers`: the keys of the connected providers in box order; an unknown key or a key sent twice = 400 |
 | `PUT /api/projects/order` | yes | The order of the cards, after a drag: `{"ids": [...]}` with each of the user's projects exactly once (204; 400 otherwise). A new project goes to the end |
 | `PUT /api/projects/{id}` | yes | Replaces name, description, providers and schedule (200) |
 | `PUT /api/projects/{id}/report-mode` | yes | When the report goes out: `{"reportMode": "CHANGES" \| "ALWAYS"}` (200 with the project) |
-| `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first; 400 if no provider is connected; 409 if a tick kept running for over 60 s; 404 for someone else's project |
+| `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first (and a tick that arrives meanwhile waits for it); 400 if no provider is connected; 409 if a tick kept running for over 60 s; 404 for someone else's project; 429 after 5 in a minute |
 | `DELETE /api/projects/{id}` | yes | Deletes the project, its providers, products, history and channels (204) |
 | `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, connectionForm, needsCredentials, choosesResources, catalog}]`, sorted by name. Each provider is a `Provider` bean. `connectionForm`: `STATUS_PAGE`, `READ_ONLY_KEY` (Google Cloud, Cloudflare) or `DIRECT` (Neon); `needsCredentials` follows from it. `choosesResources`: the key reaches more than the project (Cloudflare), so its resources are ticked. `catalog`: what Ward watches (`Catalog`: the status page, checks on every product, and per product its status-page component and its checks as `{status, code}` with `catalog.*` message keys), for the Providers page |
-| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}], resources}` (200 even with problems; 404 for an unknown provider). `resources`: what the key reaches by product (`{"workers": ["pack-loja"]}`), for providers that choose resources |
-| `GET /api/projects/{id}/providers/{provider}/resources` | yes | What a connected provider's stored key reaches now, by product, to tick again when editing (404 for someone else's project or a provider not connected) |
+| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}], resources}` (200 even with problems; 404 for an unknown provider; 400 for a key over 20,000 characters; 429 after 10 in a minute). `resources`: what the key reaches by product (`{"workers": ["pack-loja"]}`), for providers that choose resources |
+| `GET /api/projects/{id}/providers/{provider}/resources` | yes | What a connected provider's stored key reaches now, by product, to tick again when editing (404 for someone else's project or a provider not connected; 429 after 20 in a minute) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
 | `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
-| `POST /api/projects/{id}/channels/{EMAIL\|DISCORD}/test` | yes | Sends a test message (204; 400 if the channel is off; 502 if the channel refuses) |
-| `POST /internal/check` | key | A tick: runs the due projects. Requires the `X-Ward-Key` header; without it, 401. Answers `{"ran": true, "projects": n}` (or `{"ran": false}` if another tick was still running) |
-| `GET /actuator/health/liveness` | no | Ward is up (does not query the database) |
+| `POST /api/projects/{id}/channels/{EMAIL\|DISCORD}/test` | yes | Sends a test message (204; 400 if the channel is off; 502 if the channel refuses; 429 after 5 in 10 minutes) |
+| `POST /internal/check` | token / key | A tick: runs the due projects. In production, a Google ID token for the scheduler's account (`Authorization: Bearer`); locally, the `X-Ward-Key` header; without it, 401 (`SchedulerAuth`). Answers `{"ran": true, "projects": n}` (or `{"ran": false}` if another tick was still running) |
+| `GET /actuator/health/liveness`, `/readiness` | no | Ward is up (does not query the database) |
+| `GET /actuator/**` (the full `/actuator/health` included) | yes | Spring's own; the full health asks the database, so it needs a login (called in a loop by anyone, it would keep Neon awake) |
 
 Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Unauthorized"}`), not a redirect.
 
@@ -158,14 +152,14 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 
 | Package | What it holds |
 |---|---|
-| `auth` | `SecurityConfig` (access rules), `ExternalLoginService` (who may sign in and account linking), `GithubUserService` (GitHub), `GoogleUserService` (Google), `CurrentUser` (reads the signed-in user's id), `LoginFailureHandler` (where the screen goes back to if sign-in fails) |
+| `auth` | `SecurityConfig` (access rules, Content-Security-Policy, Referrer-Policy), `ExternalLoginService` (who may sign in and account linking), `GithubUserService` (GitHub), `GoogleUserService` (Google), `CurrentUser` (reads the signed-in user's id), `LoginFailureHandler` (where the screen goes back to if sign-in fails), `SessionGuard` + `SessionGuardConfig` (on every `/api` call: the account still exists and is still allowed), `SessionController` (sign out everywhere) |
 | `user` | `User`, `ExternalLogin`, repositories and `MeController` (`/api/me`, `/api/me/locale`) |
 | `project` | `Project`, `ProjectProvider` (a provider connected to a project: a box) and `ProviderProduct` (a product found in it: a row), `Schedule` (the times of a project, aligned to the clock), `ScheduleType`, `ReportMode`, `ProjectService` (rules: owner, provider keys, schedule), `ProjectController`, the DTOs and the `ProjectChanged` event |
-| `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404), `RuleViolationException` (400) and `ConflictException` (409), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (10 s timeout on calls to GitHub, Resend and Discord) |
+| `config` | `ErrorHandler` (`ProblemDetail` responses in the request language), `LocalizedException` and its `NotFoundException` (404), `RuleViolationException` (400), `ConflictException` (409) and `TooManyRequestsException` (429), `Languages` (en and pt-BR), `SpaController` (serves the screens), `HttpClients` (timeout and size limit on every outgoing call), `RateLimiter` (calls per person), `BodySizeFilter` (request size), `ForwardedHeadersConfig` (which forwarded headers are believed) |
 | `alert` | `AlertChannel` and `ChannelService` (each project's channels), `AlertService` (sends a project's report), `Report`/`ReportLine` (how a run went), `ReportPolicy` (whether it goes out), `AlertText` (the text, in the owner's language), `Notice` (title + lines + tone), `Notifier` with `EmailNotifier` (Resend) and `DiscordNotifier` (webhook) |
 | `provider` | `Provider` (the contract each provider implements: `key`, `name`, `inspect`, which discovers the products and reads their status in one call; `choosesResources` / `resources` for a key that reaches more than the project), `ProviderConnection`, `Inspection`/`ProductReport`/`ProductStatus` (what a provider found), `Detail` (a message key + arguments, translated on screen and in reports), `ProviderRegistry` (every `Provider` bean; none is fine) and `ProviderController` (`/api/providers`) |
-| `crypto` | `Encryptor` (AES-GCM) and `CryptoConfig` (reads the master key) |
-| `check` | `CheckService` (the tick and "check now"), `DueProjects` (who runs on a tick), `ProductSync` (keeps the stored products in line with what a provider reports), `StatusRule` (down or not, what changed), `CurrentState` (products' status, last runs and last reads in memory), `MonitoredProjectCache` (monitored projects in memory), `Checker` and `HttpChecker` (a GET, kept for the providers to use), `SsrfGuard`, `StatusEvent` (history of changes), `CheckController` (`/internal/check`), `ScheduledCheck` (the local profile's own tick, every minute) |
+| `crypto` | `Encryptor` (AES-GCM, each value tied to its place), `Contexts` (those places), `ResealCiphertexts` (ties older values to their place on start) and `CryptoConfig` (reads the master key) |
+| `check` | `CheckService` (the tick and "check now"), `DueProjects` (who runs on a tick), `ProductSync` (keeps the stored products in line with what a provider reports), `StatusRule` (down or not, what changed), `CurrentState` (products' status, last runs and last reads in memory), `MonitoredProjectCache` (monitored projects in memory), `StatusEvent` (history of changes), `CheckController` (`/internal/check`) and `SchedulerAuth` (who may call it), `ScheduledCheck` (the local profile's own tick, every minute), `CheckConfig` (the clock) |
 
 ## Google Cloud provider
 
@@ -173,10 +167,10 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 
 - **Access:** a read-only **service account key** that the person creates in their own project and sends through the guide on screen. Nothing links Ward's own Google Cloud to the projects people register (Leony's decision).
 - **Checking a key** (on "Check key" and again on save):
-  1. not the key's id the console lists (40 hex characters, often pasted by mistake: "this is the key's id, not the key"); JSON of at most 10 KB, `type` `service_account`, with `project_id`, `client_email` and `private_key`; `token_uri` must be `ward.google.token-uri` (Google's), so a forged key cannot make Ward call another address;
+  1. not the key's id the console lists (40 hex characters, often pasted by mistake: "this is the key's id, not the key"); JSON of at most 10 KB, `type` `service_account`, with `project_id` (in Google's format: it goes into the APIs' paths), `client_email` and `private_key`; `token_uri` must be `ward.google.token-uri` (Google's), so a forged key cannot make Ward call another address;
   2. a token, by the service-account flow done by hand: a JWT signed with the key (RS256) exchanged at `token_uri`, scope `cloud-platform` (the Cloud Asset API accepts no narrower scope; the roles, checked in step 3, are what keep the key read-only);
-  3. `testIamPermissions` on the project, through the Cloud Resource Manager API (`SERVICE_DISABLED` → "turn on the Cloud Resource Manager API"): it must have the permissions of Cloud Asset Viewer (the inventory, with each resource's state: all of layer 2) and Browser (`resourcemanager.projects.get`, to read billing), and none of the forbidden ones (writing or deleting, IAM, creating keys, `secretmanager.versions.access`, `storage.objects.get`);
-  4. the Cloud Asset API must answer (`SERVICE_DISABLED` → "turn on the Cloud Asset API");
+  3. `testIamPermissions` on the project, through the Cloud Resource Manager API (`SERVICE_DISABLED` → "turn on the Cloud Resource Manager API"): it must have the permissions of Cloud Asset Viewer (the inventory, with each resource's state: all of layer 2; and `searchAllIamPolicies`, for step 4) and Browser (`resourcemanager.projects.get`, to read billing), and none of the forbidden ones (writing or deleting, IAM, creating keys, making tokens or signing as another account, `secretmanager.versions.access`, `storage.objects.get`);
+  4. the Cloud Asset API must answer (`SERVICE_DISABLED` → "turn on the Cloud Asset API"), and **every role** given to the key's account, on the project or on any resource in it (`searchAllIamPolicies`), must be Cloud Asset Viewer or Browser (`ALLOWED_ROLES`): an allow-list, so a role the deny-list does not know, a custom role, or one given on a single resource (Token Creator on another service account) is refused, naming it (`key.role-not-allowed`);
   5. the Cloud Billing API must answer (`SERVICE_DISABLED` → "turn on the Cloud Billing API").
 - **Storing it:** `project_provider.credentials`, encrypted with AES-GCM (`Encryptor`, the master key outside the database), and `account` (`project · client e-mail`) to show. Decrypted only for the length of an inspection; never logged (`toString` hides it).
 - **Reading, on each run** (the two layers of [How a provider is checked](../README.md#how-a-provider-is-checked)):
@@ -195,7 +189,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 - **Validation** (`validate`), every problem a message key (`key.cloudflare-*`):
   1. it reaches exactly one account (`GET /accounts`; none or two = refused);
   2. it is active: an account-owned token verifies at `/accounts/{id}/tokens/verify`, a user token at `/user/tokens/verify`;
-  3. its own details (`/accounts/{id}/tokens/{token}` or `/user/tokens/{token}`, which need "API Tokens Read"; unreadable = refused, naming it): every allowed permission must end in "Read" (one that does not is refused by name), and every needed one must be there (a missing one is named);
+  3. its own details (`/accounts/{id}/tokens/{token}` or `/user/tokens/{token}`, which need "API Tokens Read"; unreadable = refused, naming it): every allowed permission must be one Ward uses (`CloudflareProducts.ALLOWED`: the required ones, each product's own and "API Tokens Read"; an allow-list): one that does not end in "Read" is refused by name (`key.cloudflare-can-write`), and so is a Read one Ward does not use, since some read people's data (`key.cloudflare-not-used`); every needed one must be there (a missing one is named). The ids Cloudflare answers (account, token, zone) go into the next paths only if they are ids (`CloudflareProvider.id`);
   4. the account's resources by product, for the person to tick (`Validation.resources`).
 - **The project's resources:** a token reaches the whole account, so `choosesResources` is true: the ticked resources are stored in `project_provider.resources` (one `product:name` per line, migration V8) and handed to the provider in `ProviderConnection.resources`. Only those are checked.
 - **How a product is found** (`CloudflareProducts`): `list` — where its resources are listed, `{account}` the account id, `{zone}` each zone of the account (read page by page, `result_info.total_pages`, at most 50); `listField` / `nameField` — where the list is and what names a resource; `whole` — the product is one resource named after it when its list is not empty (Images, WARP devices…). These are the products the person ticks (the validation lists them). `zoneFeature` — every zone has it (DNS, CDN/Cache, WAF, Rules…): it comes with each ticked zone. `zoneSetting` — a zone has it when the setting at `path` has `field` = `value` (Argo `/zones/{zone}/argo/smart_routing` `value` `on`, Always Online, WebSockets…): it comes with the ticked zones where it is on.
@@ -210,8 +204,8 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 `provider/neon/NeonProvider` (key `neon`, `ConnectionForm.DIRECT`), with `NeonAddress` (the connection string), `NeonStatusPage` (layer 1) and `NeonConnector` / `JdbcNeonConnector` (opens the connection; the tests point it at a Testcontainers Postgres). Design: [Neon and the Providers page](../docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md).
 
 - **Why a direct connection:** Neon's API key cannot be made read-only, so Ward does not use it. The person creates, in Neon's SQL Editor, a user that can only read (`CREATE ROLE ward_reader WITH LOGIN PASSWORD '…';` — nothing more: Ward reads only the catalogs every user can read) and pastes `postgresql://ward_reader:<password>@<host>/<database>`.
-- **The string** (`NeonAddress`): a `postgres://` or `postgresql://` URL with user, password, host and database (else `key.neon-not-a-connection`); the host under `.neon.tech`, port 5432 (else `key.neon-not-neon`: Ward connects nowhere else). Ward builds **its own** JDBC URL from host, port and database only — `sslmode=verify-full` with Java's trust store, connect/login 10 s, socket 15 s, read-only — and ignores every pasted parameter (some pgjdbc parameters load classes). User and password go as connection properties, never in a URL; `toString` hides the password. The region comes from the host (`ep-….sa-east-1.aws.neon.tech` → `sa-east-1`; Azure → `azure-…`).
-- **Validation** (`validate`): it connects (wrong user or password, SQLState `28P01` / `28000` → `key.neon-refused`; anything else → `key.neon-unreachable` with Neon's message, cleaned of the password), then refuses a user that can write, naming the first power found (`key.neon-can-write`): superuser, `CREATEROLE`, `CREATEDB`, `BYPASSRLS`, member of `neon_superuser`, `CREATE` on the database or a schema, `INSERT` / `UPDATE` / `DELETE` / `TRUNCATE` on a table. Account shown: `{database} · {user} · {region}`.
+- **The string** (`NeonAddress`): a `postgres://` or `postgresql://` URL with user, password, host and database (else `key.neon-not-a-connection`); the database and user names only letters, digits, `_` and `-` (else `key.neon-not-a-connection`: an encoded `?` or `&` in the database name would add parameters to Ward's URL — another `PGHOST`, `PGPORT`, `sslmode=disable` — after the host check); the host under `.neon.tech`, port 5432 (else `key.neon-not-neon`: Ward connects nowhere else). Ward builds **its own** JDBC URL from host, port and database only — `sslmode=verify-full` with Java's trust store, connect/login 10 s, socket 15 s, read-only with `readOnlyMode=always` (every statement inside a read-only transaction) — and ignores every pasted parameter (some pgjdbc parameters load classes). User and password go as connection properties, never in a URL; `toString` hides the password. The region comes from the host (`ep-….sa-east-1.aws.neon.tech` → `sa-east-1`; Azure → `azure-…`).
+- **Validation** (`validate`): it connects (wrong user or password, SQLState `28P01` / `28000` → `key.neon-refused`; anything else → `key.neon-unreachable` with Neon's message, cleaned of the password), then refuses a user that can write, naming the first power found (`key.neon-can-write`): superuser, `CREATEROLE`, `CREATEDB`, `BYPASSRLS`, `REPLICATION`, a member of any role but the read-only predefined ones (`pg_read_all_data`, `pg_monitor`…; a role it can `SET ROLE` to counts even `WITH INHERIT FALSE`, and `neon_superuser` too), `CREATE` on the database or a schema, `INSERT` / `UPDATE` (on the table or a single column) / `DELETE` / `TRUNCATE` / `TRIGGER` on a table, `USAGE` / `UPDATE` on a sequence. The same check runs again on every reading: a user given more after it was saved is not read any more (the box says "no access"). Account shown: `{database} · {user} · {region}`.
 - **The products** (`NeonProducts`, the catalog file `catalog/neon.json`, the same shape as Google's and Cloudflare's): every component of neonstatus.com is a product or under `notDetectable` with why. The database (`postgres` "Neon Postgres", "Database Connectivity") always shows; another product shows when its `foundBy` query returns a row in the database: Neon Auth ("Managed Better Auth", the `neon_auth` schema), the Data API ("Data API", the `pg_session_jwt` extension). Their resource is the database.
 - **Reading, on each run** (the project's schedule; connecting wakes a sleeping database):
   1. **Layer 1:** `NeonStatusPage` reads `ward.neon.status-url` (status.io's API for neonstatus.com, no key), at most once a minute: each product's component, in the container of the database's region (matched ignoring case, dashes and the "AWS" prefix). Codes 400 / 500 = **down** (`detail.provider-incident`; for the database, Ward does not connect); 200 / 300 / 600 = **warning** (`detail.provider-notice`) unless layer 2 finds worse. A region not on the page, or the page not answering, skips layer 1.
@@ -308,22 +302,18 @@ Dashboard: https://ward-….run.app
 - **One project failing** (a channel that refuses, the channels or the owner's language unreadable, the database down when recording): goes to the log, and the other projects carry on. The report goes out even if recording the history fails; without the language, it goes out in English.
 - **Database down when loading a product's history** (after a restart): that product sits out the run and is tried in the next one; the others carry on.
 
-## HTTP check
+## Security
 
-`HttpChecker.check(url)` makes a `GET` on an address, with OkHttp. The tick no longer calls it directly (the map is made of providers); it stays for the providers that read a health address (e.g. a Cloud Run service):
+What protects Ward and the keys people give it (a review on 2026-11-27 found and closed these; see the code's comments for each):
 
-- **Up:** the final response is 2xx or 3xx.
-- **Down:** 4xx, 5xx, timed out (10 s), host not found, connection refused etc. The reason goes in `error`.
-- **The body is not downloaded:** the response is closed as soon as the headers arrive (a large or stalled body would hold the check).
-- **Redirects:** followed by hand, up to 3. More than that is "too many redirects".
-- **It never throws:** any problem becomes a "down" result.
-
-**SSRF guard** (`DefaultSsrfGuard`): Ward calls addresses people register, so it must make sure none of them points to the internal network. On Cloud Run, `http://169.254.169.254` hands out the server's own credentials. Before every request, including each redirect:
-
-1. only `http` and `https`, with a host and no user and password in the URL;
-2. the name is resolved, and the address is blocked if **any** IP is internal: loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7), link-local (169.254/16, fe80::/10), CGNAT (100.64/10), multicast, reserved, `0.0.0.0`, `::` and IPv4 inside IPv6 (`::ffff:…`, `64:ff9b::…`).
-
-**DNS rebinding closed:** the GET is made with OkHttp, which lets Ward choose who resolves names. The checker's `Dns` calls `SsrfGuard.allowedAddresses(host)`, which resolves and verifies in a single step, and OkHttp connects to exactly those IPs. There is no second DNS query, so a domain cannot answer a public IP when verified and an internal one when connecting (test `dnsThatSwitchesIpBetweenCheckAndConnectionIsBlocked`). Java's `HttpClient` does not allow this, hence OkHttp.
+- **Keys that can only read:** Google by an allow-list of roles on every resource (`GoogleCloudProvider`), Cloudflare by an allow-list of permissions (`CloudflareProducts.ALLOWED`), Neon by the user's powers, checked at validation and on every reading (`NeonProvider.canWrite`). A Neon string cannot point Ward anywhere but Neon (`NeonAddress`).
+- **Stored keys:** AES-GCM, each value tied to its place as associated data (`Encryptor`, `Contexts`): a key copied to another owner's project does not decrypt. `ResealCiphertexts` ties older values to their place when Ward starts.
+- **Pages:** `Content-Security-Policy` (only Ward's own scripts, which only talk to Ward; no framing) and `Referrer-Policy: same-origin` (`SecurityConfig`). CSRF on every write; cookies HttpOnly, Secure, SameSite.
+- **Sessions:** 7 days; `SessionGuard` checks on every call that the account exists and is still allowed; "Sign out everywhere".
+- **Limits:** calls that reach out to someone else, per person (`RateLimiter`: checking keys 10/min, listing resources 20/min, test messages 5/10 min, check now 5/min; 429 with the seconds to wait); request bodies at most 256 KB (`BodySizeFilter`) and fields by `@Size` (a key at most 20,000 characters, at most 500 resources a product); outgoing answers at most 32 MB and 10 s (`HttpClients`); at most 100 pages of a provider's list.
+- **The scheduler:** "check now" cannot keep the ticks away (a tick waits for it); `/internal/check` opens only to Google's ID token for the scheduler's account in production (`SchedulerAuth`).
+- **Forwarded headers:** only `X-Forwarded-Proto` and `X-Forwarded-For` (what Cloud Run sets) are believed; a host sent by the visitor is dropped (`ForwardedHeadersConfig`).
+- **The full health** needs a login (it asks the database).
 
 ## Database
 

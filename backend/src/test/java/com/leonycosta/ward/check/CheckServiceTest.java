@@ -698,6 +698,37 @@ class CheckServiceTest extends IntegrationTest {
         assertThat(discordReceived(c.name())).hasSize(1);
     }
 
+    // a stream of "check now" must not keep the scheduled checks away: a tick that arrives during one waits for it
+    @Test
+    void aTickThatArrivesDuringCheckNowWaitsInsteadOfBeingSkipped() throws Exception {
+        Scenario c = watchedProject();
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        answer(c, () -> {
+            started.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return new Inspection(List.of(run(ProductStatus.UP)));
+        });
+        NOW.updateAndGet(t -> t.truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(1)));
+
+        CompletableFuture<ApiResponse> manual = CompletableFuture.supplyAsync(() -> checkNow(c));
+        CompletableFuture<OptionalInt> tick;
+        try {
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            tick = CompletableFuture.supplyAsync(service::tick);
+            Thread.sleep(200);
+            assertThat(tick).isNotDone();
+        } finally {
+            release.countDown();
+        }
+        manual.get(10, TimeUnit.SECONDS).expect(204);
+        assertThat(tick.get(10, TimeUnit.SECONDS)).isPresent();
+    }
+
     // ------------------------------------------------------------------ failures that must not spread
 
     @Test

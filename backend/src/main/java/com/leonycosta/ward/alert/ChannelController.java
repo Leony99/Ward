@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.leonycosta.ward.config.RateLimiter;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -23,9 +25,11 @@ import java.util.UUID;
 public class ChannelController {
 
     private final ChannelService service;
+    private final RateLimiter limits;
 
-    public ChannelController(ChannelService service) {
+    public ChannelController(ChannelService service, RateLimiter limits) {
         this.service = service;
+        this.limits = limits;
     }
 
     @GetMapping
@@ -42,6 +46,7 @@ public class ChannelController {
     @PostMapping("/{type}/test")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void test(Authentication auth, @PathVariable UUID projectId, @PathVariable ChannelType type) {
+        limits.check(CurrentUser.id(auth), RateLimiter.Action.SEND_TEST);
         service.sendTest(CurrentUser.id(auth), projectId, type);
     }
 }

@@ -116,6 +116,19 @@ describe('Dashboard', () => {
     await waitFor(() => expect(calls(fakeFetch, 'POST').map(([url]) => url)).toContain('/api/logout'))
   })
 
+  it('the profile menu can also sign out everywhere, ending the sessions on every device', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const fakeFetch = answerWith({ projects: [] })
+    renderDashboard()
+
+    await user.click(await screen.findByRole('button', { name: 'Profile of Leony' }))
+    await user.click(within(screen.getByRole('menu', { name: 'Profile' })).getByRole('menuitem', { name: 'Sign out everywhere' }))
+
+    await waitFor(() =>
+      expect(calls(fakeFetch, 'POST').map(([url]) => url)).toContain('/api/sessions/sign-out-everywhere'),
+    )
+  })
+
   it('the legend has the three statuses and checking', async () => {
     answerWith({ projects: [pack()] })
 

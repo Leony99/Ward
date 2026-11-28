@@ -73,6 +73,11 @@ public class ExternalLoginService {
         return user;
     }
 
+    // Whether this e-mail may use Ward now (SessionGuard asks it on every call, not only at sign-in)
+    public boolean allows(String email) {
+        return email != null && isAllowed(email.trim().toLowerCase(Locale.ROOT));
+    }
+
     private boolean isAllowed(String email) {
         return allowed.stream().anyMatch(a -> a.startsWith("@") ? email.endsWith(a) : email.equals(a));
     }

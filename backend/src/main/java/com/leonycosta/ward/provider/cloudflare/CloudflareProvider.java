@@ -37,9 +37,10 @@ import java.util.Set;
 //
 //   validate: the token reaches exactly one account (GET /accounts) → it is active (verify: an account-owned token at
 //             /accounts/{id}/tokens/verify, a user token at /user/tokens/verify) → its own details (the same two
-//             places, which need "API Tokens Read"): every permission must be a Read one, and the ones Ward needs
-//             (CloudflareProducts.REQUIRED) must all be there. A token that can change anything is refused, naming
-//             the permission. A valid token also lists the account's resources by product, to tick.
+//             places, which need "API Tokens Read"): every permission must be one Ward uses
+//             (CloudflareProducts.ALLOWED, an allow-list), and the ones Ward needs (CloudflareProducts.REQUIRED) must
+//             all be there. A token that can change anything, or read what Ward does not use, is refused, naming the
+//             permission. A valid token also lists the account's resources by product, to tick.
 //   inspect:  the same as Google (Leony: one pattern for every provider). Only how a product is found differs: Cloudflare
 //             has no inventory and a token reaches the whole account (often several sites), so the person ticks the
 //             project's resources (ProviderConnection.resources) from each product's own list (CloudflareProducts); a
@@ -58,6 +59,7 @@ import java.util.Set;
 @Component
 public class CloudflareProvider implements Provider {
 
+    private static final java.util.regex.Pattern SAFE_ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,64}");
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     // a list longer than this many pages is read only that far
     private static final int MAX_PAGES = 50;
@@ -186,6 +188,8 @@ public class CloudflareProvider implements Provider {
         for (String name : granted) {
             if (!name.endsWith(" Read")) {
                 problems.add(Detail.of("key.cloudflare-can-write", name));
+            } else if (!CloudflareProducts.ALLOWED.contains(name)) {
+                problems.add(Detail.of("key.cloudflare-not-used", name));
             }
         }
         for (String needed : CloudflareProducts.REQUIRED) {
@@ -209,11 +213,11 @@ public class CloudflareProvider implements Provider {
     private Owner owner(String accountId, String accountName, String token) {
         for (boolean accountOwned : new boolean[]{true, false}) {
             try {
-                JsonNode verified = get(accountOwned ? "/accounts/" + accountId + "/tokens/verify" : "/user/tokens/verify", token);
+                JsonNode verified = get(accountOwned ? "/accounts/" + id(accountId) + "/tokens/verify" : "/user/tokens/verify", token);
                 if (!"active".equals(text(verified, "status"))) {
                     return null;
                 }
-                return new Owner(accountId, accountName, text(verified, "id"), accountOwned);
+                return new Owner(accountId, accountName, id(text(verified, "id")), accountOwned);
             } catch (CloudflareError e) {
                 // not this kind of token: try the other
             }
@@ -271,8 +275,17 @@ public class CloudflareProvider implements Provider {
     }
 
     private static String place(String path, String accountId, String zoneId) {
-        String placed = path.replace("{account}", accountId);
-        return zoneId == null ? placed : placed.replace("{zone}", zoneId);
+        String placed = path.replace("{account}", id(accountId));
+        return zoneId == null ? placed : placed.replace("{zone}", id(zoneId));
+    }
+
+    // An id Cloudflare gave, before it goes into a path: only letters, digits, "_" and "-" (Cloudflare's are hex), so
+    // no answer can change the path or the query Ward asks next
+    static String id(String value) {
+        if (value == null || !SAFE_ID.matcher(value).matches()) {
+            throw new CloudflareError(502);
+        }
+        return value;
     }
 
     private String accountId(String token) {
@@ -362,7 +375,7 @@ public class CloudflareProvider implements Provider {
         List<String> on = new ArrayList<>();
         for (String zone : tickedZones) {
             String id = zoneIds.get(zone);
-            JsonNode answer = id == null ? null : optional(setting.path().replace("{zone}", id), token);
+            JsonNode answer = id == null ? null : optional(setting.path().replace("{zone}", id(id)), token);
             if (setting.value().equals(at(answer, setting.field()))) {
                 on.add(zone);
             }

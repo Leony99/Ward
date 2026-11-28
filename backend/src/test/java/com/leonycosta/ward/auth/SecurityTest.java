@@ -67,14 +67,51 @@ class SecurityTest extends IntegrationTest {
         assertThat(r.status()).isEqualTo(403);
     }
 
+    // The page where people paste their keys: only Ward's own scripts run, and they can only talk to Ward
+    @Test
+    void everyAnswerCarriesAContentSecurityPolicyAndAReferrerPolicy() throws Exception {
+        var response = mvc.perform(MockMvcRequestBuilders.get("/sign-in")).andReturn().getResponse();
+
+        String csp = response.getHeader("Content-Security-Policy");
+        assertThat(csp).contains("default-src 'self'", "script-src 'self'", "connect-src 'self'", "object-src 'none'",
+                "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+                "img-src 'self' data: https://avatars.githubusercontent.com https://*.googleusercontent.com");
+        assertThat(csp).doesNotContain("unsafe-eval", "script-src 'self' 'unsafe-inline'");
+        assertThat(response.getHeader("Referrer-Policy")).isEqualTo("same-origin");
+    }
+
     @Test
     void livenessWithoutLogin() {
         get("/actuator/health/liveness", null).expect(200);
     }
 
+    // the full health asks the database: called in a loop by anyone, it would keep Ward's Neon awake
+    @Test
+    void theFullHealthAndTheOtherActuatorEndpointsNeedALogin() {
+        get("/actuator/health/readiness", null).expect(200);
+        assertThat(get("/actuator/health", null).status()).isEqualTo(401);
+        assertThat(get("/actuator/health/db", null).status()).isEqualTo(401);
+        assertThat(get("/actuator", null).status()).isEqualTo(401);
+    }
+
     @Test
     void signInPageDoesNotRequireLogin() {
         assertThat(get("/sign-in", null).status()).isNotIn(401, 302);
+    }
+
+    // Cloud Run sets X-Forwarded-Proto (https) and X-Forwarded-For; a host sent by the visitor is not believed, so
+    // the sign-in's return address is always Ward's own
+    @Test
+    void theReturnAddressUsesTheForwardedSchemeButNeverAForwardedHost() throws Exception {
+        var response = mvc.perform(MockMvcRequestBuilders.get("/oauth2/authorization/github")
+                .header("X-Forwarded-Proto", "https")
+                .header("X-Forwarded-Host", "evil.example.com")
+                .header("X-Forwarded-Port", "8443")
+                .header("Forwarded", "host=evil.example.com;proto=https")).andReturn().getResponse();
+
+        String location = java.net.URLDecoder.decode(response.getHeader("Location"), java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(location).contains("redirect_uri=https://localhost/login/oauth2/code/github");
+        assertThat(location).doesNotContain("evil", "8443");
     }
 
     @Test

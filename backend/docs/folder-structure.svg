@@ -35,7 +35,7 @@
 <rect x="30" y="325" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 320 V337 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="342" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ auth/</text>
-<text x="560" y="342" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">GitHub and Google sign-in, who may sign in, access rules (SecurityConfig)</text>
+<text x="560" y="342" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">GitHub and Google sign-in, who may sign in (on every call), access rules and CSP, sessions</text>
 <path d="M80 346 V363 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="368" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ user/</text>
 <text x="560" y="368" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">User, ExternalLogin, GET /api/me and PUT /api/me/locale</text>
@@ -45,18 +45,18 @@
 <text x="560" y="394" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">projects, their providers and products, schedules: CRUD, owner, ProjectChanged</text>
 <path d="M80 398 V415 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="420" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ check/</text>
-<text x="560" y="420" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the tick: due projects, HTTP checker with retry, SSRF guard, status rule, memory</text>
+<text x="560" y="420" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the tick: due projects, providers with retry, status rule, memory, who may tick</text>
 <rect x="30" y="429" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 424 V441 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="446" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ alert/</text>
 <text x="560" y="446" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">channels per project, the report (policy, text by language) and the notifiers</text>
 <path d="M80 450 V467 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="472" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ crypto/</text>
-<text x="560" y="472" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Encryptor (AES-GCM) for the alert targets</text>
+<text x="560" y="472" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Encryptor (AES-GCM, tied to its place) for the keys and alert targets</text>
 <rect x="30" y="481" width="1240" height="26" fill="#161b22" fill-opacity="0.55"/>
 <path d="M80 476 V493 H92" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="96" y="498" font-size="13" font-weight="700" fill="#79c0ff" text-anchor="start">▸ config/</text>
-<text x="560" y="498" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">errors (ProblemDetail), languages, SpaController (serves the screens), HttpClients</text>
+<text x="560" y="498" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">errors (ProblemDetail), languages, SpaController, HttpClients, limits (rate, size), forwarded headers</text>
 <path d="M54 502 V519 H66" fill="none" stroke="#30363d" stroke-width="1.2"/>
 <text x="70" y="524" font-size="13" font-weight="700" fill="#e3b341" text-anchor="start">▸ src/main/resources/</text>
 <text x="560" y="524" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">configuration, texts and database</text>

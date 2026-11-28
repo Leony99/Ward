@@ -6,6 +6,7 @@ import com.leonycosta.ward.alert.ReportLine;
 import com.leonycosta.ward.alert.ReportPolicy;
 import com.leonycosta.ward.alert.RunReason;
 import com.leonycosta.ward.alert.UnreachableLine;
+import com.leonycosta.ward.crypto.Contexts;
 import com.leonycosta.ward.crypto.Encryptor;
 import com.leonycosta.ward.provider.Detail;
 import com.leonycosta.ward.provider.Inspection;
@@ -55,8 +56,8 @@ import java.util.concurrent.locks.ReentrantLock;
 // its outage was already reported. If a tick is still running when another one arrives, the second is ignored.
 //
 // "Check now" (checkNow, the card's button) runs one project right away, under the same lock as the tick: it waits
-// for a running tick to finish, and a tick that arrives meanwhile is ignored (its window reaches back, so the next
-// tick still runs the slots it would have run). One run at a time keeps the "forgotten" bookkeeping of CurrentState
+// for a running tick to finish, and a tick that arrives meanwhile waits for it too (MANUAL_WAIT at most), so a stream
+// of "check now" cannot keep the scheduled checks away (RateLimiter also limits it per person). One run at a time keeps the "forgotten" bookkeeping of CurrentState
 // simple: no run can still be using a generation that another one already cleared.
 @Service
 public class CheckService {
@@ -93,6 +94,8 @@ public class CheckService {
     private final Encryptor encryptor;
     private final Clock clock;
     private final ReentrantLock running = new ReentrantLock();
+    // whether the lock is held by a "check now" (a tick then waits for it; a tick held by a tick is ignored)
+    private volatile boolean manualRunning;
     // ceiling for each provider's inspection, so a provider that hangs does not hold the others
     private final Duration perProviderTimeout;
     private final Duration retryDelay;
@@ -118,7 +121,7 @@ public class CheckService {
 
     // The number of projects that ran, or empty if another tick was still running
     public OptionalInt tick() {
-        if (!running.tryLock()) {
+        if (!running.tryLock() && !(manualRunning && waitForTheLock())) {
             return OptionalInt.empty();
         }
         try {
@@ -150,6 +153,7 @@ public class CheckService {
             Thread.currentThread().interrupt();
             return Manual.BUSY;
         }
+        manualRunning = true;
         try {
             Optional<MonitoredProject> project = cache.projects().stream()
                     .filter(p -> p.projectId().equals(projectId))
@@ -163,7 +167,17 @@ public class CheckService {
             state.clearForgottenUpTo(generation);
             return Manual.RAN;
         } finally {
+            manualRunning = false;
             running.unlock();
+        }
+    }
+
+    private boolean waitForTheLock() {
+        try {
+            return running.tryLock(MANUAL_WAIT.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
@@ -380,7 +394,8 @@ public class CheckService {
             return new Attempt(null, Detail.of("detail.provider-error", "provider not available"));
         }
         try {
-            String credentials = connection.credentials() == null ? null : encryptor.decrypt(connection.credentials());
+            String credentials = connection.credentials() == null ? null
+                    : encryptor.decrypt(connection.credentials(), Contexts.providerKey(project.ownerId(), connection.provider()));
             Inspection inspection = provider.get().inspect(new ProviderConnection(connection.connectionId(),
                     project.projectId(), connection.provider(), credentials, connection.resources()));
             return new Attempt(inspection == null ? new Inspection(List.of()) : inspection, null);

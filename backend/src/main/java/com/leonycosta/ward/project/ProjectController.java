@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.leonycosta.ward.config.RateLimiter;
+
 import java.util.UUID;
 
 @RestController
@@ -26,9 +28,11 @@ import java.util.UUID;
 public class ProjectController {
 
     private final ProjectService service;
+    private final RateLimiter limits;
 
-    public ProjectController(ProjectService service) {
+    public ProjectController(ProjectService service, RateLimiter limits) {
         this.service = service;
+        this.limits = limits;
     }
 
     @GetMapping
@@ -64,6 +68,7 @@ public class ProjectController {
     @PostMapping("/{id}/check")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void checkNow(Authentication auth, @PathVariable UUID id) {
+        limits.check(CurrentUser.id(auth), RateLimiter.Action.CHECK_NOW);
         service.checkNow(CurrentUser.id(auth), id);
     }
 
@@ -71,6 +76,7 @@ public class ProjectController {
     @GetMapping("/{id}/providers/{provider}/resources")
     public java.util.Map<String, java.util.List<String>> resources(Authentication auth, @PathVariable UUID id,
                                                                   @PathVariable String provider) {
+        limits.check(CurrentUser.id(auth), RateLimiter.Action.LIST_RESOURCES);
         return service.resources(CurrentUser.id(auth), id, provider);
     }
 

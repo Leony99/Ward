@@ -60,6 +60,20 @@ class NeonProviderTest {
             s.execute("CREATE ROLE maker LOGIN CREATEDB PASSWORD 'maker-pw'");
             s.execute("CREATE ROLE owner LOGIN SUPERUSER PASSWORD 'owner-pw'");
             s.execute("CREATE ROLE no_flyway LOGIN PASSWORD 'no-flyway-pw'");
+            // ways around a check that looks only at the user's own table rights
+            s.execute("CREATE ROLE sneaky LOGIN PASSWORD 'sneaky-pw'");
+            s.execute("GRANT writer TO sneaky WITH INHERIT FALSE");
+            s.execute("CREATE ROLE by_column LOGIN PASSWORD 'by-column-pw'");
+            s.execute("GRANT UPDATE (id) ON orders TO by_column");
+            s.execute("CREATE SEQUENCE counter");
+            s.execute("CREATE ROLE counts LOGIN PASSWORD 'counts-pw'");
+            s.execute("GRANT USAGE ON SEQUENCE counter TO counts");
+            s.execute("CREATE ROLE triggers LOGIN PASSWORD 'triggers-pw'");
+            s.execute("GRANT TRIGGER ON orders TO triggers");
+            s.execute("CREATE ROLE replicates LOGIN REPLICATION PASSWORD 'replicates-pw'");
+            // a read-only predefined role is fine
+            s.execute("CREATE ROLE reads_all LOGIN PASSWORD 'reads-all-pw'");
+            s.execute("GRANT pg_read_all_data TO reads_all");
         }
     }
 
@@ -79,7 +93,7 @@ class NeonProviderTest {
             login.setProperty("user", address.user());
             login.setProperty("password", address.password());
             return DriverManager.getConnection("jdbc:postgresql://" + DB.getHost() + ":" + DB.getMappedPort(5432)
-                    + "/" + address.database(), login);
+                    + "/" + address.database() + "?readOnly=true&readOnlyMode=always", login);
         };
         NeonStatusPage noPage = new NeonStatusPage("http://127.0.0.1:9/none", RestClient.builder().build(), Clock.systemUTC());
         provider = new NeonProvider(toContainer, noPage);
@@ -168,6 +182,36 @@ class NeonProviderTest {
                 .containsExactly(Detail.of("key.neon-can-write", "CREATEDB"));
         assertThat(provider.validate(as("owner", "owner-pw")).problems())
                 .containsExactly(Detail.of("key.neon-can-write", "superuser"));
+    }
+
+    // A role it can SET ROLE to (even without inheriting it), a column, a sequence, a trigger or replication: each is a
+    // way to write, so each is refused
+    @Test
+    void aUserThatCanWriteAnotherWayIsRefusedToo() {
+        assertThat(provider.validate(as("sneaky", "sneaky-pw")).problems())
+                .containsExactly(Detail.of("key.neon-can-write", "member of writer"));
+        assertThat(provider.validate(as("by_column", "by-column-pw")).problems())
+                .containsExactly(Detail.of("key.neon-can-write", "UPDATE on public.orders"));
+        assertThat(provider.validate(as("counts", "counts-pw")).problems())
+                .containsExactly(Detail.of("key.neon-can-write", "USAGE on public.counter"));
+        assertThat(provider.validate(as("triggers", "triggers-pw")).problems())
+                .containsExactly(Detail.of("key.neon-can-write", "TRIGGER on public.orders"));
+        assertThat(provider.validate(as("replicates", "replicates-pw")).problems())
+                .containsExactly(Detail.of("key.neon-can-write", "REPLICATION"));
+    }
+
+    @Test
+    void aReadOnlyPredefinedRoleIsAllowed() {
+        assertThat(provider.validate(as("reads_all", "reads-all-pw")).problems()).isEmpty();
+    }
+
+    // the check runs again at every read: a user given more after it was saved stops being read
+    @Test
+    void aUserThatCanWriteNowIsNotReadAnyMore() {
+        assertThatThrownBy(() -> products(as("writer", "writer-pw")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("more than read")
+                .hasMessageNotContaining("writer-pw");
     }
 
     @Test

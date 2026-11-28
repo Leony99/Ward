@@ -55,7 +55,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @Import(TestcontainersConfig.class)
 public abstract class IntegrationTest {
 
-    protected static final String INTERNAL_KEY = "internal-key-for-tests";
+    protected static final String INTERNAL_KEY = "internal-key-for-tests-with-32-chars";
 
     // MockMvc: makes HTTP requests straight into Spring, without opening a port. It goes through the same security
     // filters, controllers and error handling as a real request.

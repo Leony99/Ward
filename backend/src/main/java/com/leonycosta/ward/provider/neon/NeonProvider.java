@@ -32,16 +32,20 @@ import java.util.Set;
 // database itself with a Postgres user that can only read, created by the person with SQL (see the "How to get a key"
 // steps). The credentials are a connection string (NeonAddress).
 //
-//   validate: the string is a Neon one (NeonAddress) → Ward connects → the user cannot write: not a superuser, no
-//             CREATEROLE / CREATEDB / BYPASSRLS, not in neon_superuser, no CREATE on the database or a schema, no
-//             INSERT / UPDATE / DELETE / TRUNCATE on a table. The first power found is named, and the string refused.
+//   validate: the string is a Neon one (NeonAddress) → Ward connects → the user cannot write (canWrite): not a
+//             superuser, no CREATEROLE / CREATEDB / BYPASSRLS / REPLICATION, a member of no role but the read-only
+//             predefined ones (a role it can SET ROLE to is that role's power, even WITH INHERIT FALSE; neon_superuser
+//             too), no CREATE on the database or a schema, no INSERT / UPDATE (on the table or a column), DELETE,
+//             TRUNCATE or TRIGGER on a table, no USAGE / UPDATE on a sequence. The first power found is named, and the
+//             string refused. The connection itself is read-only too (NeonAddress: readOnlyMode=always).
 //   inspect:  the same pattern as Google and Cloudflare (Leony). Ward connects to the database, which is always a
 //             product ("Neon Postgres"), and finds there what else the project uses (NeonProducts: Neon Auth by its
 //             schema, the Data API by its extension). For each product:
 //               layer 1, the provider: its component in the database's region on Neon's status page (NeonStatusPage):
 //                        a disruption = down (for the database, Ward does not even connect); maintenance, degraded or a
 //                        security event = a warning, unless layer 2 finds worse;
-//               layer 2: the database has a state, its connection (it wakes a sleeping database: the project's schedule
+//               layer 2: canWrite runs again first (a user given more after it was saved is not read any more:
+//                        "no access"); then the database has a state, its connection (it wakes a sleeping database: the project's schedule
 //                        says how often): connected = up; unreachable or a quota that ran out = down, with Neon's words.
 //                        The others have none: up while the database has them. Nothing else is read (no size, no
 //                        Flyway version).
@@ -53,6 +57,9 @@ import java.util.Set;
 public class NeonProvider implements Provider {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    // the predefined roles that only read: being a member of any other role is having its powers
+    private static final String READ_ONLY_ROLES =
+            "'pg_read_all_data', 'pg_read_all_settings', 'pg_read_all_stats', 'pg_stat_scan_tables', 'pg_monitor'";
     private static final String SYSTEM_SCHEMAS =
             "n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'";
 
@@ -129,6 +136,11 @@ public class NeonProvider implements Provider {
         if (!databaseOut) {
             try (Connection c = connector.open(address); Statement s = c.createStatement()) {
                 s.execute("SET statement_timeout = '5s'");
+                Optional<String> power = canWrite(c);
+                if (power.isPresent()) {
+                    throw new IllegalStateException("Ward's Neon user can do more than read (" + power.get()
+                            + "): give it only reading, then check the connection again");
+                }
                 state = "connected";
                 for (NeonProducts.Product product : NeonProducts.ALL) {
                     if (product.foundBy() != null && has(s, product.foundBy())) {
@@ -199,9 +211,10 @@ public class NeonProvider implements Provider {
     static Optional<String> canWrite(Connection c) throws SQLException {
         try (Statement s = c.createStatement()) {
             try (ResultSet r = s.executeQuery(
-                    "SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = current_user")) {
+                    "SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls, rolreplication FROM pg_roles "
+                            + "WHERE rolname = current_user")) {
                 if (r.next()) {
-                    String[] names = {"superuser", "CREATEROLE", "CREATEDB", "BYPASSRLS"};
+                    String[] names = {"superuser", "CREATEROLE", "CREATEDB", "BYPASSRLS", "REPLICATION"};
                     for (int i = 0; i < names.length; i++) {
                         if (r.getBoolean(i + 1)) {
                             return Optional.of(names[i]);
@@ -209,8 +222,10 @@ public class NeonProvider implements Provider {
                     }
                 }
             }
-            Optional<String> found = first(s, "SELECT 'member of neon_superuser' FROM pg_roles r "
-                    + "WHERE r.rolname = 'neon_superuser' AND pg_has_role(current_user, r.oid, 'member')");
+            // MEMBER: any role it can become, directly or through others, whether it inherits it or not
+            Optional<String> found = first(s, "SELECT 'member of ' || r.rolname FROM pg_roles r "
+                    + "WHERE r.rolname <> current_user AND r.rolname NOT IN (" + READ_ONLY_ROLES + ") "
+                    + "AND pg_has_role(current_user, r.oid, 'MEMBER') ORDER BY r.rolname = 'neon_superuser' DESC, 1 LIMIT 1");
             if (found.isEmpty()) {
                 found = first(s, "SELECT 'CREATE on database ' || current_database() "
                         + "WHERE has_database_privilege(current_database(), 'CREATE')");
@@ -220,11 +235,22 @@ public class NeonProvider implements Provider {
                         + " AND has_schema_privilege(n.oid, 'CREATE') ORDER BY 1 LIMIT 1");
             }
             if (found.isEmpty()) {
+                // INSERT and UPDATE can be given on a single column; has_any_column_privilege sees the table's too
                 found = first(s, "SELECT p.priv || ' on ' || n.nspname || '.' || c.relname FROM pg_class c "
                         + "JOIN pg_namespace n ON n.oid = c.relnamespace "
-                        + "CROSS JOIN (VALUES ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) AS p(priv) "
+                        + "CROSS JOIN (VALUES (1, 'INSERT'), (2, 'UPDATE'), (3, 'DELETE'), (4, 'TRUNCATE'), (5, 'TRIGGER')) "
+                        + "AS p(o, priv) "
                         + "WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f') AND " + SYSTEM_SCHEMAS
-                        + " AND has_table_privilege(c.oid, p.priv) ORDER BY n.nspname, c.relname LIMIT 1");
+                        + " AND CASE WHEN p.priv IN ('INSERT', 'UPDATE') THEN has_any_column_privilege(c.oid, p.priv) "
+                        + "ELSE has_table_privilege(c.oid, p.priv) END ORDER BY n.nspname, c.relname, p.o LIMIT 1");
+            }
+            if (found.isEmpty()) {
+                // nextval and setval change a sequence
+                found = first(s, "SELECT p.priv || ' on ' || n.nspname || '.' || c.relname FROM pg_class c "
+                        + "JOIN pg_namespace n ON n.oid = c.relnamespace "
+                        + "CROSS JOIN (VALUES (1, 'USAGE'), (2, 'UPDATE')) AS p(o, priv) "
+                        + "WHERE c.relkind = 'S' AND " + SYSTEM_SCHEMAS
+                        + " AND has_sequence_privilege(c.oid, p.priv) ORDER BY n.nspname, c.relname, p.o LIMIT 1");
             }
             return found;
         }

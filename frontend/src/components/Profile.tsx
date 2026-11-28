@@ -4,7 +4,7 @@ import { call } from '../api/client'
 import { useMe } from '../api/queries'
 
 // The user's photo (or the first letter of the name) at the foot of the side panel; a click opens the profile menu
-// above it: the name and Sign out. Closes with Esc or a click outside. The menu lines up with the photo's right edge
+// above it: the name, Sign out and Sign out everywhere (every session of the person, on every device). Closes with Esc or a click outside. The menu lines up with the photo's right edge
 // (inside the open panel) or, from the collapsed panel, its left edge (over the page).
 export function Profile({ align = 'right' }: { align?: 'left' | 'right' }) {
   const { t } = useTranslation()
@@ -29,9 +29,9 @@ export function Profile({ align = 'right' }: { align?: 'left' | 'right' }) {
     }
   }, [open])
 
-  async function signOut() {
+  async function signOut(path: string) {
     try {
-      await call('POST', '/api/logout')
+      await call('POST', path)
     } finally {
       window.location.assign('/sign-in')
     }
@@ -68,10 +68,18 @@ export function Profile({ align = 'right' }: { align?: 'left' | 'right' }) {
           <button
             type="button"
             role="menuitem"
-            onClick={signOut}
+            onClick={() => signOut('/api/logout')}
             className="mt-1.5 block w-full px-4 py-2 text-left text-sm text-soft hover:bg-ink/[0.06] hover:text-cyan"
           >
             {t('profile.signOut')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => signOut('/api/sessions/sign-out-everywhere')}
+            className="block w-full px-4 py-2 text-left text-sm text-soft hover:bg-ink/[0.06] hover:text-cyan"
+          >
+            {t('profile.signOutEverywhere')}
           </button>
         </div>
       )}

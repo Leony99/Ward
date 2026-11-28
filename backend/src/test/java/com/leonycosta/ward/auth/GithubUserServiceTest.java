@@ -70,6 +70,8 @@ class GithubUserServiceTest {
         verify(login).signIn(eq(Provider.GITHUB), eq("1234567"), eq("leony@x.com"), eq(true), eq("Leony"),
                 eq("https://avatar/l"));
         assertThat(user.<String>getAttribute(CurrentUser.ATTRIBUTE)).isEqualTo(wardId.toString());
+        // the session is indexed by the Ward user (one person, whatever provider), so "sign out everywhere" finds all
+        assertThat(user.getName()).isEqualTo(wardId.toString());
     }
 
     // A bug or the database down during sign-in becomes a normal sign-in failure: the screen shows "could not

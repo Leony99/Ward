@@ -14,12 +14,15 @@ import java.util.Optional;
 // Ward takes only the user, the password, the host and the database from it. It connects only to Neon (a host under
 // ".neon.tech", port 5432), so it can never be used to reach another server; and it builds its own JDBC URL
 // (jdbcUrl), ignoring every parameter of the pasted string: some pgjdbc parameters (socketFactory, sslfactory…) load
-// classes, and a disabled TLS must not come in through the paste.
+// classes, and a disabled TLS must not come in through the paste. The database and user names are only letters,
+// digits, "_" and "-" (NAME): an encoded "?" or "&" in the database name would otherwise add parameters to that URL
+// (another PGHOST or PGPORT, sslmode=disable) after the host check.
 // The password never shows in toString.
 public record NeonAddress(String host, int port, String database, String user, String password, String region) {
 
     private static final int PORT = 5432;
     private static final String NEON = ".neon.tech";
+    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,63}");
 
     // null when the text is a Neon connection string Ward accepts; else the problem's message key
     public static Optional<String> problem(String text) {
@@ -47,10 +50,11 @@ public record NeonAddress(String host, int port, String database, String user, S
     }
 
     // Ward's own JDBC URL: TLS with the certificate checked against Java's trust store, short timeouts, read-only
+    // (readOnlyMode=always: every statement runs inside a read-only transaction, even with autocommit)
     public String jdbcUrl() {
         return "jdbc:postgresql://" + host + ":" + port + "/" + database
                 + "?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
-                + "&connectTimeout=10&loginTimeout=10&socketTimeout=15&readOnly=true";
+                + "&connectTimeout=10&loginTimeout=10&socketTimeout=15&readOnly=true&readOnlyMode=always";
     }
 
     @Override
@@ -80,6 +84,9 @@ public record NeonAddress(String host, int port, String database, String user, S
         }
         int colon = userInfo.indexOf(':');
         if (colon <= 0 || colon == userInfo.length() - 1) {
+            return null;
+        }
+        if (!NAME.matcher(decode(path.substring(1))).matches() || !NAME.matcher(decode(userInfo.substring(0, colon))).matches()) {
             return null;
         }
         return uri;

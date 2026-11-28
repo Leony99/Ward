@@ -5,6 +5,7 @@ import com.leonycosta.ward.check.StatusLookup;
 import com.leonycosta.ward.config.ConflictException;
 import com.leonycosta.ward.config.NotFoundException;
 import com.leonycosta.ward.config.RuleViolationException;
+import com.leonycosta.ward.crypto.Contexts;
 import com.leonycosta.ward.crypto.Encryptor;
 import com.leonycosta.ward.project.dto.DashboardResponse;
 import com.leonycosta.ward.project.dto.DetailResponse;
@@ -261,7 +262,7 @@ public class ProjectService {
         if (!provider.choosesResources() || connection.getCredentials() == null) {
             return Map.of();
         }
-        return provider.resources(encryptor.decrypt(connection.getCredentials()));
+        return provider.resources(encryptor.decrypt(connection.getCredentials(), Contexts.providerKey(ownerId, providerKey)));
     }
 
     private static Schedule schedule(ScheduleRequest request) {
@@ -321,7 +322,7 @@ public class ProjectService {
             ProviderRequest sent = request.providers().get(i);
             Validation validation = validated.get(sent.provider());
             if (validation != null) {
-                connection.setCredentials(encryptor.encrypt(sent.credentials()));
+                connection.setCredentials(encryptor.encrypt(sent.credentials(), Contexts.providerKey(project.getOwnerId(), sent.provider())));
                 connection.setAccount(validation.account());
             }
             // the ticked resources: new ones replace the stored choice; none sent keeps it

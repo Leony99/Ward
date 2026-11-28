@@ -57,6 +57,6 @@ s.text(290, 492, "checks", 11, MUTED)
 s.line(510, 520, 510, 618)
 s.text(520, 585, "JDBC + TLS (pool of 5)", 11, MINT)
 
-s.text(40, H - 48, "Checks: Cloud Scheduler ticks Ward every 5 min (with the internal key); each project runs on its own schedule", 12, MUTED)
+s.text(40, H - 48, "Checks: Cloud Scheduler ticks Ward every 5 min (with a Google ID token); each project runs on its own schedule", 12, MUTED)
 s.text(40, H - 30, "and gets one report per run. The free quota is per billing account, shared with Pack (Scheduler: 3 free jobs).", 12, MUTED)
 s.save(Path(__file__).resolve().parent.parent / "production.svg", H)

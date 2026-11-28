@@ -5,6 +5,7 @@ import com.leonycosta.ward.alert.dto.ChannelResponse;
 import com.leonycosta.ward.config.Languages;
 import com.leonycosta.ward.config.NotFoundException;
 import com.leonycosta.ward.config.RuleViolationException;
+import com.leonycosta.ward.crypto.Contexts;
 import com.leonycosta.ward.crypto.Encryptor;
 import com.leonycosta.ward.project.Project;
 import com.leonycosta.ward.project.ProjectRepository;
@@ -84,7 +85,7 @@ public class ChannelService {
                     }
                     // empty = go back to the account e-mail; null = keep what was saved
                     if (target != null) {
-                        channel.setEncryptedTarget(target.isEmpty() ? null : encryptor.encrypt(target.toLowerCase()));
+                        channel.setEncryptedTarget(target.isEmpty() ? null : encryptor.encrypt(target.toLowerCase(), context(channel)));
                     }
                 }
                 case DISCORD -> {
@@ -92,7 +93,7 @@ public class ChannelService {
                         if (!DISCORD_WEBHOOK.matcher(target).matches()) {
                             throw new RuleViolationException("error.channel.discord-webhook");
                         }
-                        channel.setEncryptedTarget(encryptor.encrypt(target));
+                        channel.setEncryptedTarget(encryptor.encrypt(target, context(channel)));
                     }
                     if (request.active() && channel.getEncryptedTarget() == null) {
                         throw new RuleViolationException("error.channel.discord-missing");
@@ -120,10 +121,15 @@ public class ChannelService {
         notifier(type).send(target(channel, project.getOwnerId()), notice);
     }
 
+    // where a channel's target is tied to (Encryptor): its project and type
+    private static String context(AlertChannel channel) {
+        return Contexts.channel(channel.getProjectId(), channel.getType().name());
+    }
+
     // The real (decrypted) target of a channel; e-mail without a target = the account e-mail
     String target(AlertChannel channel, UUID ownerId) {
         if (channel.getEncryptedTarget() != null) {
-            return encryptor.decrypt(channel.getEncryptedTarget());
+            return encryptor.decrypt(channel.getEncryptedTarget(), context(channel));
         }
         return channel.getType() == ChannelType.EMAIL ? accountEmail(ownerId) : null;
     }
@@ -154,13 +160,13 @@ public class ChannelService {
     private String masked(ChannelType type, AlertChannel channel, UUID ownerId) {
         return switch (type) {
             case EMAIL -> channel != null && channel.getEncryptedTarget() != null
-                    ? encryptor.decrypt(channel.getEncryptedTarget())
+                    ? encryptor.decrypt(channel.getEncryptedTarget(), context(channel))
                     : accountEmail(ownerId);
             case DISCORD -> {
                 if (channel == null || channel.getEncryptedTarget() == null) {
                     yield null;
                 }
-                String webhook = encryptor.decrypt(channel.getEncryptedTarget());
+                String webhook = encryptor.decrypt(channel.getEncryptedTarget(), context(channel));
                 yield "…/" + webhook.substring(Math.max(0, webhook.length() - 6));
             }
             case WHATSAPP -> null;

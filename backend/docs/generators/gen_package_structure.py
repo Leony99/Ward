@@ -11,12 +11,14 @@ from svg import (C_EXCEPTION, C_TYPE, CARD, CYAN, MINT, MUTED, TEXT, TITLE, VIOL
 # package: (color, explanation, [(class, what it is)], uses)
 PACKAGES = {
     "auth": (VIOLET, "sign-in and access rules", [
-        ("SecurityConfig", "who accesses what; CSRF; 401 in JSON"),
+        ("SecurityConfig", "who accesses what; CSRF; CSP; 401 in JSON"),
         ("ExternalLoginService", "who may sign in; links GitHub and Google"),
         ("GithubUserService", "sign-in with GitHub (/user/emails)"),
         ("GoogleUserService", "sign-in with Google (email_verified)"),
         ("CurrentUser", "reads the signed-in user's id"),
         ("LoginFailureHandler", "where to go back if sign-in fails"),
+        ("SessionGuard, …Config", "every /api call: still exists, still allowed"),
+        ("SessionController", "POST /api/sessions/sign-out-everywhere"),
     ], ["config", "user"]),
     "user": (CYAN, "who uses Ward", [
         ("User  @Entity", "e-mail, name, picture, language"),
@@ -44,14 +46,11 @@ PACKAGES = {
         ("CurrentState, ProductState", "status and last runs, in memory"),
         ("MonitoredProjectCache", "monitored projects, in memory"),
         ("MonitoredProject, …Connection", "a project and its boxes"),
-        ("Checker, HttpChecker", "a GET (kept for the providers)"),
-        ("SsrfGuard, DefaultSsrfGuard", "blocks internal addresses"),
-        ("CheckResult", "what a GET says"),
         ("StatusEvent, …Repository", "history: only the changes"),
         ("StatusLookup", "the status the dashboard shows"),
-        ("CheckController", "POST /internal/check (key)"),
-        ("ScheduledCheck, CheckConfig", "every minute (local); beans"),
-        ("BlockedAddressException", "internal address"),
+        ("CheckController", "POST /internal/check"),
+        ("SchedulerAuth", "who may tick: Google's token (prod) or the key"),
+        ("ScheduledCheck, CheckConfig", "every minute (local); the clock"),
     ], ["alert", "project", "provider"]),
     "alert": ("#ff7b72", "channels and sending the reports", [
         ("AlertChannel  @Entity, …Repository", "encrypted target"),
@@ -68,7 +67,9 @@ PACKAGES = {
         ("dto/", "ChannelRequest, ChannelResponse"),
     ], ["auth", "config", "crypto", "project", "user", "check"]),
     "crypto": (C_TYPE, "encryption of secrets", [
-        ("Encryptor", "AES-GCM, a new IV on every encryption"),
+        ("Encryptor", "AES-GCM, a new IV each time, tied to its place"),
+        ("Contexts", "the places: owner + provider, project + channel"),
+        ("ResealCiphertexts", "on start: ties older values to their place"),
         ("CryptoConfig", "reads WARD_MASTER_KEY"),
     ], []),
     "config": (MUTED, "shared pieces", [
@@ -77,9 +78,13 @@ PACKAGES = {
         ("NotFoundException", "404"),
         ("RuleViolationException", "400"),
         ("ConflictException", "409"),
+        ("TooManyRequestsException", "429"),
+        ("RateLimiter", "calls per person that reach out to others"),
+        ("BodySizeFilter", "request bodies at most 256 KB"),
+        ("ForwardedHeadersConfig", "believes only Cloud Run's forwarded headers"),
         ("Languages", "en and pt-BR; Accept-Language → locale"),
         ("SpaController", "returns index.html (screens)"),
-        ("HttpClients", "timeout of outgoing calls"),
+        ("HttpClients", "timeout and size limit of outgoing calls"),
     ], []),
     "provider": (VIOLET, "the providers a project connects to (one bean each)", [
         ("Provider  interface", "key, name, form, catalog, validate, inspect"),

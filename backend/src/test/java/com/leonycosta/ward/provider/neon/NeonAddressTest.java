@@ -63,8 +63,32 @@ class NeonAddressTest {
         String url = a.jdbcUrl();
         assertThat(url).startsWith("jdbc:postgresql://ep-x.sa-east-1.aws.neon.tech:5432/neondb?");
         assertThat(url).contains("sslmode=verify-full", "sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory",
-                "connectTimeout=10", "loginTimeout=10", "socketTimeout=15", "readOnly=true");
+                "connectTimeout=10", "loginTimeout=10", "socketTimeout=15", "readOnly=true",
+                // read-only even outside a transaction: every statement is sent inside BEGIN READ ONLY
+                "readOnlyMode=always");
         assertThat(url).doesNotContain("socketFactory=", "disable", "evil", "p@");
+    }
+
+    // A database name with an encoded "?" or "&" must not add parameters to Ward's URL (another host, port or no TLS)
+    @Test
+    void aDatabaseOrUserNameCannotCarryParameters() throws Exception {
+        for (String text : new String[]{
+                "postgresql://u:p@ep-x.sa-east-1.aws.neon.tech/neondb%3FPGHOST%3D10.0.0.5%26PGPORT%3D6379%26sslmode%3Ddisable%26x%3D",
+                "postgresql://u:p@ep-x.sa-east-1.aws.neon.tech/neondb%26sslmode%3Ddisable",
+                "postgresql://u:p@ep-x.sa-east-1.aws.neon.tech/neon%2Fdb",
+                "postgresql://u:p@ep-x.sa-east-1.aws.neon.tech/neon%20db",
+                "postgresql://u%3Fx%3Dy:p@ep-x.sa-east-1.aws.neon.tech/neondb"}) {
+            assertThat(NeonAddress.problem(text)).as(text).contains("key.neon-not-a-connection");
+            assertThat(NeonAddress.parse(text)).as(text).isEmpty();
+        }
+
+        // and what Ward builds is read by the driver as Neon's host, port 5432 and verified TLS
+        NeonAddress a = NeonAddress.parse("postgresql://ward_reader:p@ep-x.sa-east-1.aws.neon.tech/my_db-1").orElseThrow();
+        java.util.Properties read = org.postgresql.Driver.parseURL(a.jdbcUrl(), new java.util.Properties());
+        assertThat(read.getProperty("PGHOST")).isEqualTo("ep-x.sa-east-1.aws.neon.tech");
+        assertThat(read.getProperty("PGPORT")).isEqualTo("5432");
+        assertThat(read.getProperty("PGDBNAME")).isEqualTo("my_db-1");
+        assertThat(read.getProperty("sslmode")).isEqualTo("verify-full");
     }
 
     @Test
