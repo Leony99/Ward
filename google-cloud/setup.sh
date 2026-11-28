@@ -240,10 +240,11 @@ step_scheduler() {
     url="$(service_url)/internal/check"
     account=$(sa $SCHEDULER_ACCOUNT)
     if gc scheduler jobs describe "$CHECK_JOB" --location="$REGION" >/dev/null 2>&1; then
-        # an older job sent the key in a header: it is taken off
+        # an older job sent the key in a header: every extra header is cleared (gcloud's --remove-headers crashes
+        # on a job that also gets a token in the same call; Cloud Scheduler adds its User-Agent back by itself)
         gc scheduler jobs update http "$CHECK_JOB" --location="$REGION" \
             --schedule="*/5 * * * *" --time-zone="Etc/UTC" --uri="$url" --http-method=POST \
-            --oidc-service-account-email="$account" --oidc-token-audience="$url" --remove-headers=X-Ward-Key \
+            --oidc-service-account-email="$account" --oidc-token-audience="$url" --clear-headers \
             --attempt-deadline=60s --max-retry-attempts=0 >/dev/null
     else
         gc scheduler jobs create http "$CHECK_JOB" --location="$REGION" \
