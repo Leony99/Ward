@@ -1,11 +1,9 @@
 # Generates backend/docs/routes.svg: each API route, the file that defines it, what it does and where its data comes from.
 # Usage (from the project root): python backend/docs/generators/gen_routes.py
 # The list below is written by hand from the controllers: if a route changes, update it and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import CYAN, ERROR, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg, table  # noqa: E402
+from svg import CYAN, ERROR, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg, table
 
 METHOD_COLOR = {"GET": MINT, "POST": YELLOW, "PUT": CYAN, "DELETE": ERROR}
 

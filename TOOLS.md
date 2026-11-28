@@ -55,7 +55,7 @@ When a setting changes (memory, limits, variables, permissions), run the `gcloud
 
 ## Python (only for the diagrams)
 
-**What it is:** the language of the `.svg` diagram generators (`backend/docs/generators`, `frontend/docs/generators`, `google-cloud/docs/generators` and the shared base in `docs/generators/svg.py`).
+**What it is:** the language of the `.svg` diagram generators (`backend/docs/generators`, `frontend/docs/generators`, `google-cloud/docs/generators`; each folder has its own copy of the drawing base, `svg.py`).
 
 **What Ward needs it for:** only to **update the diagrams** when the code changes. Running and testing Ward does not need Python. The generators only use the standard library, no `pip install`.
 

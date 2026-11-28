@@ -2,11 +2,9 @@
 # Usage (from the project root): python backend/docs/generators/gen_package_structure.py
 # The list below is written by hand from src/main/java/com/leonycosta/ward: if a class comes in or goes out,
 # update it and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import (C_EXCEPTION, C_TYPE, CARD, CYAN, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg)  # noqa: E402
+from svg import (C_EXCEPTION, C_TYPE, CARD, CYAN, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg)
 
 # package: (color, explanation, [(class, what it is)], uses)
 PACKAGES = {

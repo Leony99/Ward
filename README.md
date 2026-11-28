@@ -6,7 +6,7 @@ What sets it apart from tools like UptimeRobot is showing the **architecture**, 
 
 The screens and the reports speak **English and Brazilian Portuguese**: the browser language decides on the first visit, a PT | EN switch changes it, and the choice is saved in the account. The code, the database, the API and these documents are in English.
 
-> Under construction: MVP. Design in [docs/superpowers/specs/2026-11-19-ward-mvp-design.md](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) and plan in [docs/superpowers/plans/2026-11-19-ward-mvp.md](docs/superpowers/plans/2026-11-19-ward-mvp.md) (both written in Portuguese, before the project moved to English). The move to English and the two languages: [design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) and [plan](docs/superpowers/plans/2026-11-19-english-i18n.md). Check schedules and reports: [design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) and [plan](docs/superpowers/plans/2026-11-21-check-schedules.md). Phase 2, the provider map (on the `feature/provider-map` branch): [design](docs/superpowers/specs/2026-11-24-provider-map-design.md) and [plan](docs/superpowers/plans/2026-11-24-provider-map.md). The first provider, Google Cloud (a read-only service account key, Cloud Asset Inventory, Cloud Run and Scheduler statuses): [design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [plan](docs/superpowers/plans/2026-11-24-google-cloud-provider.md). One status rule for every provider (green, yellow, red) and the second provider, Cloudflare: [design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) and [plan](docs/superpowers/plans/2026-11-26-status-rule-and-cloudflare.md). The third, Neon, connected directly to the database, the connection forms and the Providers page: [design](docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md) and [plan](docs/superpowers/plans/2026-11-27-neon-and-providers-page.md).
+> Under construction: the MVP and phase 2 (the providers Google Cloud, Cloudflare and Neon) are done and in production. Where the work stands and the decisions behind it: [AGENTS.md](AGENTS.md).
 
 ## Contents
 
@@ -44,8 +44,7 @@ The same five steps are on the **How Ward works** page (`/how-it-works`).
 Ward answers one question for each product a project uses at a provider: **can the project work normally right now
 because of it?** It does not matter whether the product is reserved for the project (a Cloud Run service) or shared by
 everyone (Cloud Storage, Artifact Registry): the app depends on it, so it has a status. The same rule for every
-provider ([status rule](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md); the layers:
-[two-layer check](docs/superpowers/specs/2026-11-25-two-layer-check-design.md)):
+provider:
 
 | Status | Colour | Means |
 |---|---|---|
@@ -166,7 +165,7 @@ each check ──────► layer 1 · the provider: an incident on its pub
 - **The report:** a change always goes out; a product that stays down is not reported again; saving, a restart and ↻
   send a report only on a change (`ReportPolicy`).
 - **What each provider covers:** Google Cloud — every product in the project's inventory; Cloudflare — only the ticked
-  resources; Neon — the database. The table is on the How Ward works page and in the
+  resources; Neon — the database. Every product, check by check, is on the Providers page and in the
   [backend README](backend/README.md).
 
 ## Stack
@@ -185,13 +184,13 @@ each check ──────► layer 1 · the provider: an incident on its pub
 ```
 Ward/
 ├── README.md           this file
+├── AGENTS.md           context for an AI to carry on the work: decisions, rules, state, next steps
 ├── TOOLS.md            external tools (Docker Desktop, gcloud, Python for the diagrams)
 ├── Dockerfile          the single image: screens + API in one jar
 ├── .github/workflows/  CI/CD (tests, CodeQL, image and Trivy, deploy)
 ├── google-cloud/       production: setup.sh (everything created on Google Cloud) → google-cloud/README.md
 ├── backend/            API, sign-in, checks and alerts (Spring Boot) → backend/README.md
-├── frontend/           the screens: sign-in and dashboard (React + Vite) → frontend/README.md
-└── docs/               design, plan, visual sketch and the shared base of the diagram generators
+└── frontend/           the screens: sign-in and dashboard (React + Vite) → frontend/README.md
 ```
 
 ## Languages
@@ -288,19 +287,7 @@ A Google Cloud project of its own, apart from Pack's, so the watcher does not fa
 | [Frontend](frontend/README.md) | Screens, how they talk to the API, languages and the look |
 | [Production](google-cloud/README.md) | Google Cloud and Neon: architecture, setup.sh steps, deploys and costs |
 | [External tools](TOOLS.md) | Docker Desktop, gcloud and Python (diagrams): what they are for, install, use and remove |
-| [MVP design](docs/superpowers/specs/2026-11-19-ward-mvp-design.md) | What the MVP does and why (in Portuguese) |
-| [MVP plan](docs/superpowers/plans/2026-11-19-ward-mvp.md) | The implementation tasks (in Portuguese) |
-| [English and languages design](docs/superpowers/specs/2026-11-19-english-i18n-design.md) | The move to English and the bilingual screens and alerts |
-| [English and languages plan](docs/superpowers/plans/2026-11-19-english-i18n.md) | Its tasks |
-| [Check schedules design](docs/superpowers/specs/2026-11-21-check-schedules-design.md) | Per-project schedules, the retry and the reports |
-| [Check schedules plan](docs/superpowers/plans/2026-11-21-check-schedules.md) | Its tasks |
-| [Provider map design](docs/superpowers/specs/2026-11-24-provider-map-design.md) | One box per provider, one row per product |
-| [Google Cloud provider design](docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) | The read-only key, the inventory and the statuses |
-| [Status rule and Cloudflare design](docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md) | Green, yellow and red for every provider; the Cloudflare provider and the resources ticked per project |
-| [Neon and Providers page design](docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md) | Neon connected directly (a read-only Postgres user), the connection forms and the Providers page |
-| [Neon and Providers page plan](docs/superpowers/plans/2026-11-27-neon-and-providers-page.md) | Its tasks |
-| [Two-layer check design](docs/superpowers/specs/2026-11-25-two-layer-check-design.md) | How a provider is checked: its status page, then the project |
-| [Visual sketch](docs/sketch/ward-sketch.html) | The approved screens (open in the browser; drawn in Portuguese, before the languages) |
+| [AGENTS.md](AGENTS.md) | Context for an AI to carry on: decisions and why, rules and pitfalls, state, next steps |
 
 **Diagrams** (generated by the scripts in `*/docs/generators`, from the code; to update them, see [TOOLS.md](TOOLS.md#python-only-for-the-diagrams)):
 

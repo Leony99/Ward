@@ -163,7 +163,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 
 ## Google Cloud provider
 
-`provider/google/GoogleCloudProvider` (key `google-cloud`), with `GoogleStatusPage` (layer 1). Designs: [the provider](../docs/superpowers/specs/2026-11-24-google-cloud-provider-design.md) and [the two-layer check](../docs/superpowers/specs/2026-11-25-two-layer-check-design.md).
+`provider/google/GoogleCloudProvider` (key `google-cloud`), with `GoogleStatusPage` (layer 1). The two layers: [How a provider is checked](../README.md#how-a-provider-is-checked).
 
 - **Access:** a read-only **service account key** that the person creates in their own project and sends through the guide on screen. Nothing links Ward's own Google Cloud to the projects people register (Leony's decision).
 - **Checking a key** (on "Check key" and again on save):
@@ -183,7 +183,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 
 ## Cloudflare provider
 
-`provider/cloudflare/CloudflareProvider` (key `cloudflare`), with `CloudflareStatusPage` (layer 1) and `CloudflareProducts`, which reads the catalog file `catalog/cloudflare.json` (every component of `cloudflarestatus.com` that is a product — about 75 —, how each is found, its state table, its permission; and `notDetectable`, the components no account shows, with why). The same pattern as Google (Leony): layer 1 the status page, layer 2 the state of each resource or exists = up; only how a product is found differs, since Cloudflare has no inventory. Design: [status rule and Cloudflare](../docs/superpowers/specs/2026-11-26-status-rule-and-cloudflare-design.md).
+`provider/cloudflare/CloudflareProvider` (key `cloudflare`), with `CloudflareStatusPage` (layer 1) and `CloudflareProducts`, which reads the catalog file `catalog/cloudflare.json` (every component of `cloudflarestatus.com` that is a product — about 75 —, how each is found, its state table, its permission; and `notDetectable`, the components no account shows, with why). The same pattern as Google (Leony): layer 1 the status page, layer 2 the state of each resource or exists = up; only how a product is found differs, since Cloudflare has no inventory.
 
 - **The key:** a Cloudflare **custom API token**, restricted to one account, with only Read permissions. **Required: Zone Read** (`required` in the catalog); each product's own Read permission (`permission`: Workers Scripts Read, Pages Read, Cloudflare Tunnel Read, Health Checks Read…) is **optional** — without it, its list answers 403 and the product just does not show. Pasted in the project's window.
 - **Validation** (`validate`), every problem a message key (`key.cloudflare-*`):
@@ -201,7 +201,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 
 ## Neon provider
 
-`provider/neon/NeonProvider` (key `neon`, `ConnectionForm.DIRECT`), with `NeonAddress` (the connection string), `NeonStatusPage` (layer 1) and `NeonConnector` / `JdbcNeonConnector` (opens the connection; the tests point it at a Testcontainers Postgres). Design: [Neon and the Providers page](../docs/superpowers/specs/2026-11-27-neon-and-providers-page-design.md).
+`provider/neon/NeonProvider` (key `neon`, `ConnectionForm.DIRECT`), with `NeonAddress` (the connection string), `NeonStatusPage` (layer 1) and `NeonConnector` / `JdbcNeonConnector` (opens the connection; the tests point it at a Testcontainers Postgres).
 
 - **Why a direct connection:** Neon's API key cannot be made read-only, so Ward does not use it. The person creates, in Neon's SQL Editor, a user that can only read (`CREATE ROLE ward_reader WITH LOGIN PASSWORD '…';` — nothing more: Ward reads only the catalogs every user can read) and pastes `postgresql://ward_reader:<password>@<host>/<database>`.
 - **The string** (`NeonAddress`): a `postgres://` or `postgresql://` URL with user, password, host and database (else `key.neon-not-a-connection`); the database and user names only letters, digits, `_` and `-` (else `key.neon-not-a-connection`: an encoded `?` or `&` in the database name would add parameters to Ward's URL — another `PGHOST`, `PGPORT`, `sslmode=disable` — after the host check); the host under `.neon.tech`, port 5432 (else `key.neon-not-neon`: Ward connects nowhere else). Ward builds **its own** JDBC URL from host, port and database only — `sslmode=verify-full` with Java's trust store, connect/login 10 s, socket 15 s, read-only with `readOnlyMode=always` (every statement inside a read-only transaction) — and ignores every pasted parameter (some pgjdbc parameters load classes). User and password go as connection properties, never in a URL; `toString` hides the password. The region comes from the host (`ep-….sa-east-1.aws.neon.tech` → `sa-east-1`; Azure → `azure-…`).

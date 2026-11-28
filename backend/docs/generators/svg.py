@@ -1,4 +1,5 @@
-# Drawing pieces shared by Ward's diagram generators (backend/docs/generators and frontend/docs/generators).
+# Drawing pieces of Ward's diagram generators. The same file sits next to the generators of each part
+# (backend/docs/generators, frontend/docs/generators, google-cloud/docs/generators): a change goes to all three.
 #
 # Each generator builds an SVG with these functions and writes the file. To update a diagram after changing the code:
 #   python backend/docs/generators/gen_flow.py      (and the other gen_*.py)

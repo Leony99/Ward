@@ -1,11 +1,9 @@
 # Generates google-cloud/docs/production.svg: the pieces of Ward's production and what goes between them.
 # Usage (from the project root): python google-cloud/docs/generators/gen_production.py
 # Written by hand from google-cloud/setup.sh and .github/workflows/ci-cd.yml: if production changes, update it and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import CYAN, MINT, MUTED, OK, TEXT, TITLE, VIOLET, YELLOW, Svg  # noqa: E402
+from svg import CYAN, MINT, MUTED, OK, TEXT, TITLE, VIOLET, YELLOW, Svg
 
 W, H = 1100, 820
 s = Svg(W)

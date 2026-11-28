@@ -1,11 +1,9 @@
 # Generates backend/docs/folder-structure.svg: the backend folders and what lives in each one.
 # Usage (from the project root): python backend/docs/generators/gen_folder_structure.py
 # The list below is written by hand from the project: if the structure changes, update it and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import CYAN, MINT, VIOLET, YELLOW, tree  # noqa: E402
+from svg import CYAN, MINT, VIOLET, YELLOW, tree
 
 P, J, R, T, D = CYAN, "#79c0ff", YELLOW, MINT, VIOLET   # colors: root, code, resources, tests, docs
 

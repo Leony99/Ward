@@ -3,11 +3,9 @@
 # Written by hand from src/main/resources/db/migration (V1__init.sql, V2__check_schedules.sql): if a migration
 # changes the database,
 # update the tables below and run again.
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "docs" / "generators"))
-from svg import (C_STRING, CARD, CYAN, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg)  # noqa: E402
+from svg import (C_STRING, CARD, CYAN, MINT, MUTED, TEXT, TITLE, VIOLET, YELLOW, Svg)
 
 LH, HEAD, WIDTH = 22, 40, 400
 
