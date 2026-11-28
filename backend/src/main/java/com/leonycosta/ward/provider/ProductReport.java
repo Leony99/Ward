@@ -5,7 +5,7 @@ import java.util.List;
 // One product of a provider, as the provider sees it now.
 //   product:    a stable key chosen by the provider ("cloud-run")
 //   name:       shown as is ("Google Cloud Run"); never a resource name
-//   resources:  the names of its resources ("pack-api"), shown only on click; may be empty
+//   resources:  the names of its resources ("shop-api"), shown only on click; may be empty
 //   detail:     a short explanation, as a message key with arguments (null when there is nothing to say)
 //   background: the app does not depend on it — what the provider creates by itself (Google's build bucket, the default
 //               network, the log buckets). It is still watched, but it never stops the project, so a DOWN becomes a

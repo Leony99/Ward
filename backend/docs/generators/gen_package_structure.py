@@ -119,7 +119,7 @@ WIDTH, LH, HEAD = 460, 20, 46
 s = Svg(1540)
 s.text(40, 52, "Ward: backend packages and classes", 24, TITLE, "700")
 s.text(40, 80, "Base package com.leonycosta.ward, one package per feature. In each box, the classes and what each one does;", 13, MUTED)
-s.text(40, 100, "below, the other packages it uses. Always controller → service → repository → @Entity, as in Pack.", 13, MUTED)
+s.text(40, 100, "below, the other packages it uses. Always controller → service → repository → @Entity, as in Shop.", 13, MUTED)
 s.text(40, 130, "Exceptions in red; @Entity = a database table; enum and record = value types.", 12, MUTED)
 
 heights = {}

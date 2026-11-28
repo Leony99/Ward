@@ -429,7 +429,7 @@ public class GoogleCloudProvider implements Provider {
     }
 
     // A product with a state: the worst state of its resources decides (a resource without one counts as up); the
-    // detail names that resource and its state ("pack-db", "MAINTENANCE")
+    // detail names that resource and its state ("shop-db", "MAINTENANCE")
     private static ProductReport byState(String key, String name, List<String> paths, List<String> names,
                                          Map<String, String> states,
                                          java.util.function.Function<String, ProductStatus> colour) {

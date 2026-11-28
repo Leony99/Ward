@@ -43,8 +43,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GoogleCloudProviderTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final String PROJECT = "pack-prod";
-    private static final String EMAIL = "ward-reader@pack-prod.iam.gserviceaccount.com";
+    private static final String PROJECT = "shop-prod";
+    private static final String EMAIL = "ward-reader@shop-prod.iam.gserviceaccount.com";
     // only these two roles: Cloud Asset Viewer (the inventory, with each resource's state) and Browser (billing)
     private static final List<String> READ_ONLY = List.of("cloudasset.assets.searchAllResources",
             "cloudasset.assets.searchAllIamPolicies", "resourcemanager.projects.get");
@@ -91,7 +91,7 @@ class GoogleCloudProviderTest {
         String base = google.url("").toString().replaceAll("/$", "");
         provider = new GoogleCloudProvider(
                 new GoogleEndpoints(base + "/token", base, base, base, base), RestClient.builder(), Clock.systemUTC());
-        assetPages.put("", page(null, asset("run.googleapis.com/Service", "run.googleapis.com", "services", "pack-api")));
+        assetPages.put("", page(null, asset("run.googleapis.com/Service", "run.googleapis.com", "services", "shop-api")));
     }
 
     @AfterEach
@@ -278,7 +278,7 @@ class GoogleCloudProviderTest {
     // the project id goes into the paths of Google's APIs: one that is not Google's format is refused
     @Test
     void aProjectIdOutsideGooglesFormatIsRefused() {
-        for (String id : new String[]{"pack-prod/../other", "pack-prod?x=1", "Pack Prod", "p"}) {
+        for (String id : new String[]{"shop-prod/../other", "shop-prod?x=1", "Shop Prod", "p"}) {
             String key = key().replace("\"" + PROJECT + "\"", JSON.writeValueAsString(id));
 
             assertThat(codes(provider.validate(key))).as(id).containsExactly("key.invalid");
@@ -415,9 +415,9 @@ class GoogleCloudProviderTest {
     @Test
     void productsAreGroupedInOrderWithTheirResources() {
         assetPages.put("", page("p2",
-                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-fotos"),
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "shop-fotos"),
                 stateful("cloudscheduler.googleapis.com/Job", "cloudscheduler.googleapis.com", "jobs", "keep-alive", "ENABLED"),
-                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "pack-api")));
+                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "shop-api")));
         assetPages.put("p2", page(null,
                 stateful("cloudscheduler.googleapis.com/Job", "cloudscheduler.googleapis.com", "jobs", "cleanup", "ENABLED"),
                 asset("secretmanager.googleapis.com/Secret", "secretmanager.googleapis.com", "secrets", "db")));
@@ -434,7 +434,7 @@ class GoogleCloudProviderTest {
     void layer2ReadsOnlyTheInventoryNeverAProductsOwnApi() {
         // the fake answers 404 to anything but the inventory, billing and the status page: a call elsewhere would fail
         assetPages.put("", page(null,
-                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "pack-api"),
+                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "shop-api"),
                 stateful("cloudscheduler.googleapis.com/Job", "cloudscheduler.googleapis.com", "jobs", "keep-alive", "ENABLED"),
                 stateful("cloudfunctions.googleapis.com/Function", "cloudfunctions.googleapis.com", "functions", "guard", "ACTIVE")));
 
@@ -446,20 +446,20 @@ class GoogleCloudProviderTest {
     @Test
     void aProductWithAStateIsReadByItsTable() {
         assetPages.put("", page(null,
-                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "pack-db", "RUNNABLE")));
+                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "shop-db", "RUNNABLE")));
         assertThat(product(inspect(), "cloud-sql").status()).isEqualTo(ProductStatus.UP);
 
         assetPages.put("", page(null,
-                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "pack-db", "MAINTENANCE")));
+                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "shop-db", "MAINTENANCE")));
         ProductReport maintenance = product(inspect(), "cloud-sql");
         assertThat(maintenance.status()).isEqualTo(ProductStatus.WARNING);
-        assertThat(maintenance.detail()).isEqualTo(Detail.of("detail.resource-state", "pack-db", "MAINTENANCE"));
+        assertThat(maintenance.detail()).isEqualTo(Detail.of("detail.resource-state", "shop-db", "MAINTENANCE"));
 
         assetPages.put("", page(null,
-                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "pack-db", "FAILED")));
+                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "shop-db", "FAILED")));
         ProductReport failed = product(inspect(), "cloud-sql");
         assertThat(failed.status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(failed.detail()).isEqualTo(Detail.of("detail.resource-state", "pack-db", "FAILED"));
+        assertThat(failed.detail()).isEqualTo(Detail.of("detail.resource-state", "shop-db", "FAILED"));
     }
 
     @Test
@@ -489,7 +489,7 @@ class GoogleCloudProviderTest {
     @Test
     void aProductWithoutAStateIsUpWhileItExistsWhateverTheInventorySays() {
         assetPages.put("", page(null,
-                stateful("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-fotos", "FAILED")));
+                stateful("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "shop-fotos", "FAILED")));
 
         ProductReport storage = product(inspect(), "cloud-storage");
 
@@ -500,18 +500,18 @@ class GoogleCloudProviderTest {
     @Test
     void aStateTheTableDoesNotKnowFollowsTheWordRuleAndAnUnknownWordIsUp() {
         assetPages.put("", page(null,
-                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "pack-db", "BRAND_NEW_ERROR")));
+                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "shop-db", "BRAND_NEW_ERROR")));
         assertThat(product(inspect(), "cloud-sql").status()).isEqualTo(ProductStatus.DOWN);
 
         assetPages.put("", page(null,
-                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "pack-db", "SOMETHING_NEW")));
+                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "shop-db", "SOMETHING_NEW")));
         assertThat(product(inspect(), "cloud-sql").status()).isEqualTo(ProductStatus.UP);
     }
 
     @Test
     void aResourceOfAStatefulProductThatCameWithoutAStateIsUp() {
         assetPages.put("", page(null,
-                asset("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "pack-db")));
+                asset("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "shop-db")));
 
         assertThat(product(inspect(), "cloud-sql").status()).isEqualTo(ProductStatus.UP);
     }
@@ -532,13 +532,13 @@ class GoogleCloudProviderTest {
     @Test
     void aFunctionShowsOnceInCloudFunctionsWithItsOwnState() {
         assetPages.put("", page(null,
-                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "pack-api"),
+                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "shop-api"),
                 asset("run.googleapis.com/Service", "run.googleapis.com", "services", "budget-guard"),
                 stateful("cloudfunctions.googleapis.com/Function", "cloudfunctions.googleapis.com", "functions", "budget-guard", "FAILED")));
 
         Inspection i = inspect();
 
-        assertThat(product(i, "cloud-run").resources()).containsExactly("pack-api");
+        assertThat(product(i, "cloud-run").resources()).containsExactly("shop-api");
         ProductReport functions = product(i, "cloud-functions");
         assertThat(functions.resources()).containsExactly("budget-guard");
         assertThat(functions.status()).isEqualTo(ProductStatus.DOWN);
@@ -594,9 +594,9 @@ class GoogleCloudProviderTest {
     void aProductWithResourcesShowsItsResourcesNotItsApi() {
         assetPages.put("", page(null,
                 api("sqladmin.googleapis.com", "ENABLED"),
-                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "pack-db", "RUNNABLE")));
+                stateful("sqladmin.googleapis.com/Instance", "sqladmin.googleapis.com", "instances", "shop-db", "RUNNABLE")));
 
-        assertThat(product(inspect(), "cloud-sql").resources()).containsExactly("pack-db");
+        assertThat(product(inspect(), "cloud-sql").resources()).containsExactly("shop-db");
     }
 
     @Test
@@ -660,8 +660,8 @@ class GoogleCloudProviderTest {
     @Test
     void googlesOwnBucketsAndRepositoriesAreBackground() {
         assetPages.put("", page(null,
-                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-prod_cloudbuild"),
-                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "run-sources-pack-prod-us-central1"),
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "shop-prod_cloudbuild"),
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "run-sources-shop-prod-us-central1"),
                 asset("artifactregistry.googleapis.com/Repository", "artifactregistry.googleapis.com", "repositories",
                         "cloud-run-source-deploy")));
 
@@ -682,8 +682,8 @@ class GoogleCloudProviderTest {
     @Test
     void oneResourceOfTheAppMakesTheProductTheApps() {
         assetPages.put("", page(null,
-                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-fotos"),
-                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-prod_cloudbuild")));
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "shop-fotos"),
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "shop-prod_cloudbuild")));
 
         assertThat(product(inspect(), "cloud-storage").background()).isFalse();
     }
@@ -691,7 +691,7 @@ class GoogleCloudProviderTest {
     @Test
     void anOutageOnABackgroundProductIsOnlyAWarning() {
         assetPages.put("", page(null,
-                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "pack-prod_cloudbuild")));
+                asset("storage.googleapis.com/Bucket", "storage.googleapis.com", "buckets", "shop-prod_cloudbuild")));
         incidents = "[" + incident("Google Cloud Storage", "SERVICE_OUTAGE", null, "us-central1") + "]";
 
         ProductReport storage = product(inspect(), "cloud-storage");
@@ -735,7 +735,7 @@ class GoogleCloudProviderTest {
                 asset("compute.googleapis.com/Network", "compute.googleapis.com", "networks", "default"),
                 asset("compute.googleapis.com/Firewall", "compute.googleapis.com", "firewalls", "default-allow-ssh"),
                 asset("iam.googleapis.com/ServiceAccount", "iam.googleapis.com", "serviceAccounts",
-                        "ward-reader@pack-prod.iam.gserviceaccount.com"),
+                        "ward-reader@shop-prod.iam.gserviceaccount.com"),
                 asset("logging.googleapis.com/LogSink", "logging.googleapis.com", "sinks", "to-bigquery")));
 
         Inspection i = inspect();
@@ -745,7 +745,7 @@ class GoogleCloudProviderTest {
 
         assetPages.put("", page(null,
                 asset("compute.googleapis.com/Network", "compute.googleapis.com", "networks", "default"),
-                asset("compute.googleapis.com/Network", "compute.googleapis.com", "networks", "pack-vpc")));
+                asset("compute.googleapis.com/Network", "compute.googleapis.com", "networks", "shop-vpc")));
         assertThat(product(inspect(), "vpc-network").background()).isFalse();
     }
 
@@ -770,7 +770,7 @@ class GoogleCloudProviderTest {
         // a revision is part of its service, the project is the project; an API turned on is not a product named
         // "Service (serviceusage)": it brings the product it belongs to (anApiTurnedOnBringsItsProduct…)
         assetPages.put("", page(null,
-                asset("run.googleapis.com/Revision", "run.googleapis.com", "revisions", "pack-api-00042-abc"),
+                asset("run.googleapis.com/Revision", "run.googleapis.com", "revisions", "shop-api-00042-abc"),
                 asset("cloudresourcemanager.googleapis.com/Project", "cloudresourcemanager.googleapis.com", "projects", PROJECT),
                 api("an-api-no-product-has.googleapis.com", "ENABLED")));
 
@@ -879,7 +879,7 @@ class GoogleCloudProviderTest {
     @Test
     void billingOffMakesEveryProductDown() {
         assetPages.put("", page(null,
-                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "pack-api"),
+                asset("run.googleapis.com/Service", "run.googleapis.com", "services", "shop-api"),
                 asset("secretmanager.googleapis.com/Secret", "secretmanager.googleapis.com", "secrets", "db")));
         billingEnabled = false;
 

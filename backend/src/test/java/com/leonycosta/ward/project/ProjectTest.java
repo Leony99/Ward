@@ -46,7 +46,7 @@ class ProjectTest extends IntegrationTest {
     // Sends the schedule and expects a 400 with the error text, in English and in Portuguese
     private void rejects(Map<String, Object> schedule, String english, String portuguese) {
         UUID user = newUser();
-        Map<String, Object> body = withSchedule("Pack", twoProviders(), schedule);
+        Map<String, Object> body = withSchedule("Shop", twoProviders(), schedule);
 
         assertThat(post("/api/projects", body, asUser(user)).expect(400).str("$.detail")).isEqualTo(english);
         assertThat(post("/api/projects", body, inPortuguese(asUser(user))).expect(400).str("$.detail"))
@@ -94,13 +94,13 @@ class ProjectTest extends IntegrationTest {
     }
 
     private ApiResponse editProviders(UUID user, String id, List<String> providers) {
-        return put("/api/projects/" + id, body("name", "Pack", "description", null,
+        return put("/api/projects/" + id, body("name", "Shop", "description", null,
                 "providers", providers(providers), "schedule", defaultSchedule()), asUser(user));
     }
 
     @Test
     void connectsProvidersInTheGivenOrder() {
-        ApiResponse r = withProviders(newUser(), "Pack", List.of("fake-two", "fake")).expect(201);
+        ApiResponse r = withProviders(newUser(), "Shop", List.of("fake-two", "fake")).expect(201);
 
         assertThat(r.list("$.providers[*].provider")).containsExactly("fake-two", "fake");
         assertThat(r.list("$.providers[*].name")).containsExactly("Other Cloud", "Fake Cloud");
@@ -111,7 +111,7 @@ class ProjectTest extends IntegrationTest {
     @Test
     void editKeepsTheProvidersThatStayAndRemovesTheOthersWithTheirProducts() {
         UUID user = newUser();
-        ApiResponse created = withProviders(user, "Pack", List.of("fake", "fake-two")).expect(201);
+        ApiResponse created = withProviders(user, "Shop", List.of("fake", "fake-two")).expect(201);
         String id = created.str("$.id");
         String fake = created.str("$.providers[0].id");
         String other = created.str("$.providers[1].id");
@@ -129,7 +129,7 @@ class ProjectTest extends IntegrationTest {
     @Test
     void storedProductsShowWithTheirResourcesWhileChecking() {
         UUID user = newUser();
-        String connection = withProviders(user, "Pack", List.of("fake")).expect(201).str("$.providers[0].id");
+        String connection = withProviders(user, "Shop", List.of("fake")).expect(201).str("$.providers[0].id");
         jdbc.update("insert into provider_product (id, project_provider_id, product, name, resources, position, "
                 + "discovered_at) values (?::uuid, ?::uuid, 'sched', 'Cloud Scheduler', ?, 0, now())",
                 UUID.randomUUID().toString(), connection, "job-a\njob-b");
@@ -145,16 +145,16 @@ class ProjectTest extends IntegrationTest {
     void unknownOrRepeatedProviderIsRefused() {
         UUID user = newUser();
 
-        assertThat(withProviders(user, "Pack", List.of("nope")).expect(400).str("$.detail"))
+        assertThat(withProviders(user, "Shop", List.of("nope")).expect(400).str("$.detail"))
                 .isEqualTo("Unknown provider: nope.");
-        assertThat(withProviders(user, "Pack", List.of("fake", "fake")).expect(400).str("$.detail"))
+        assertThat(withProviders(user, "Shop", List.of("fake", "fake")).expect(400).str("$.detail"))
                 .isEqualTo("Fake Cloud is connected twice.");
     }
 
     @Test
     void aConnectionWhoseProviderIsGoneStillShowsByItsKey() {
         UUID user = newUser();
-        String id = withProviders(user, "Pack", List.of()).expect(201).str("$.id");
+        String id = withProviders(user, "Shop", List.of()).expect(201).str("$.id");
         jdbc.update("insert into project_provider (id, project_id, provider, position, created_at) "
                 + "values (?::uuid, ?::uuid, 'ghost', 0, now())", UUID.randomUUID().toString(), id);
 
@@ -165,7 +165,7 @@ class ProjectTest extends IntegrationTest {
     // ------------------------------------------------------------------ providers that need a key
 
     private ApiResponse withKey(UUID user, String credentials) {
-        return post("/api/projects", body("name", "Pack", "description", null,
+        return post("/api/projects", body("name", "Shop", "description", null,
                 "providers", List.of(body("provider", "fake-key", "credentials", credentials)),
                 "schedule", defaultSchedule()), asUser(user));
     }
@@ -204,7 +204,7 @@ class ProjectTest extends IntegrationTest {
         byte[] before = jdbc.queryForObject("select credentials from project_provider where project_id = ?::uuid",
                 byte[].class, id);
 
-        put("/api/projects/" + id, body("name", "Pack", "description", null,
+        put("/api/projects/" + id, body("name", "Shop", "description", null,
                 "providers", List.of(body("provider", "fake-key", "credentials", null)),
                 "schedule", defaultSchedule()), asUser(user)).expect(200);
 
@@ -335,9 +335,9 @@ class ProjectTest extends IntegrationTest {
     void errorsComeBackInTheRequestLanguage() {
         UUID user = newUser();
 
-        assertThat(post("/api/projects", project("Pack", List.of("nope")), inPortuguese(asUser(user)))
+        assertThat(post("/api/projects", project("Shop", List.of("nope")), inPortuguese(asUser(user)))
                 .expect(400).str("$.detail")).isEqualTo("Provedor desconhecido: nope.");
-        assertThat(post("/api/projects", project("Pack", List.of("fake", "fake")), inPortuguese(asUser(user)))
+        assertThat(post("/api/projects", project("Shop", List.of("fake", "fake")), inPortuguese(asUser(user)))
                 .expect(400).str("$.detail")).isEqualTo("Fake Cloud está conectado duas vezes.");
     }
 
@@ -398,7 +398,7 @@ class ProjectTest extends IntegrationTest {
 
     @Test
     void createSavesTheSchedule() {
-        ApiResponse r = post("/api/projects", withSchedule("Pack", twoProviders(), daily("18:00", "06:00")),
+        ApiResponse r = post("/api/projects", withSchedule("Shop", twoProviders(), daily("18:00", "06:00")),
                 asUser(newUser())).expect(201);
 
         assertThat(r.str("$.schedule.type")).isEqualTo("DAILY");
@@ -443,9 +443,9 @@ class ProjectTest extends IntegrationTest {
     @Test
     void editChangesTheSchedule() {
         UUID user = newUser();
-        String id = create(user, "Pack", twoProviders()).expect(201).str("$.id");
+        String id = create(user, "Shop", twoProviders()).expect(201).str("$.id");
 
-        ApiResponse r = put("/api/projects/" + id, withSchedule("Pack", twoProviders(), every(15)), asUser(user))
+        ApiResponse r = put("/api/projects/" + id, withSchedule("Shop", twoProviders(), every(15)), asUser(user))
                 .expect(200);
 
         assertThat(r.str("$.schedule.type")).isEqualTo("INTERVAL");
@@ -456,7 +456,7 @@ class ProjectTest extends IntegrationTest {
     @Test
     void reportModeEndpoint() {
         UUID owner = newUser();
-        String id = create(owner, "Pack", twoProviders()).expect(201).str("$.id");
+        String id = create(owner, "Shop", twoProviders()).expect(201).str("$.id");
         String path = "/api/projects/" + id + "/report-mode";
 
         ApiResponse r = put(path, body("reportMode", "ALWAYS"), asUser(owner)).expect(200);
@@ -473,7 +473,7 @@ class ProjectTest extends IntegrationTest {
     @Test
     void dashboardHasNoGlobalLastCheck() {
         UUID user = newUser();
-        create(user, "Pack", twoProviders()).expect(201);
+        create(user, "Shop", twoProviders()).expect(201);
 
         ApiResponse r = get("/api/projects", asUser(user)).expect(200);
 

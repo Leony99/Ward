@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import i18n from '../i18n'
-import { pack, product, project, provider } from '../test/data'
+import { shop, product, project, provider } from '../test/data'
 import { ProjectCard } from './ProjectCard'
 
 // A project's card: one box per connected provider, with its status; only the products with a problem show, and
@@ -14,7 +14,7 @@ async function openBox(name: string) {
   await userEvent.click(screen.getByRole('button', { name: `Show the warnings of ${name}` }))
 }
 
-function renderCard(p = pack(), check: { checking?: boolean; checkError?: string } = {}) {
+function renderCard(p = shop(), check: { checking?: boolean; checkError?: string } = {}) {
   const actions = { onEdit: vi.fn(), onNotifications: vi.fn(), onDelete: vi.fn(), onCheck: vi.fn() }
   const r = render(<ProjectCard project={p} now={now} checking={check.checking ?? false} checkError={check.checkError} {...actions} />)
   return { ...r, actions }
@@ -24,15 +24,15 @@ describe('ProjectCard', () => {
   it('the check button runs the check', async () => {
     const { actions } = renderCard()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Check Pack now' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check Shop now' }))
 
     expect(actions.onCheck).toHaveBeenCalledOnce()
   })
 
   it('while checking, the button is disabled and says so', () => {
-    renderCard(pack(), { checking: true })
+    renderCard(shop(), { checking: true })
 
-    const button = screen.getByRole('button', { name: 'Checking Pack…' })
+    const button = screen.getByRole('button', { name: 'Checking Shop…' })
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute('aria-busy', 'true')
   })
@@ -46,7 +46,7 @@ describe('ProjectCard', () => {
   })
 
   it('a failed check shows its message on the card', () => {
-    renderCard(pack(), { checkError: 'Another check is still running.' })
+    renderCard(shop(), { checkError: 'Another check is still running.' })
 
     expect(screen.getByRole('alert')).toHaveTextContent('Another check is still running.')
   })
@@ -54,7 +54,7 @@ describe('ProjectCard', () => {
   it('shows the name, the description and the summary', () => {
     renderCard()
 
-    const card = screen.getByRole('article', { name: 'Pack' })
+    const card = screen.getByRole('article', { name: 'Shop' })
     expect(within(card).getByText('Clothing store')).toBeInTheDocument()
     expect(within(card).getByText('1 down')).toBeInTheDocument()
   })
@@ -62,7 +62,7 @@ describe('ProjectCard', () => {
   it('a card with a product down is marked', () => {
     renderCard()
 
-    expect(screen.getByRole('article', { name: 'Pack' })).toHaveAttribute('data-has-down', 'true')
+    expect(screen.getByRole('article', { name: 'Shop' })).toHaveAttribute('data-has-down', 'true')
   })
 
   it('one box per provider, in order, with only the provider name and its status', () => {
@@ -81,7 +81,7 @@ describe('ProjectCard', () => {
     expect(within(problems).getByText('Google Cloud Run')).toHaveAttribute('data-problem', 'DOWN')
     expect(within(google).queryByText('Cloud Scheduler')).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Neon' })).getByText('Neon Postgres')).toHaveAttribute('data-problem', 'WARNING')
-    expect(screen.queryByText('pack-api')).not.toBeInTheDocument()
+    expect(screen.queryByText('shop-api')).not.toBeInTheDocument()
     expect(screen.queryByText('slow queries')).not.toBeInTheDocument()
   })
 
@@ -109,7 +109,7 @@ describe('ProjectCard', () => {
       project('X', [
         provider('Cloudflare', [
           product('Cloudflare Workers', 'WARNING', {
-            resources: ['pack-loja'],
+            resources: ['shop-loja'],
             detail: { code: 'detail.provider-notice', args: ['Workers: degraded performance'] },
           }),
           product('Cloudflare R2', 'UP'),
@@ -121,7 +121,7 @@ describe('ProjectCard', () => {
 
     await openBox('Cloudflare')
     expect(within(box).getByRole('note', { name: 'Notice from the provider' })).toHaveTextContent('Workers: degraded performance')
-    expect(within(box).getByText('pack-loja')).toBeInTheDocument()
+    expect(within(box).getByText('shop-loja')).toBeInTheDocument()
     expect(within(box).queryByText('Cloudflare R2')).not.toBeInTheDocument()
 
     await userEvent.click(within(box).getByRole('button', { name: 'Hide the warnings of Cloudflare' }))
@@ -147,7 +147,7 @@ describe('ProjectCard', () => {
     renderCard(
       project('X', [
         provider('Google Cloud', [
-          product('Google Cloud Run', 'DOWN', { resources: ['pack-api'], detail: { code: 'detail.http-status', args: ['503'] } }),
+          product('Google Cloud Run', 'DOWN', { resources: ['shop-api'], detail: { code: 'detail.http-status', args: ['503'] } }),
           product('Secret Manager', 'UP'),
         ]),
       ]),
@@ -157,7 +157,7 @@ describe('ProjectCard', () => {
 
     const box = screen.getByRole('region', { name: 'Google Cloud' })
     expect(within(box).getByRole('note', { name: 'Down' })).toHaveTextContent('HTTP 503')
-    expect(within(box).getByText('pack-api')).toBeInTheDocument()
+    expect(within(box).getByText('shop-api')).toBeInTheDocument()
   })
 
   it('a background product with a warning says it is background', async () => {
@@ -226,36 +226,36 @@ describe('ProjectCard', () => {
     const user = userEvent.setup()
     const { actions } = renderCard()
 
-    await user.click(screen.getByRole('button', { name: 'Options for Pack' }))
+    await user.click(screen.getByRole('button', { name: 'Options for Shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
     expect(actions.onEdit).toHaveBeenCalledOnce()
 
-    await user.click(screen.getByRole('button', { name: 'Options for Pack' }))
+    await user.click(screen.getByRole('button', { name: 'Options for Shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Notifications' }))
     expect(actions.onNotifications).toHaveBeenCalledOnce()
 
-    await user.click(screen.getByRole('button', { name: 'Options for Pack' }))
+    await user.click(screen.getByRole('button', { name: 'Options for Shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     expect(actions.onDelete).toHaveBeenCalledOnce()
   })
 
   it('the footer shows how many providers and products, the last and the next check', () => {
     // last 4 min ago; next at 11:00 in São Paulo (14:00Z)
-    renderCard({ ...pack(), lastCheckAt: '2026-11-19T12:56:00Z', nextCheckAt: '2026-11-19T14:00:00Z' })
+    renderCard({ ...shop(), lastCheckAt: '2026-11-19T12:56:00Z', nextCheckAt: '2026-11-19T14:00:00Z' })
 
     expect(screen.getByText('3 providers · 5 products')).toBeInTheDocument()
     expect(screen.getByText('last check 4 min ago · next at 11:00')).toBeInTheDocument()
   })
 
   it('before the first check it says so, with the next one', () => {
-    renderCard({ ...pack(), lastCheckAt: null, nextCheckAt: '2026-11-20T09:00:00Z' })
+    renderCard({ ...shop(), lastCheckAt: null, nextCheckAt: '2026-11-20T09:00:00Z' })
 
     expect(screen.getByText('waiting for the first check · next at Nov 20, 06:00')).toBeInTheDocument()
   })
 
   it('in Portuguese', async () => {
     await i18n.changeLanguage('pt-BR')
-    renderCard({ ...pack(), lastCheckAt: '2026-11-19T12:59:48Z', nextCheckAt: '2026-11-20T09:00:00Z' })
+    renderCard({ ...shop(), lastCheckAt: '2026-11-19T12:59:48Z', nextCheckAt: '2026-11-20T09:00:00Z' })
 
     expect(screen.getByText('1 fora')).toBeInTheDocument()
     expect(screen.getAllByText('aviso').length).toBeGreaterThan(0)

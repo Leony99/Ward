@@ -17,7 +17,7 @@ TABLES = {
     "external_login": (40, 490, CYAN, "each way to sign in (GitHub, Google)", [
         ("id", "UUID", "PK"), ("user_id", "UUID", "FK"), ("provider", "VARCHAR(20)", "UK"),
         ("external_id", "VARCHAR(100)", "UK")]),
-    "project": (540, 170, MINT, "a monitored project (e.g. Pack)", [
+    "project": (540, 170, MINT, "a monitored project (e.g. Shop)", [
         ("id", "UUID", "PK"), ("owner_id", "UUID", "FK"), ("name", "VARCHAR(60)", ""),
         ("description", "VARCHAR(160)", ""), ("created_at", "TIMESTAMPTZ", ""), ("updated_at", "TIMESTAMPTZ", ""),
         ("schedule_type", "VARCHAR(20)", ""), ("interval_minutes", "INT", ""), ("daily_times", "VARCHAR(40)", ""),

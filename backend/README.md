@@ -109,7 +109,7 @@ Ward speaks **English** (the default) and **Brazilian Portuguese**. The texts li
 | `POST /api/projects/{id}/check` | yes | "Check now": runs the project's checks right away, with the usual retry, and answers when they are done (204). Waits for a running tick first (and a tick that arrives meanwhile waits for it); 400 if no provider is connected; 409 if a tick kept running for over 60 s; 404 for someone else's project; 429 after 5 in a minute |
 | `DELETE /api/projects/{id}` | yes | Deletes the project, its providers, products, history and channels (204) |
 | `GET /api/providers` | yes | The providers a project can be connected to: `[{key, name, connectionForm, needsCredentials, choosesResources, catalog}]`, sorted by name. Each provider is a `Provider` bean. `connectionForm`: `STATUS_PAGE`, `READ_ONLY_KEY` (Google Cloud, Cloudflare) or `DIRECT` (Neon); `needsCredentials` follows from it. `choosesResources`: the key reaches more than the project (Cloudflare), so its resources are ticked. `catalog`: what Ward watches (`Catalog`: the status page, checks on every product, and per product its status-page component and its checks as `{status, code}` with `catalog.*` message keys), for the Providers page |
-| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}], resources}` (200 even with problems; 404 for an unknown provider; 400 for a key over 20,000 characters; 429 after 10 in a minute). `resources`: what the key reaches by product (`{"workers": ["pack-loja"]}`), for providers that choose resources |
+| `POST /api/providers/{key}/validate` | yes | Checks a key without saving it: `{credentials}` → `{account, problems: [{code, args}], resources}` (200 even with problems; 404 for an unknown provider; 400 for a key over 20,000 characters; 429 after 10 in a minute). `resources`: what the key reaches by product (`{"workers": ["shop-loja"]}`), for providers that choose resources |
 | `GET /api/projects/{id}/providers/{provider}/resources` | yes | What a connected provider's stored key reaches now, by product, to tick again when editing (404 for someone else's project or a provider not connected; 429 after 20 in a minute) |
 | `GET /api/projects/{id}/channels` | yes | The project's 3 channels: `[{type, active, maskedTarget, available}]` |
 | `PUT /api/projects/{id}/channels` | yes | Saves the channels: `[{type, active, target}]` |
@@ -136,7 +136,7 @@ Without login, any `/api/**` answers **401** in JSON (`{"status":401,"title":"Un
 
 ```json
 {
-  "name": "Pack",
+  "name": "Shop",
   "description": "Clothing store",
   "providers": [{ "provider": "google-cloud", "credentials": "{ …the service account key JSON… }" }],
   "schedule": { "type": "DAILY", "intervalMinutes": null, "dailyTimes": ["06:00", "18:00"], "timeZone": "America/Sao_Paulo" }
@@ -225,7 +225,7 @@ Each project chooses where its report goes:
 
 - **Encrypted targets:** stored in the database with AES-GCM (`Encryptor`), with the master key outside the code. The Discord webhook works like a password (whoever has the URL can post in the channel), so the API only returns its end (`…/xyz_9`).
 - **Editing without resending the webhook:** a null `target` keeps what is already saved.
-- **Report text:** see [Ticks, schedules and reports](#ticks-schedules-and-reports). The channel test sends `Alert test — Pack` (or `Teste de alerta — Pack`).
+- **Report text:** see [Ticks, schedules and reports](#ticks-schedules-and-reports). The channel test sends `Alert test — Shop` (or `Teste de alerta — Shop`).
 - **Failures:** a channel that refuses or does not answer within 10 s becomes a `DeliveryFailedException`, without exposing the target.
 
 ## The screens inside Spring
@@ -276,7 +276,7 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
 | just saved, warming up or "check now", nothing changed | — | — |
 
 ```
-Pack — Google Cloud Run is down · check of 06:00      (pt-BR: … Google Cloud Run fora do ar · checagem das 06:00)
+Shop — Google Cloud Run is down · check of 06:00      (pt-BR: … Google Cloud Run fora do ar · checagem das 06:00)
 ✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00
 ✓ Cloud Scheduler · Google Cloud
 ⚠ Cloud Scheduler · Google Cloud · notice from the provider: delayed jobs

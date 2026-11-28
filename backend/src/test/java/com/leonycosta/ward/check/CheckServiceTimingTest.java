@@ -57,7 +57,7 @@ class CheckServiceTimingTest {
         List<MonitoredConnection> connections = java.util.Arrays.stream(providers)
                 .map(p -> new MonitoredConnection(UUID.randomUUID(), p, p, null, List.of()))
                 .toList();
-        return new MonitoredProject(UUID.randomUUID(), "Pack", UUID.randomUUID(), Schedule.defaults(),
+        return new MonitoredProject(UUID.randomUUID(), "Shop", UUID.randomUUID(), Schedule.defaults(),
                 ReportMode.CHANGES, connections);
     }
 

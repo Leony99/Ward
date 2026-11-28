@@ -104,7 +104,7 @@ public abstract class IntegrationTest {
         return call(HttpMethod.DELETE, path, null, who);
     }
 
-    // Builds a JSON body: body("name", "Pack", "description", "Store") becomes {"name":"Pack","description":"Store"}
+    // Builds a JSON body: body("name", "Shop", "description", "Store") becomes {"name":"Shop","description":"Store"}
     protected static Map<String, Object> body(Object... keysAndValues) {
         Map<String, Object> map = new HashMap<>();
         for (int i = 0; i < keysAndValues.length; i += 2) {

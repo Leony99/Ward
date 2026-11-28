@@ -30,9 +30,9 @@ Where things live in the code:
 ## Decisions and why
 
 - **The box is the provider, the rows are its products**, named by product ("Google Cloud Run"), never by the user's
-  resource ("pack-api"). No arrows yet. No hand-made boxes.
-- **Ward is a general service**, not a Pack tool: decide coverage and priorities for any user of a provider (every
-  product of its status page), with Pack only as an example.
+  resource ("shop-api"). No arrows yet. No hand-made boxes.
+- **Ward is an independent, general service**: decide coverage and priorities for any user of a provider (every
+  product of its status page), never for one app it happens to watch.
 - **Keys can only read**, created in the user's own account: nothing links the user's account to Ward (Leony refused
   giving Ward's own account IAM access). The same shape for every provider: a read-only key/connection + a guide.
   Google: service account JSON key, roles by allow-list (Cloud Asset Viewer, Browser) on every resource. Cloudflare: API
@@ -45,14 +45,14 @@ Where things live in the code:
 - **Status lives in memory**, the database keeps only changes (`status_event`): writing on every tick would keep Neon
   awake and spend its free hours. Hence **at most 1 Cloud Run instance**.
 - **One Cloud Run service** (the React build inside the Spring jar) in its own GCP project, `us-central1`; Neon
-  `us-east-2`; apart from Pack (`southamerica-east1`) so the watcher does not fall with what it watches.
+  `us-east-2`.
 - **The clock is Cloud Scheduler** (`ward-check`, every 5 min, `POST /internal/check` with a Google OIDC token for
   `ward-scheduler`), because Cloud Run freezes the CPU between requests. Locally, `ScheduledCheck` ticks every minute.
 - **Sign-in only with GitHub and Google** (no password, no plan for one). No limit on projects (limits only if it becomes
   a SaaS, by plan).
 - **Reports:** `CHANGES` (default) or `ALWAYS` (every scheduled check). Saving a project, a restart or ↻ send only on a
   change, even in `ALWAYS`. Titles state the status ("is down", "is up"), never "fell"/"came back"; keep "down since".
-- **Look:** based on Leony's Tesseract project (dark, cyan accents), not Pack's black/white/orange.
+- **Look:** dark, with cyan accents.
 - **Encrypted values** (keys, alert targets) are AES-GCM tied to their place (owner + provider, project + channel) as
   associated data.
 
@@ -90,15 +90,12 @@ Where things live in the code:
   Every push to `main` deploys through CI (tests, image + Trivy, deploy of that same image).
 - Providers done: Google Cloud, Cloudflare, Neon (with the Providers, How Ward works and How to get a key pages).
 - **Security review (2026-11-27)**: 17 findings fixed and deployed (`fa6fc13`); `setup.sh accounts/github/scheduler/
-  security` run on 2026-11-28. Ticks use the OIDC token and answer 200. `github-deploy` now has `run.developer` on the
-  `ward` service only: **the next CI deploy is the first to prove it works.**
+  security` run on 2026-11-28. Ticks use the OIDC token and answer 200. `github-deploy` has `run.developer` on the
+  `ward` service only, and the CI deploy of `07b3531` (2026-11-28) went through with it.
 - CodeQL is skipped (private repo needs paid GitHub Advanced Security).
-- Uncommitted at the time of writing: `--clear-headers` in `setup.sh`; How Ward works without the coverage table and
-  with Providers' layer cards (`LayerCard`); this file and the cleanup of `docs/superpowers` and `docs/sketch`.
 
 ## Next steps
 
-- Watch the next CI deploy (service-level Cloud Run role).
 - The plan's open risks, to go through now that it works: a repeated product, a provider removed mid-tick, a connection
   without a bean, a provider with no products, a slow provider.
 - Ideas Leony kept: arrows between services (Workers → Cloud Run); more providers (Vercel, Supabase, AWS, Azure,

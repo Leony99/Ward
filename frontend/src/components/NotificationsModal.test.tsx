@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import type { Channel, ChannelRequest, ChannelType, ReportMode } from '../api/types'
 import i18n from '../i18n'
-import { pack } from '../test/data'
+import { shop } from '../test/data'
 import { NotificationsModal } from './NotificationsModal'
 
 // Where the project sends alerts when a component goes down or comes back: e-mail and Discord; WhatsApp soon.
@@ -28,7 +28,7 @@ function renderModal(channels: Channel[], extra: { onTest?: (t: ChannelType) => 
   const onClose = vi.fn()
   render(
     <NotificationsModal
-      project={pack()}
+      project={shop()}
       channels={channels}
       onSave={onSave}
       onTest={onTest}
@@ -45,7 +45,7 @@ describe('NotificationsModal', () => {
   it('shows the three channels and WhatsApp disabled with "soon"', () => {
     renderModal(off)
 
-    expect(screen.getByRole('dialog', { name: 'Notifications for Pack' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Notifications for Shop' })).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'E-mail' })).not.toBeChecked()
     expect(screen.getByRole('switch', { name: 'Discord' })).not.toBeChecked()
     expect(screen.getByRole('switch', { name: 'WhatsApp' })).toBeDisabled()
@@ -132,7 +132,7 @@ describe('NotificationsModal', () => {
     const onClose = vi.fn()
     render(
       <NotificationsModal
-        project={pack()}
+        project={shop()}
         channels={off}
         onSave={onSave}
         onTest={vi.fn()}
@@ -151,7 +151,7 @@ describe('NotificationsModal', () => {
     await i18n.changeLanguage('pt-BR')
     renderModal(on)
 
-    expect(screen.getByRole('dialog', { name: 'Notificações de Pack' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Notificações de Shop' })).toBeInTheDocument()
     expect(screen.getByLabelText('E-mail de destino')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Enviar teste por Discord' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument()

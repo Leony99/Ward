@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Dashboard as DashboardData, Me } from '../api/types'
 import i18n from '../i18n'
 import { hasPendingChoice, remember } from '../i18n/language'
-import { pack, product, project, provider } from '../test/data'
+import { shop, product, project, provider } from '../test/data'
 import { renderApp } from '../test/app'
 
 // The dashboard: fetches the projects and the user from the API and shows one card per project.
@@ -68,25 +68,25 @@ describe('Dashboard', () => {
 
   it('shows one card per project and the add card', async () => {
     answerWith({
-      projects: [pack(), project('Portfolio', [provider('Cloudflare', [product('Cloudflare Workers', 'UP')])])],
+      projects: [shop(), project('Portfolio', [provider('Cloudflare', [product('Cloudflare Workers', 'UP')])])],
     })
 
     renderDashboard()
 
-    expect(await screen.findByRole('article', { name: 'Pack' })).toBeInTheDocument()
+    expect(await screen.findByRole('article', { name: 'Shop' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Portfolio' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /add project/i })).toBeInTheDocument()
   })
 
   it('shows the totals, and no global "checked" line (each card has its own)', async () => {
     answerWith({
-      projects: [pack(), project('Portfolio', [provider('Cloudflare', [product('Cloudflare Workers', 'UP')])])],
+      projects: [shop(), project('Portfolio', [provider('Cloudflare', [product('Cloudflare Workers', 'UP')])])],
     })
 
     renderDashboard()
 
     const summary = await screen.findByRole('region', { name: 'Dashboard summary' })
-    // by provider — Pack: Cloudflare up, Google Cloud down (Cloud Run), Neon with a warning; Portfolio: Cloudflare up
+    // by provider — Shop: Cloudflare up, Google Cloud down (Cloud Run), Neon with a warning; Portfolio: Cloudflare up
     expect(await within(summary).findByText('2 up')).toBeInTheDocument()
     expect(within(summary).getByText('1 warning')).toBeInTheDocument()
     expect(within(summary).getByText('1 down')).toBeInTheDocument()
@@ -130,7 +130,7 @@ describe('Dashboard', () => {
   })
 
   it('the legend has the three statuses and checking', async () => {
-    answerWith({ projects: [pack()] })
+    answerWith({ projects: [shop()] })
 
     renderDashboard()
 
@@ -159,7 +159,7 @@ describe('Dashboard', () => {
     renderDashboard()
 
     await user.click(await screen.findByRole('button', { name: '+ New project' }))
-    await user.type(screen.getByLabelText('Project name'), 'Pack')
+    await user.type(screen.getByLabelText('Project name'), 'Shop')
     await user.click(screen.getByRole('button', { name: '+ Provider' }))
     await user.click(screen.getByRole('menuitem', { name: 'Google Cloud' }))
     const getsBefore = calls(fakeFetch, 'GET').filter(([url]) => url === '/api/projects').length
@@ -169,7 +169,7 @@ describe('Dashboard', () => {
     const [url, options] = calls(fakeFetch, 'POST')[0]
     expect(url).toBe('/api/projects')
     expect(JSON.parse(options!.body as string)).toMatchObject({
-      name: 'Pack',
+      name: 'Shop',
       providers: [{ provider: 'google-cloud', credentials: null }],
     })
     await waitFor(() =>
@@ -189,13 +189,13 @@ describe('Dashboard', () => {
 
   it('Edit from the menu opens the modal filled in and saves via PUT', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const p = pack()
+    const p = shop()
     const fakeFetch = answerWith({ projects: [p] })
     renderDashboard()
 
-    await user.click(await screen.findByRole('button', { name: 'Options for Pack' }))
+    await user.click(await screen.findByRole('button', { name: 'Options for Shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
-    expect(screen.getByLabelText('Project name')).toHaveValue('Pack')
+    expect(screen.getByLabelText('Project name')).toHaveValue('Shop')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(calls(fakeFetch, 'PUT').filter(([u]) => u !== '/api/me/locale')).toHaveLength(1))
@@ -204,13 +204,13 @@ describe('Dashboard', () => {
 
   it('Delete from the menu asks for confirmation and deletes via DELETE', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const p = pack()
+    const p = shop()
     const fakeFetch = answerWith({ projects: [p] })
     renderDashboard()
 
-    await user.click(await screen.findByRole('button', { name: 'Options for Pack' }))
+    await user.click(await screen.findByRole('button', { name: 'Options for Shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
-    await user.type(screen.getByLabelText(/type pack to confirm/i), 'Pack')
+    await user.type(screen.getByLabelText(/type shop to confirm/i), 'Shop')
     await user.click(screen.getByRole('button', { name: 'Delete project' }))
 
     await waitFor(() => expect(calls(fakeFetch, 'DELETE')).toHaveLength(1))
@@ -219,11 +219,11 @@ describe('Dashboard', () => {
 
   it('the check button runs the project via POST and reloads the dashboard', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const p = pack()
+    const p = shop()
     const fakeFetch = answerWith({ projects: [p] })
     renderDashboard()
 
-    await user.click(await screen.findByRole('button', { name: 'Check Pack now' }))
+    await user.click(await screen.findByRole('button', { name: 'Check Shop now' }))
 
     await waitFor(() => expect(calls(fakeFetch, 'POST')).toHaveLength(1))
     expect(calls(fakeFetch, 'POST')[0][0]).toBe('/api/projects/' + p.id + '/check')
@@ -232,11 +232,11 @@ describe('Dashboard', () => {
 
   it('Notifications from the menu loads the channels, saves via PUT and tests via POST', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const p = pack()
+    const p = shop()
     const fakeFetch = answerWith({ projects: [p] })
     renderDashboard()
 
-    await user.click(await screen.findByRole('button', { name: 'Options for Pack' }))
+    await user.click(await screen.findByRole('button', { name: 'Options for Shop' }))
     await user.click(screen.getByRole('menuitem', { name: 'Notifications' }))
     expect(await screen.findByRole('switch', { name: 'E-mail' })).toBeChecked()
 

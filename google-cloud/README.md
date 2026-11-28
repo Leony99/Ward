@@ -35,8 +35,7 @@ GitHub Actions ── push to main: new image ──► Artifact Registry
 
 ## Why these choices
 
-- **A project of its own, away from Pack's:** Ward watches Pack. If both lived in the same project, a problem in that project would take the watcher down along with what it watches.
-- **US regions:** a different region from Pack's (`southamerica-east1`), so a regional outage does not hit both. Ward does not need to be close to the visitors: a check takes the same time from Iowa.
+- **US regions:** `us-central1` is among Google's cheapest regions, and Ward does not need to be close to the visitors: a check takes the same time from Iowa.
 - **Neon:** free and always available. Supabase pauses free projects after 7 days without use; Cloud SQL costs about US$10 a month; RDS is only free for 12 months.
 
 ## When the checks run
@@ -89,12 +88,12 @@ Production made before 2026-11-27 still has the older settings. Once, from the r
 
 ## Costs and the free quota
 
-Google's free quota is **per billing account**, shared by all its projects: Ward and Pack use the same one.
+Google's free quota is **per billing account**, shared by all the projects on it.
 
 | Service | Free per month (whole account) | Ward |
 |---|---|---|
 | Cloud Run | 2 million requests, 180,000 vCPU-s, 360,000 GiB-s | ~8,600 ticks a month (one every 5 min); a tick with nothing due takes milliseconds, plus the dashboard visits |
-| Cloud Scheduler | 3 jobs | 1 (`ward-check`); Pack already uses 2, so this is the account's third and last free job |
+| Cloud Scheduler | 3 jobs | 1 (`ward-check`) |
 | Secret Manager | 6 active secret versions | 4, plus 1 for e-mail and 1 for Google sign-in: 6 with both, the whole free quota. A new version of a secret counts until the old one is destroyed |
 | Artifact Registry | 0.5 GB | 2 images |
 

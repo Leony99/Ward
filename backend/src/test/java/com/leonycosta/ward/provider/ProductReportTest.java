@@ -29,7 +29,7 @@ class ProductReportTest {
 
     @Test
     void anAppProductDownStaysDownAndIsTheDefault() {
-        ProductReport r = new ProductReport("cloud-run", "Google Cloud Run", List.of("pack-api"), ProductStatus.DOWN, OUTAGE);
+        ProductReport r = new ProductReport("cloud-run", "Google Cloud Run", List.of("shop-api"), ProductStatus.DOWN, OUTAGE);
 
         assertThat(r.background()).isFalse();
         assertThat(r.status()).isEqualTo(ProductStatus.DOWN);

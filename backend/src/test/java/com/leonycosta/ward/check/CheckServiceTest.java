@@ -104,7 +104,7 @@ class CheckServiceTest extends IntegrationTest {
     // ------------------------------------------------------------------ answers
 
     private static ProductReport run(ProductStatus status) {
-        return new ProductReport("cloud-run", "Google Cloud Run", List.of("pack-api"), status,
+        return new ProductReport("cloud-run", "Google Cloud Run", List.of("shop-api"), status,
                 status.down() ? Detail.of("detail.http-status", "503") : null);
     }
 
@@ -388,7 +388,7 @@ class CheckServiceTest extends IntegrationTest {
         ApiResponse r = get("/api/projects", asUser(c.user())).expect(200);
 
         assertThat(r.str("$.projects[0].providers[0].products[0].status")).isEqualTo("UP");
-        assertThat(r.list("$.projects[0].providers[0].products[0].resources")).containsExactly("pack-api");
+        assertThat(r.list("$.projects[0].providers[0].products[0].resources")).containsExactly("shop-api");
         assertThat(r.str("$.projects[0].providers[0].inspectedAt")).isNotNull();
     }
 

@@ -8,7 +8,7 @@ from svg import CYAN, MINT, MUTED, OK, TEXT, TITLE, VIOLET, YELLOW, Svg
 W, H = 1100, 820
 s = Svg(W)
 s.text(40, 52, "Ward: production", 24, TITLE, "700")
-s.text(40, 80, "A Google Cloud project of its own (apart from Pack's), Cloud Run in us-central1 ticked by Cloud Scheduler,", 13, MUTED)
+s.text(40, 80, "Ward's Google Cloud project: Cloud Run in us-central1 ticked by Cloud Scheduler,", 13, MUTED)
 s.text(40, 100, "the database on Neon (AWS us-east-2). Everything inside the dashed box is created by google-cloud/setup.sh.",
        13, MUTED)
 
@@ -36,7 +36,7 @@ card(720, 350, 300, 100, "Artifact Registry", ["ward/ward:<commit>", "keeps the 
 
 # outside the project
 card(40, 330, 240, 90, "Browser", ["the dashboard (GitHub sign-in)", "session cookie"], TEXT)
-card(40, 460, 240, 110, "Watched apps", ["GET on each component", "(e.g. Pack's site and API)", "reports: Discord"], MUTED)
+card(40, 460, 240, 110, "Providers and channels", ["Google Cloud, Cloudflare, Neon:", "status pages, read-only keys", "reports: e-mail, Discord"], MUTED)
 card(360, 620, 300, 110, "Neon (PostgreSQL)", ["AWS us-east-2, Flyway", "sleeps when idle: writes only", "when a status changes"], MINT)
 card(720, 620, 300, 110, "GitHub Actions", ["push to main, after tests + Trivy", "Workload Identity (no key)", "account github-deploy"], TEXT)
 
@@ -56,5 +56,5 @@ s.line(510, 520, 510, 618)
 s.text(520, 585, "JDBC + TLS (pool of 5)", 11, MINT)
 
 s.text(40, H - 48, "Checks: Cloud Scheduler ticks Ward every 5 min (with a Google ID token); each project runs on its own schedule", 12, MUTED)
-s.text(40, H - 30, "and gets one report per run. The free quota is per billing account, shared with Pack (Scheduler: 3 free jobs).", 12, MUTED)
+s.text(40, H - 30, "and gets one report per run. The free quota is per billing account (Scheduler: 3 free jobs).", 12, MUTED)
 s.save(Path(__file__).resolve().parent.parent / "production.svg", H)

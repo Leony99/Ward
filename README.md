@@ -62,7 +62,7 @@ each check ──────► layer 1 · the provider: an incident on its pub
                    layer 2 · the project, with the read-only key (Google: only the inventory):
                         │      billing off ─► every product red ("billing is off")
                         │      with a state: each resource's state ─► failed, stopped, paused = red;
-                        │                    being created, updated, under maintenance = yellow ("pack-db is MAINTENANCE")
+                        │                    being created, updated, under maintenance = yellow ("shop-db is MAINTENANCE")
                         │      no state: exists + no incident + billing on
                         ▼
                      green
@@ -277,7 +277,7 @@ Cloud Scheduler ──┘      us-central1, 1 instance            AWS us-east-2
 (POST /internal/check every 5 min)
 ```
 
-A Google Cloud project of its own, apart from Pack's, so the watcher does not fall together with what it watches. A Cloud Scheduler job ticks Ward every 5 minutes (Cloud Run freezes the CPU between requests, so Ward cannot keep time by itself), and each tick runs the projects whose time has come. Costs: a budget of 1 with e-mail alerts. Everything created there is in [google-cloud/setup.sh](google-cloud/setup.sh); the why, the costs and the step by step are in [google-cloud/README.md](google-cloud/README.md).
+A Cloud Scheduler job ticks Ward every 5 minutes (Cloud Run freezes the CPU between requests, so Ward cannot keep time by itself), and each tick runs the projects whose time has come. Costs: a budget of 1 with e-mail alerts. Everything created there is in [google-cloud/setup.sh](google-cloud/setup.sh); the why, the costs and the step by step are in [google-cloud/README.md](google-cloud/README.md).
 
 ## Documents
 

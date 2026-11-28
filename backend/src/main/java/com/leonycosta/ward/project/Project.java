@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-// A monitored project (e.g. Pack) and the providers connected to it (the boxes of its card).
+// A monitored project (e.g. Shop) and the providers connected to it (the boxes of its card).
 @Entity
 @Table(name = "project")
 @Getter

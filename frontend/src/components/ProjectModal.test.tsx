@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
 import type { KeyCheck, ProjectRequest, ProviderInfo } from '../api/types'
 import i18n from '../i18n'
-import { info, pack, project, provider } from '../test/data'
+import { info, shop, project, provider } from '../test/data'
 import { ProjectModal } from './ProjectModal'
 
 // Create and edit a project: name, description, the connected providers (in the order of the boxes) and the schedule.
@@ -27,12 +27,12 @@ const WITH_NEON: ProviderInfo[] = [info('neon', 'Neon', 'DIRECT')]
 const NEON = 'postgresql://ward_reader:pw@ep-cool-1.sa-east-1.aws.neon.tech/neondb'
 
 const CLOUDFLARE_ACCEPTED: KeyCheck = {
-  account: 'Pack · ward-reader',
+  account: 'Shop · ward-reader',
   problems: [],
-  resources: { workers: ['pack-loja', 'blog'], r2: ['fotos'] },
+  resources: { workers: ['shop-loja', 'blog'], r2: ['fotos'] },
 }
 
-const ACCEPTED: KeyCheck = { account: 'pack-prod · ward-reader@pack-prod.iam.gserviceaccount.com', problems: [], resources: {} }
+const ACCEPTED: KeyCheck = { account: 'shop-prod · ward-reader@shop-prod.iam.gserviceaccount.com', problems: [], resources: {} }
 
 function renderModal(props: Partial<Parameters<typeof ProjectModal>[0]> = {}) {
   const onSave = vi.fn<(request: ProjectRequest) => Promise<void>>().mockResolvedValue()
@@ -58,7 +58,7 @@ describe('ProjectModal', () => {
     const { onSave, onClose } = renderModal()
 
     expect(screen.getByRole('dialog', { name: 'New project' })).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Project name'), 'Pack')
+    await user.type(screen.getByLabelText('Project name'), 'Shop')
     await user.type(screen.getByLabelText('Description'), 'Clothing store')
     await user.click(screen.getByRole('button', { name: '+ Provider' }))
     await user.click(screen.getByRole('menuitem', { name: 'Neon' }))
@@ -67,7 +67,7 @@ describe('ProjectModal', () => {
     await user.click(screen.getByRole('button', { name: 'Create project' }))
 
     expect(onSave).toHaveBeenCalledWith({
-      name: 'Pack',
+      name: 'Shop',
       description: 'Clothing store',
       providers: plain('neon', 'cloudflare'),
       // a new project: every hour, in the browser's time zone
@@ -78,7 +78,7 @@ describe('ProjectModal', () => {
 
   it('edit starts with the connected providers, in order', async () => {
     const user = userEvent.setup()
-    const { onSave } = renderModal({ project: pack() })
+    const { onSave } = renderModal({ project: shop() })
 
     expect(within(connected()).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       expect.stringContaining('Cloudflare'),
@@ -92,7 +92,7 @@ describe('ProjectModal', () => {
 
   it('↑ and ↓ change the order, × removes', async () => {
     const user = userEvent.setup()
-    const { onSave } = renderModal({ project: pack() })
+    const { onSave } = renderModal({ project: shop() })
 
     await user.click(screen.getByRole('button', { name: 'Move Google Cloud up' }))
     await user.click(screen.getByRole('button', { name: 'Remove Neon' }))
@@ -103,7 +103,7 @@ describe('ProjectModal', () => {
 
   it('+ Provider only offers the ones not connected yet, and turns off when all are', async () => {
     const user = userEvent.setup()
-    renderModal({ project: project('Pack', [provider('Google Cloud', [], { provider: 'google-cloud' })]) })
+    renderModal({ project: project('Shop', [provider('Google Cloud', [], { provider: 'google-cloud' })]) })
 
     await user.click(screen.getByRole('button', { name: '+ Provider' }))
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Cloudflare', 'Neon'])
@@ -123,7 +123,7 @@ describe('ProjectModal', () => {
 
   it('a connected provider Ward no longer offers still shows, and can be removed', async () => {
     const user = userEvent.setup()
-    const old = project('Pack', [provider('Ghost', [], { provider: 'ghost' })])
+    const old = project('Shop', [provider('Ghost', [], { provider: 'ghost' })])
     const { onSave } = renderModal({ project: old })
 
     expect(within(connected()).getByText('Ghost')).toBeInTheDocument()
@@ -191,7 +191,7 @@ describe('ProjectModal', () => {
   it('an accepted key shows its account; Connect adds the provider and saving sends the key', async () => {
     const user = userEvent.setup()
     const { onSave } = renderModal()
-    await user.type(screen.getByLabelText('Project name'), 'Pack')
+    await user.type(screen.getByLabelText('Project name'), 'Shop')
     await openGuide(user)
 
     await user.type(screen.getByLabelText('Or paste the key'), 'good key')
@@ -218,20 +218,20 @@ describe('ProjectModal', () => {
 
   it('editing keeps the stored key when it is not replaced', async () => {
     const user = userEvent.setup()
-    const connected = project('Pack', [
-      provider('Google Cloud', [], { provider: 'google-cloud', account: 'pack-prod · old@x' }),
+    const connected = project('Shop', [
+      provider('Google Cloud', [], { provider: 'google-cloud', account: 'shop-prod · old@x' }),
     ])
     const { onSave } = renderModal({ project: connected })
 
-    expect(screen.getByText('pack-prod · old@x')).toBeInTheDocument()
+    expect(screen.getByText('shop-prod · old@x')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSave.mock.calls[0][0].providers).toEqual([{ provider: 'google-cloud', credentials: null, resources: null }])
   })
 
   it('Replace key sends the new key, checked', async () => {
     const user = userEvent.setup()
-    const connected = project('Pack', [
-      provider('Google Cloud', [], { provider: 'google-cloud', account: 'pack-prod · old@x' }),
+    const connected = project('Shop', [
+      provider('Google Cloud', [], { provider: 'google-cloud', account: 'shop-prod · old@x' }),
     ])
     const { onSave } = renderModal({ project: connected })
 
@@ -242,7 +242,7 @@ describe('ProjectModal', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave.mock.calls[0][0].providers).toEqual([{ provider: 'google-cloud', credentials: 'new key', resources: null }])
-    expect(screen.queryByText('pack-prod · old@x')).not.toBeInTheDocument()
+    expect(screen.queryByText('shop-prod · old@x')).not.toBeInTheDocument()
   })
 
   it('Cloudflare: after the token is checked, the account resources are ticked; Connect needs one, and saving sends them', async () => {
@@ -250,7 +250,7 @@ describe('ProjectModal', () => {
     const onCheckKey = vi.fn<(provider: string, credentials: string) => Promise<KeyCheck>>().mockResolvedValue(CLOUDFLARE_ACCEPTED)
     const { onSave } = renderModal({ available: WITH_CLOUDFLARE, onCheckKey })
 
-    await user.type(screen.getByLabelText('Project name'), 'Pack')
+    await user.type(screen.getByLabelText('Project name'), 'Shop')
     await user.click(screen.getByRole('button', { name: '+ Provider' }))
     await user.click(screen.getByRole('menuitem', { name: 'Cloudflare' }))
     const guide = screen.getByRole('region', { name: 'Connect Cloudflare' })
@@ -264,35 +264,35 @@ describe('ProjectModal', () => {
     expect(connect).toBeDisabled()
     expect(within(guide).getByText('Tick at least one.')).toBeInTheDocument()
     expect(within(choice).getByRole('checkbox', { name: 'blog' })).not.toBeChecked()
-    await user.click(within(choice).getByRole('checkbox', { name: 'pack-loja' }))
+    await user.click(within(choice).getByRole('checkbox', { name: 'shop-loja' }))
     await user.click(connect)
 
     expect(within(connected()).getByText('Cloudflare')).toBeInTheDocument()
-    expect(within(connected()).getByText('Cloudflare Workers: pack-loja')).toBeInTheDocument()
+    expect(within(connected()).getByText('Cloudflare Workers: shop-loja')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Create project' }))
     expect(onSave.mock.calls[0][0].providers).toEqual([
-      { provider: 'cloudflare', credentials: 'cf-token', resources: { workers: ['pack-loja'] } },
+      { provider: 'cloudflare', credentials: 'cf-token', resources: { workers: ['shop-loja'] } },
     ])
   })
 
   it('Cloudflare: editing shows the saved choice ticked, loaded with the stored token, and can change it', async () => {
     const user = userEvent.setup()
-    const saved = project('Pack', [
-      provider('Cloudflare', [], { provider: 'cloudflare', account: 'Pack · ward-reader', resources: { workers: ['pack-loja'] } }),
+    const saved = project('Shop', [
+      provider('Cloudflare', [], { provider: 'cloudflare', account: 'Shop · ward-reader', resources: { workers: ['shop-loja'] } }),
     ])
-    const onLoadResources = vi.fn().mockResolvedValue({ workers: ['pack-loja', 'blog'] })
+    const onLoadResources = vi.fn().mockResolvedValue({ workers: ['shop-loja', 'blog'] })
     const { onSave } = renderModal({ project: saved, available: WITH_CLOUDFLARE, onLoadResources })
 
     await user.click(screen.getByRole('button', { name: 'Resources of Cloudflare' }))
     expect(onLoadResources).toHaveBeenCalledWith('cloudflare')
     const choice = await screen.findByRole('group', { name: 'Which resources does this project use?' })
-    expect(within(choice).getByRole('checkbox', { name: 'pack-loja' })).toBeChecked()
+    expect(within(choice).getByRole('checkbox', { name: 'shop-loja' })).toBeChecked()
     await user.click(within(choice).getByRole('checkbox', { name: 'blog' }))
     await user.click(screen.getByRole('button', { name: 'Use these' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(onSave.mock.calls[0][0].providers).toEqual([
-      { provider: 'cloudflare', credentials: null, resources: { workers: ['pack-loja', 'blog'] } },
+      { provider: 'cloudflare', credentials: null, resources: { workers: ['shop-loja', 'blog'] } },
     ])
   })
 
@@ -303,7 +303,7 @@ describe('ProjectModal', () => {
       .mockResolvedValue({ account: 'neondb · ward_reader · sa-east-1', problems: [], resources: {} })
     const { onSave } = renderModal({ available: WITH_NEON, onCheckKey })
 
-    await user.type(screen.getByLabelText('Project name'), 'Pack')
+    await user.type(screen.getByLabelText('Project name'), 'Shop')
     await user.click(screen.getByRole('button', { name: '+ Provider' }))
     await user.click(screen.getByRole('menuitem', { name: 'Neon' }))
     const guide = screen.getByRole('region', { name: 'Connect Neon' })
@@ -324,7 +324,7 @@ describe('ProjectModal', () => {
   })
 
   it('is wide, and its panels can shrink, so a long account never makes it scroll sideways', () => {
-    renderModal({ project: pack() })
+    renderModal({ project: shop() })
 
     // a fieldset is as wide as its widest content unless told otherwise; min-w-0 lets the long account truncate
     expect(screen.getByRole('group', { name: 'Providers' })).toHaveClass('min-w-0')
@@ -334,7 +334,7 @@ describe('ProjectModal', () => {
   it('a 400 from the backend shows in the modal, which stays open', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn().mockRejectedValue(new ApiError(400, 'Unknown provider: nope.'))
-    const { onClose } = renderModal({ project: pack(), onSave })
+    const { onClose } = renderModal({ project: shop(), onSave })
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -362,7 +362,7 @@ describe('ProjectModal', () => {
 
   it('Cancel closes without saving', async () => {
     const user = userEvent.setup()
-    const { onSave, onClose } = renderModal({ project: pack() })
+    const { onSave, onClose } = renderModal({ project: shop() })
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
@@ -372,7 +372,7 @@ describe('ProjectModal', () => {
 
   it('in Portuguese', async () => {
     await i18n.changeLanguage('pt-BR')
-    renderModal({ project: pack() })
+    renderModal({ project: shop() })
 
     expect(screen.getByRole('dialog', { name: 'Editar projeto' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '+ Provedor' })).toBeInTheDocument()
@@ -383,7 +383,7 @@ describe('ProjectModal', () => {
   it('edit keeps the schedule and refreshes the time zone from the browser', async () => {
     const user = userEvent.setup()
     const project = {
-      ...pack(),
+      ...shop(),
       schedule: { type: 'DAILY' as const, intervalMinutes: null, dailyTimes: ['06:00', '18:00'], timeZone: 'Asia/Tokyo' },
     }
     const { onSave } = renderModal({ project })
@@ -401,7 +401,7 @@ describe('ProjectModal', () => {
 
   it('choosing a daily time sends it', async () => {
     const user = userEvent.setup()
-    const { onSave } = renderModal({ project: pack() })
+    const { onSave } = renderModal({ project: shop() })
 
     await user.click(screen.getByRole('radio', { name: 'Every day at' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))

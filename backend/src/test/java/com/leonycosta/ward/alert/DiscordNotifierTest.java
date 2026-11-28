@@ -35,7 +35,7 @@ class DiscordNotifierTest {
     }
 
     private static Notice notice(Notice.Tone tone) {
-        return new Notice("Pack — API went down · check of 06:00", List.of("✕ API · HTTP 503", "✓ Site · 200 · 180 ms"),
+        return new Notice("Shop — API went down · check of 06:00", List.of("✕ API · HTTP 503", "✓ Site · 200 · 180 ms"),
                 tone);
     }
 
@@ -53,7 +53,7 @@ class DiscordNotifierTest {
 
         String body = discord.takeRequest().getBody().utf8();
         assertThat(JsonPath.<String>read(body, "$.username")).isEqualTo("Ward");
-        assertThat(JsonPath.<String>read(body, "$.embeds[0].title")).isEqualTo("Pack — API went down · check of 06:00");
+        assertThat(JsonPath.<String>read(body, "$.embeds[0].title")).isEqualTo("Shop — API went down · check of 06:00");
         assertThat(JsonPath.<String>read(body, "$.embeds[0].description"))
                 .isEqualTo("✕ API · HTTP 503\n✓ Site · 200 · 180 ms");
     }

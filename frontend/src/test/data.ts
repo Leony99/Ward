@@ -62,15 +62,15 @@ export function project(
   }
 }
 
-// Pack as in the approved sketch: Cloudflare (Workers up), Google Cloud (Cloud Run down, 2 Scheduler jobs, Secret
+// Shop as in the approved sketch: Cloudflare (Workers up), Google Cloud (Cloud Run down, 2 Scheduler jobs, Secret
 // Manager up) and Neon (with a warning from its provider)
-export function pack(): Project {
+export function shop(): Project {
   return project(
-    'Pack',
+    'Shop',
     [
-      provider('Cloudflare', [product('Cloudflare Workers', 'UP', { resources: ['pack-loja'] })]),
+      provider('Cloudflare', [product('Cloudflare Workers', 'UP', { resources: ['shop-loja'] })]),
       provider('Google Cloud', [
-        product('Google Cloud Run', 'DOWN', { resources: ['pack-api'] }),
+        product('Google Cloud Run', 'DOWN', { resources: ['shop-api'] }),
         product('Cloud Scheduler', 'UP', { resources: ['keep-alive', 'cleanup'] }),
         product('Secret Manager', 'UP'),
       ]),

@@ -90,7 +90,6 @@ random_secret_once() {
 }
 
 step_project() {
-    # A project of its own, apart from Pack's: Ward must stay up when what it watches goes down.
     # Same billing account (the first open one).
     local account
     gcloud projects describe "$PROJECT" >/dev/null 2>&1 || gcloud projects create "$PROJECT" --name="Ward"

@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-// A provider connected to a project: a box on the map (e.g. "Google Cloud" on Pack). Its products are the rows.
+// A provider connected to a project: a box on the map (e.g. "Google Cloud" on Shop). Its products are the rows.
 @Entity
 @Table(name = "project_provider")
 @Getter

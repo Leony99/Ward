@@ -41,7 +41,7 @@ class AlertTextTest {
     }
 
     private static Report report(Locale locale, ReportLine... lines) {
-        return new Report("Pack", SLOT, SAO_PAULO, locale, List.of(lines));
+        return new Report("Shop", SLOT, SAO_PAULO, locale, List.of(lines));
     }
 
     private Notice en(ReportLine... lines) {
@@ -56,16 +56,16 @@ class AlertTextTest {
     void titleWhenOneComponentWentDown() {
         ReportLine api = down("API", Change.WENT_DOWN, HTTP_503);
 
-        assertThat(en(up("Site"), api).title()).isEqualTo("Pack — API is down · check of 06:00");
-        assertThat(pt(up("Site"), api).title()).isEqualTo("Pack — API fora do ar · checagem das 06:00");
+        assertThat(en(up("Site"), api).title()).isEqualTo("Shop — API is down · check of 06:00");
+        assertThat(pt(up("Site"), api).title()).isEqualTo("Shop — API fora do ar · checagem das 06:00");
     }
 
     @Test
     void titleWhenOneComponentCameBack() {
         ReportLine api = up("API", Change.CAME_BACK, Duration.ofHours(2));
 
-        assertThat(en(api).title()).isEqualTo("Pack — API is up · check of 06:00");
-        assertThat(pt(api).title()).isEqualTo("Pack — API no ar · checagem das 06:00");
+        assertThat(en(api).title()).isEqualTo("Shop — API is up · check of 06:00");
+        assertThat(pt(api).title()).isEqualTo("Shop — API no ar · checagem das 06:00");
     }
 
     @Test
@@ -73,27 +73,27 @@ class AlertTextTest {
         ReportLine api = down("API", Change.WENT_DOWN, HTTP_503);
         ReportLine site = up("Site", Change.CAME_BACK, Duration.ofMinutes(30));
 
-        assertThat(en(site, api).title()).isEqualTo("Pack — 1 down · check of 06:00");
-        assertThat(pt(site, api).title()).isEqualTo("Pack — 1 fora do ar · checagem das 06:00");
+        assertThat(en(site, api).title()).isEqualTo("Shop — 1 down · check of 06:00");
+        assertThat(pt(site, api).title()).isEqualTo("Shop — 1 fora do ar · checagem das 06:00");
         assertThat(pt(site, up("API", Change.CAME_BACK, Duration.ofMinutes(5))).title())
-                .isEqualTo("Pack — tudo no ar · checagem das 06:00");
+                .isEqualTo("Shop — tudo no ar · checagem das 06:00");
     }
 
     @Test
     void neutralTitles() {
-        assertThat(en(up("Site"), up("API")).title()).isEqualTo("Pack — all up · check of 06:00");
-        assertThat(pt(up("Site"), up("API")).title()).isEqualTo("Pack — tudo no ar · checagem das 06:00");
+        assertThat(en(up("Site"), up("API")).title()).isEqualTo("Shop — all up · check of 06:00");
+        assertThat(pt(up("Site"), up("API")).title()).isEqualTo("Shop — tudo no ar · checagem das 06:00");
 
         ReportLine stillDown = down("API", Change.NONE, HTTP_503);
-        assertThat(en(up("Site"), stillDown).title()).isEqualTo("Pack — 1 down · check of 06:00");
-        assertThat(pt(up("Site"), stillDown).title()).isEqualTo("Pack — 1 fora do ar · checagem das 06:00");
+        assertThat(en(up("Site"), stillDown).title()).isEqualTo("Shop — 1 down · check of 06:00");
+        assertThat(pt(up("Site"), stillDown).title()).isEqualTo("Shop — 1 fora do ar · checagem das 06:00");
     }
 
     @Test
     void slotTimeIsInTheReportZone() {
-        Report tokyo = new Report("Pack", SLOT, ZoneId.of("Asia/Tokyo"), Locale.ENGLISH, List.of(up("Site")));
+        Report tokyo = new Report("Shop", SLOT, ZoneId.of("Asia/Tokyo"), Locale.ENGLISH, List.of(up("Site")));
 
-        assertThat(text.report(tokyo, DASHBOARD).title()).isEqualTo("Pack — all up · check of 18:00");
+        assertThat(text.report(tokyo, DASHBOARD).title()).isEqualTo("Shop — all up · check of 18:00");
     }
 
     @Test
@@ -152,13 +152,13 @@ class AlertTextTest {
     @Test
     void titleWhenOneProductGotOrLostAWarning() {
         assertThat(en(warning("Cloud Run", Change.WARNED, NOTICE)).title())
-                .isEqualTo("Pack — Cloud Run has a warning · check of 06:00");
+                .isEqualTo("Shop — Cloud Run has a warning · check of 06:00");
         assertThat(pt(warning("Cloud Run", Change.WARNED, NOTICE)).title())
-                .isEqualTo("Pack — Cloud Run com aviso · checagem das 06:00");
+                .isEqualTo("Shop — Cloud Run com aviso · checagem das 06:00");
         assertThat(en(up("Cloud Run", Change.CLEARED, null)).title())
-                .isEqualTo("Pack — Cloud Run: warning cleared · check of 06:00");
+                .isEqualTo("Shop — Cloud Run: warning cleared · check of 06:00");
         assertThat(pt(up("Cloud Run", Change.CLEARED, null)).title())
-                .isEqualTo("Pack — Cloud Run: aviso resolvido · checagem das 06:00");
+                .isEqualTo("Shop — Cloud Run: aviso resolvido · checagem das 06:00");
     }
 
     @Test
@@ -166,9 +166,9 @@ class AlertTextTest {
         ReportLine run = warning("Cloud Run", Change.WARNED, NOTICE);
         ReportLine jobs = warning("Cloud Scheduler", Change.WARNED, NOTICE);
 
-        assertThat(en(run, jobs).title()).isEqualTo("Pack — 2 warnings · check of 06:00");
-        assertThat(pt(run, jobs).title()).isEqualTo("Pack — 2 avisos · checagem das 06:00");
-        assertThat(en(run, down("API", Change.WENT_DOWN, HTTP_503)).title()).isEqualTo("Pack — 1 down · check of 06:00");
+        assertThat(en(run, jobs).title()).isEqualTo("Shop — 2 warnings · check of 06:00");
+        assertThat(pt(run, jobs).title()).isEqualTo("Shop — 2 avisos · checagem das 06:00");
+        assertThat(en(run, down("API", Change.WENT_DOWN, HTTP_503)).title()).isEqualTo("Shop — 1 down · check of 06:00");
     }
 
     @Test
@@ -186,7 +186,7 @@ class AlertTextTest {
     }
 
     private Notice withUnreachable(Locale locale, UnreachableLine line, ReportLine... lines) {
-        return text.report(new Report("Pack", SLOT, SAO_PAULO, locale, List.of(lines), List.of(line)), DASHBOARD);
+        return text.report(new Report("Shop", SLOT, SAO_PAULO, locale, List.of(lines), List.of(line)), DASHBOARD);
     }
 
     @Test
@@ -197,10 +197,10 @@ class AlertTextTest {
         Notice en = withUnreachable(Locale.ENGLISH, line, up("Cloud Scheduler"));
         Notice pt = withUnreachable(Languages.PT_BR, line, up("Cloud Scheduler"));
 
-        assertThat(en.title()).isEqualTo("Pack — Google Cloud could not be read · check of 06:00");
+        assertThat(en.title()).isEqualTo("Shop — Google Cloud could not be read · check of 06:00");
         assertThat(en.lines().getFirst()).isEqualTo("✕ Google Cloud · could not read the provider: permission denied");
         assertThat(en.tone()).isEqualTo(Notice.Tone.BAD);
-        assertThat(pt.title()).isEqualTo("Pack — Google Cloud sem acesso · checagem das 06:00");
+        assertThat(pt.title()).isEqualTo("Shop — Google Cloud sem acesso · checagem das 06:00");
         assertThat(pt.lines().getFirst()).isEqualTo("✕ Google Cloud · não foi possível ler o provedor: permission denied");
     }
 
@@ -209,10 +209,10 @@ class AlertTextTest {
         UnreachableLine line = new UnreachableLine("Google Cloud", null, Change.CAME_BACK);
 
         assertThat(withUnreachable(Locale.ENGLISH, line).title())
-                .isEqualTo("Pack — Google Cloud can be read again · check of 06:00");
+                .isEqualTo("Shop — Google Cloud can be read again · check of 06:00");
         assertThat(withUnreachable(Locale.ENGLISH, line).lines().getFirst()).isEqualTo("✓ Google Cloud · can be read again");
         assertThat(withUnreachable(Languages.PT_BR, line).title())
-                .isEqualTo("Pack — Google Cloud com acesso de novo · checagem das 06:00");
+                .isEqualTo("Shop — Google Cloud com acesso de novo · checagem das 06:00");
         assertThat(withUnreachable(Locale.ENGLISH, line).tone()).isEqualTo(Notice.Tone.GOOD);
     }
 
@@ -221,24 +221,24 @@ class AlertTextTest {
         assertThat(en(up("Site"), down("API", Change.NONE, HTTP_503)).tone()).isEqualTo(Notice.Tone.BAD);
         assertThat(en(up("Site"), up("API", Change.CAME_BACK, Duration.ofMinutes(5))).tone())
                 .isEqualTo(Notice.Tone.GOOD);
-        assertThat(text.test("Pack", Locale.ENGLISH, DASHBOARD).tone()).isEqualTo(Notice.Tone.INFO);
+        assertThat(text.test("Shop", Locale.ENGLISH, DASHBOARD).tone()).isEqualTo(Notice.Tone.INFO);
     }
 
     @Test
     void testMessage() {
-        Notice en = text.test("Pack", Locale.ENGLISH, DASHBOARD);
-        Notice pt = text.test("Pack", Languages.PT_BR, DASHBOARD);
+        Notice en = text.test("Shop", Locale.ENGLISH, DASHBOARD);
+        Notice pt = text.test("Shop", Languages.PT_BR, DASHBOARD);
 
-        assertThat(en.title()).isEqualTo("Alert test — Pack");
+        assertThat(en.title()).isEqualTo("Alert test — Shop");
         assertThat(en.lines()).containsExactly("This is a test from Ward. If it arrived, the channel works.",
                 "Dashboard: https://ward.test");
-        assertThat(pt.title()).isEqualTo("Teste de alerta — Pack");
+        assertThat(pt.title()).isEqualTo("Teste de alerta — Shop");
     }
 
     @Test
     void withoutLocaleItIsEnglish() {
         assertThat(text.report(report(null, up("Site")), DASHBOARD).title())
-                .isEqualTo("Pack — all up · check of 06:00");
+                .isEqualTo("Shop — all up · check of 06:00");
     }
 
     @Test

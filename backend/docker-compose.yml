@@ -4,13 +4,13 @@
 #
 # The ${...} values come from .env here in backend/ (copy .env.example).
 
-# Fixed project name: without it, Compose would use the folder name ("backend") and mix it up with Pack.
+# Fixed project name: without it, Compose would use the folder name ("backend") and could mix it up with another project.
 name: ward
 
 services:
 
   # PostgreSQL in the same version as the production database (Neon).
-  # Port 5433 on your PC: 5432 already belongs to Pack's database.
+  # Port 5433 on your PC: 5432 is left to any other local PostgreSQL.
   db:
     image: postgres:18
     environment:

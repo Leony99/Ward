@@ -17,7 +17,7 @@ import java.util.Locale;
 // The text of what goes out, the same on every channel, in the owner's language
 // (report.* and alert.* keys in messages.properties and messages_pt_BR.properties).
 //
-//   Pack — API is down · check of 06:00
+//   Shop — API is down · check of 06:00
 //   ✕ API · https://… · HTTP 503 · down since Nov 21, 05:00
 //   ✓ Site · 200 · 180 ms
 //   Dashboard: https://…

@@ -2,8 +2,8 @@
 <defs><style>@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;display=swap");text{font-family:JetBrains Mono, Fira Code, Consolas, monospace;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;}</style><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker><marker id="arrow-error" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47067"/></marker></defs>
 <rect width="1500" height="3428" fill="#0d1117"/>
 <text x="40" y="52" font-size="24" font-weight="700" fill="#e6edf3" text-anchor="start">Ward: the code of one tick</text>
-<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Example: at 06:00 the Pack project (checked every 1 h, report "only on changes", Google Cloud connected) runs; Google</text>
-<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Cloud says Google Cloud Run is down twice in a row and Ward sends Pack's Discord one report. Real code, in order; cuts marked …</text>
+<text x="40" y="80" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Example: at 06:00 the Shop project (checked every 1 h, report "only on changes", Google Cloud connected) runs; Google</text>
+<text x="40" y="100" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">Cloud says Google Cloud Run is down twice in a row and Ward sends Shop's Discord one report. Real code, in order; cuts marked …</text>
 <text x="40" y="132" font-size="10" font-weight="700" fill="#8b949e" text-anchor="start" letter-spacing="2">LEGEND</text>
 <rect x="120" y="123" width="10" height="10" rx="2" fill="#ff7b72"/>
 <text x="136" y="132" font-size="11" font-weight="400" fill="#ff7b72" text-anchor="start">keyword</text>
@@ -131,9 +131,9 @@
 <text x="54" y="1272" font-size="12" xml:space="preserve"><tspan fill="#c9d1d9">}</tspan></text>
 <rect x="980" y="1071" width="480" height="216" rx="8" fill="#161b22" stroke="#30363d" stroke-opacity="1"/>
 <rect x="980" y="1071" width="4" height="216" rx="2" fill="#56d4dd"/>
-<text x="998" y="1095" font-size="14" font-weight="700" fill="#56d4dd" text-anchor="start">3. Is it Pack's time?</text>
-<text x="998" y="1119" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Pack is checked every 1 h. The tick at 06:00 has a</text>
-<text x="998" y="1136" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">slot in (05:55, 06:00] in São Paulo: Pack runs.</text>
+<text x="998" y="1095" font-size="14" font-weight="700" fill="#56d4dd" text-anchor="start">3. Is it Shop's time?</text>
+<text x="998" y="1119" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Shop is checked every 1 h. The tick at 06:00 has a</text>
+<text x="998" y="1136" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">slot in (05:55, 06:00] in São Paulo: Shop runs.</text>
 <text x="998" y="1153" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">A project every day at 18:00 waits. Schedule counts</text>
 <text x="998" y="1170" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the slots from midnight in the project's time zone.</text>
 <line x1="80" y1="1293" x2="80" y2="1345" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
@@ -153,7 +153,7 @@
 <rect x="980" y="1351" width="480" height="182" rx="8" fill="#161b22" stroke="#30363d" stroke-opacity="1"/>
 <rect x="980" y="1351" width="4" height="182" rx="2" fill="#ffa657"/>
 <text x="998" y="1375" font-size="14" font-weight="700" fill="#ffa657" text-anchor="start">4. Asks every provider, and asks again</text>
-<text x="998" y="1399" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Pack has Google Cloud connected. Its provider says</text>
+<text x="998" y="1399" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Shop has Google Cloud connected. Its provider says</text>
 <text x="998" y="1416" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">Google Cloud Run is DOWN: Google Cloud is asked once</text>
 <text x="998" y="1433" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">more about 5 s later, still in this tick. A provider</text>
 <text x="998" y="1450" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">that hangs does not delay the others.</text>
@@ -175,7 +175,7 @@
 <text x="54" y="1730" font-size="12" xml:space="preserve"></text>
 <text x="54" y="1747" font-size="12" xml:space="preserve"><tspan fill="#ff7b72">public</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">record</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#79c0ff">ProductReport</tspan><tspan fill="#c9d1d9">(</tspan><tspan fill="#79c0ff">String</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">product</tspan><tspan fill="#c9d1d9">,</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#79c0ff">String</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">name</tspan><tspan fill="#c9d1d9">,</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#79c0ff">List</tspan><tspan fill="#c9d1d9">&lt;</tspan><tspan fill="#79c0ff">String</tspan><tspan fill="#c9d1d9">&gt;</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">resources</tspan><tspan fill="#c9d1d9">,</tspan></text>
 <text x="54" y="1764" font-size="12" xml:space="preserve"><tspan fill="#c9d1d9">                            </tspan><tspan fill="#79c0ff">ProductStatus</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">status</tspan><tspan fill="#c9d1d9">,</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#79c0ff">Detail</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">detail</tspan><tspan fill="#c9d1d9">)</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">{</tspan><tspan fill="#c9d1d9"> </tspan><tspan fill="#c9d1d9">}</tspan></text>
-<text x="54" y="1781" font-size="12" xml:space="preserve"><tspan fill="#8b949e" font-style="italic">// e.g. ("cloud-run", "Google Cloud Run", ["pack-api"], DOWN, detail.http-status [503])</tspan></text>
+<text x="54" y="1781" font-size="12" xml:space="preserve"><tspan fill="#8b949e" font-style="italic">// e.g. ("cloud-run", "Google Cloud Run", ["shop-api"], DOWN, detail.http-status [503])</tspan></text>
 <rect x="980" y="1597" width="480" height="199" rx="8" fill="#161b22" stroke="#30363d" stroke-opacity="1"/>
 <rect x="980" y="1597" width="4" height="199" rx="2" fill="#d2a8ff"/>
 <text x="998" y="1621" font-size="14" font-weight="700" fill="#d2a8ff" text-anchor="start">5. The provider answers</text>
@@ -252,7 +252,7 @@
 <rect x="980" y="2352" width="480" height="284" rx="8" fill="#161b22" stroke="#30363d" stroke-opacity="1"/>
 <rect x="980" y="2352" width="4" height="284" rx="2" fill="#3bca6d"/>
 <text x="998" y="2376" font-size="14" font-weight="700" fill="#3bca6d" text-anchor="start">8. Writes it, sends it to every channel</text>
-<text x="998" y="2400" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The text: "Pack — Google Cloud Run is down · …",</text>
+<text x="998" y="2400" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">The text: "Shop — Google Cloud Run is down · …",</text>
 <text x="998" y="2417" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">then one line per product (changed, down, warnings, the rest) and</text>
 <text x="998" y="2434" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">the dashboard link. Reads the active channels,</text>
 <text x="998" y="2451" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">decrypts the target and calls each Notifier. A channel</text>

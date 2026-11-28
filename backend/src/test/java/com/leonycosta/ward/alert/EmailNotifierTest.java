@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 // E-mail via Resend: the fake server plays the Resend API.
 class EmailNotifierTest {
 
-    private static final Notice REPORT = new Notice("Pack — API went down · check of 06:00",
-            List.of("✕ API · https://api.pack.com/health · HTTP 503", "Dashboard: https://ward.test"), Notice.Tone.BAD);
+    private static final Notice REPORT = new Notice("Shop — API went down · check of 06:00",
+            List.of("✕ API · https://api.shop.com/health · HTTP 503", "Dashboard: https://ward.test"), Notice.Tone.BAD);
 
     private MockWebServer resend;
     private EmailNotifier notifier;
@@ -49,9 +49,9 @@ class EmailNotifierTest {
         String body = request.getBody().utf8();
         assertThat(JsonPath.<String>read(body, "$.from")).isEqualTo("Ward <ward@test.com>");
         assertThat(JsonPath.<List<String>>read(body, "$.to")).containsExactly("leony@test.com");
-        assertThat(JsonPath.<String>read(body, "$.subject")).isEqualTo("[Ward] Pack — API went down · check of 06:00");
+        assertThat(JsonPath.<String>read(body, "$.subject")).isEqualTo("[Ward] Shop — API went down · check of 06:00");
         assertThat(JsonPath.<String>read(body, "$.text"))
-                .isEqualTo("✕ API · https://api.pack.com/health · HTTP 503\nDashboard: https://ward.test");
+                .isEqualTo("✕ API · https://api.shop.com/health · HTTP 503\nDashboard: https://ward.test");
     }
 
     @Test

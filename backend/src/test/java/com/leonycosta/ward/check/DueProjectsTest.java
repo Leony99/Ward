@@ -28,7 +28,7 @@ class DueProjectsTest {
         UUID projectId = UUID.randomUUID();
         Schedule schedule = new Schedule(ScheduleType.DAILY, null, List.of(LocalTime.parse(time)), SAO_PAULO);
         MonitoredConnection connection = new MonitoredConnection(UUID.randomUUID(), "fake", "Fake Cloud", null, List.of());
-        return new MonitoredProject(projectId, "Pack", UUID.randomUUID(), schedule, ReportMode.CHANGES,
+        return new MonitoredProject(projectId, "Shop", UUID.randomUUID(), schedule, ReportMode.CHANGES,
                 List.of(connection));
     }
 

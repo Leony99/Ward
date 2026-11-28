@@ -42,7 +42,7 @@ class CloudflareProviderTest {
     CloudflareProvider provider;
 
     // the fake API's state, changed by each test
-    volatile String accounts = "[{\"id\":\"" + ACCOUNT + "\",\"name\":\"Pack\"}]";
+    volatile String accounts = "[{\"id\":\"" + ACCOUNT + "\",\"name\":\"Shop\"}]";
     volatile boolean accountToken = true;           // false = a user token
     volatile String tokenStatus = "active";
     volatile int detailsCode = 200;
@@ -72,7 +72,7 @@ class CloudflareProviderTest {
         provider = new CloudflareProvider(new CloudflareEndpoints(base, base), RestClient.builder(),
                 Clock.fixed(NOW, ZoneOffset.UTC));
         // an account with one Worker and no zone
-        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"pack-loja\"}]");
+        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"shop-loja\"}]");
         api.put("/zones", "[]");
     }
 
@@ -155,7 +155,7 @@ class CloudflareProviderTest {
         Validation v = provider.validate(TOKEN);
 
         assertThat(v.valid()).isTrue();
-        assertThat(v.account()).isEqualTo("Pack · ward-reader");
+        assertThat(v.account()).isEqualTo("Shop · ward-reader");
     }
 
     @Test
@@ -188,7 +188,7 @@ class CloudflareProviderTest {
 
     @Test
     void aTokenThatReachesTwoAccountsOrNoneIsRefused() {
-        accounts = "[{\"id\":\"" + ACCOUNT + "\",\"name\":\"Pack\"},{\"id\":\"acc-2\",\"name\":\"Other\"}]";
+        accounts = "[{\"id\":\"" + ACCOUNT + "\",\"name\":\"Shop\"},{\"id\":\"acc-2\",\"name\":\"Other\"}]";
         assertThat(codes(provider.validate(TOKEN))).containsExactly("key.cloudflare-one-account");
 
         accounts = "[]";
@@ -269,13 +269,13 @@ class CloudflareProviderTest {
 
     @Test
     void itChoosesResourcesAndTheCheckListsTheAccountsResourcesByProduct() {
-        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"pack-loja\"},{\"id\":\"blog\"}]");
+        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"shop-loja\"},{\"id\":\"blog\"}]");
         api.put("/accounts/" + ACCOUNT + "/r2/buckets", "{\"buckets\":[{\"name\":\"fotos\"}]}");
 
         assertThat(provider.choosesResources()).isTrue();
         assertThat(provider.validate(TOKEN).resources())
-                .isEqualTo(Map.of("workers", List.of("pack-loja", "blog"), "r2", List.of("fotos")));
-        assertThat(provider.resources(TOKEN)).containsEntry("workers", List.of("pack-loja", "blog"));
+                .isEqualTo(Map.of("workers", List.of("shop-loja", "blog"), "r2", List.of("fotos")));
+        assertThat(provider.resources(TOKEN)).containsEntry("workers", List.of("shop-loja", "blog"));
         assertThat(provider.resources("wrong-token")).isEmpty();
     }
 
@@ -283,12 +283,12 @@ class CloudflareProviderTest {
     void theNewerProductsAreListedWhenTheTokenCanReadThem() {
         api.put("/accounts/" + ACCOUNT + "/queues", "[{\"queue_name\":\"jobs\"}]");
         api.put("/accounts/" + ACCOUNT + "/workers/durable_objects/namespaces", "[{\"name\":\"Room\"}]");
-        api.put("/accounts/" + ACCOUNT + "/hyperdrive/configs", "[{\"name\":\"pack-db\"}]");
+        api.put("/accounts/" + ACCOUNT + "/hyperdrive/configs", "[{\"name\":\"shop-db\"}]");
         api.put("/accounts/" + ACCOUNT + "/vectorize/v2/indexes", "[{\"name\":\"search\"}]");
         api.put("/accounts/" + ACCOUNT + "/workflows", "[{\"name\":\"checkout\"}]");
 
         assertThat(provider.validate(TOKEN).resources()).containsEntry("queues", List.of("jobs"))
-                .containsEntry("durable-objects", List.of("Room")).containsEntry("hyperdrive", List.of("pack-db"))
+                .containsEntry("durable-objects", List.of("Room")).containsEntry("hyperdrive", List.of("shop-db"))
                 .containsEntry("vectorize", List.of("search")).containsEntry("workflows", List.of("checkout"));
     }
 
@@ -296,7 +296,7 @@ class CloudflareProviderTest {
     void aProductTheTokenCannotReadIsLeftOutAndTheTokenIsStillAccepted() {
         // "Queues Read" is optional: without it, Cloudflare answers 403 and Queues just does not show
         errors.put("/accounts/" + ACCOUNT + "/queues", 403);
-        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"pack-loja\"}]");
+        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"shop-loja\"}]");
 
         var v = provider.validate(TOKEN);
 
@@ -306,12 +306,12 @@ class CloudflareProviderTest {
 
     @Test
     void zonesAndWhatTheyHoldAreListedToTickButNotTheFeaturesEveryZoneHas() {
-        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"shop.com\",\"status\":\"active\"}]");
         api.put("/zones/z1/healthchecks", "[{\"name\":\"api-check\",\"status\":\"healthy\"}]");
 
         Map<String, List<String>> resources = provider.validate(TOKEN).resources();
 
-        assertThat(resources).containsEntry("zones", List.of("pack.com")).containsEntry("health-checks", List.of("api-check"));
+        assertThat(resources).containsEntry("zones", List.of("shop.com")).containsEntry("health-checks", List.of("api-check"));
         assertThat(resources).doesNotContainKeys("dns", "cdn-cache", "argo-smart-routing");
     }
 
@@ -327,20 +327,20 @@ class CloudflareProviderTest {
 
     @Test
     void onlyTheTickedResourcesAreChecked() {
-        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"pack-loja\"},{\"id\":\"blog\"}]");
+        api.put("/accounts/" + ACCOUNT + "/workers/scripts", "[{\"id\":\"shop-loja\"},{\"id\":\"blog\"}]");
         api.put("/accounts/" + ACCOUNT + "/r2/buckets", "{\"buckets\":[{\"name\":\"fotos\"}]}");
 
-        Inspection i = inspect(Map.of("workers", List.of("pack-loja")));
+        Inspection i = inspect(Map.of("workers", List.of("shop-loja")));
 
         assertThat(i.products()).extracting(ProductReport::product).containsExactly("workers");
-        assertThat(product(i, "workers").resources()).containsExactly("pack-loja");
+        assertThat(product(i, "workers").resources()).containsExactly("shop-loja");
         assertThat(product(i, "workers").name()).isEqualTo("Cloudflare Workers");
         assertThat(product(i, "workers").status()).isEqualTo(ProductStatus.UP);
     }
 
     @Test
     void aTickedResourceThatNoLongerExistsIsDown() {
-        Inspection i = inspect(Map.of("workers", List.of("pack-loja", "old-site")));
+        Inspection i = inspect(Map.of("workers", List.of("shop-loja", "old-site")));
 
         assertThat(product(i, "workers").status()).isEqualTo(ProductStatus.DOWN);
         assertThat(product(i, "workers").detail()).isEqualTo(Detail.of("detail.cloudflare-gone", "old-site"));
@@ -349,7 +349,7 @@ class CloudflareProviderTest {
     @Test
     void aTokenNoLongerAcceptedMakesTheReadFail() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> provider.inspect(new ProviderConnection(
-                UUID.randomUUID(), UUID.randomUUID(), "cloudflare", "wrong-token", Map.of("workers", List.of("pack-loja")))))
+                UUID.randomUUID(), UUID.randomUUID(), "cloudflare", "wrong-token", Map.of("workers", List.of("shop-loja")))))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageNotContaining("wrong-token");
     }
@@ -360,7 +360,7 @@ class CloudflareProviderTest {
     void anOutageOnTheStatusPageIsDown() {
         statusComponents = "[{\"id\":\"w\",\"name\":\"Workers\",\"status\":\"major_outage\"}]";
 
-        ProductReport workers = product(inspect(Map.of("workers", List.of("pack-loja"))), "workers");
+        ProductReport workers = product(inspect(Map.of("workers", List.of("shop-loja"))), "workers");
 
         assertThat(workers.status()).isEqualTo(ProductStatus.DOWN);
         assertThat(workers.detail()).isEqualTo(Detail.of("detail.provider-incident", "Workers: major outage"));
@@ -371,30 +371,30 @@ class CloudflareProviderTest {
         statusComponents = "[{\"id\":\"p\",\"name\":\"Pages\",\"status\":\"degraded_performance\"}]";
         pagesProject("success");
 
-        ProductReport pages = product(inspect(Map.of("pages", List.of("pack-site"))), "pages");
+        ProductReport pages = product(inspect(Map.of("pages", List.of("shop-site"))), "pages");
         assertThat(pages.status()).isEqualTo(ProductStatus.WARNING);
         assertThat(pages.detail()).isEqualTo(Detail.of("detail.provider-notice", "Pages: degraded performance"));
 
         pagesProject("failure");
-        assertThat(product(inspect(Map.of("pages", List.of("pack-site"))), "pages").status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(product(inspect(Map.of("pages", List.of("shop-site"))), "pages").status()).isEqualTo(ProductStatus.DOWN);
     }
 
     // ------------------------------------------------------------------ layer 2: the state, or exists = up
 
     private void pagesProject(String stage) {
-        api.put("/accounts/" + ACCOUNT + "/pages/projects", "[{\"name\":\"pack-site\",\"latest_deployment\":"
+        api.put("/accounts/" + ACCOUNT + "/pages/projects", "[{\"name\":\"shop-site\",\"latest_deployment\":"
                 + "{\"latest_stage\":{\"name\":\"deploy\",\"status\":\"" + stage + "\"}}}]");
     }
 
     @Test
     void aProductWithAStateIsReadByItsTableFromItsOwnList() {
         pagesProject("success");
-        assertThat(product(inspect(Map.of("pages", List.of("pack-site"))), "pages").status()).isEqualTo(ProductStatus.UP);
+        assertThat(product(inspect(Map.of("pages", List.of("shop-site"))), "pages").status()).isEqualTo(ProductStatus.UP);
 
         pagesProject("failure");
-        ProductReport failed = product(inspect(Map.of("pages", List.of("pack-site"))), "pages");
+        ProductReport failed = product(inspect(Map.of("pages", List.of("shop-site"))), "pages");
         assertThat(failed.status()).isEqualTo(ProductStatus.DOWN);
-        assertThat(failed.detail()).isEqualTo(Detail.of("detail.resource-state", "pack-site", "failure"));
+        assertThat(failed.detail()).isEqualTo(Detail.of("detail.resource-state", "shop-site", "failure"));
     }
 
     @Test
@@ -419,7 +419,7 @@ class CloudflareProviderTest {
     void aProductWithoutAStateIsUpWhileItExistsAndNothingElseIsAsked() {
         api.put("/accounts/" + ACCOUNT + "/r2/buckets", "{\"buckets\":[{\"name\":\"fotos\"}]}");
 
-        Inspection i = inspect(Map.of("workers", List.of("pack-loja"), "r2", List.of("fotos")));
+        Inspection i = inspect(Map.of("workers", List.of("shop-loja"), "r2", List.of("fotos")));
 
         assertThat(i.products()).extracting(ProductReport::status).containsOnly(ProductStatus.UP);
         // no deployments, domains, certificates or daily requests: only the lists
@@ -430,50 +430,50 @@ class CloudflareProviderTest {
 
     @Test
     void aTickedZoneIsReadByItsStateAndBringsTheFeaturesEveryZoneHas() {
-        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"shop.com\",\"status\":\"active\"}]");
 
-        Inspection i = inspect(Map.of("zones", List.of("pack.com")));
+        Inspection i = inspect(Map.of("zones", List.of("shop.com")));
 
         assertThat(product(i, "zones").status()).isEqualTo(ProductStatus.UP);
-        assertThat(product(i, "dns").resources()).containsExactly("pack.com");
-        assertThat(product(i, "cdn-cache").resources()).containsExactly("pack.com");
+        assertThat(product(i, "dns").resources()).containsExactly("shop.com");
+        assertThat(product(i, "cdn-cache").resources()).containsExactly("shop.com");
 
-        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"pending\"}]");
-        assertThat(product(inspect(Map.of("zones", List.of("pack.com"))), "zones").status()).isEqualTo(ProductStatus.WARNING);
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"shop.com\",\"status\":\"pending\"}]");
+        assertThat(product(inspect(Map.of("zones", List.of("shop.com"))), "zones").status()).isEqualTo(ProductStatus.WARNING);
 
-        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"moved\"}]");
-        assertThat(product(inspect(Map.of("zones", List.of("pack.com"))), "zones").status()).isEqualTo(ProductStatus.DOWN);
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"shop.com\",\"status\":\"moved\"}]");
+        assertThat(product(inspect(Map.of("zones", List.of("shop.com"))), "zones").status()).isEqualTo(ProductStatus.DOWN);
     }
 
     @Test
     void anOutageOfAZoneFeatureReachesTheProjectsWithZones() {
-        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"shop.com\",\"status\":\"active\"}]");
         statusComponents = "[{\"id\":\"d\",\"name\":\"Authoritative DNS\",\"status\":\"major_outage\"}]";
 
-        assertThat(product(inspect(Map.of("zones", List.of("pack.com"))), "dns").status()).isEqualTo(ProductStatus.DOWN);
+        assertThat(product(inspect(Map.of("zones", List.of("shop.com"))), "dns").status()).isEqualTo(ProductStatus.DOWN);
         // without a zone, DNS is not there
-        assertThat(inspect(Map.of("workers", List.of("pack-loja"))).products()).extracting(ProductReport::product)
+        assertThat(inspect(Map.of("workers", List.of("shop-loja"))).products()).extracting(ProductReport::product)
                 .doesNotContain("dns");
     }
 
     @Test
     void aFeatureAZoneTurnsOnShowsOnlyWhereItIsOn() {
-        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"},"
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"shop.com\",\"status\":\"active\"},"
                 + "{\"id\":\"z2\",\"name\":\"blog.com\",\"status\":\"active\"}]");
         api.put("/zones/z1/argo/smart_routing", "{\"id\":\"smart_routing\",\"value\":\"on\"}");
         api.put("/zones/z2/argo/smart_routing", "{\"id\":\"smart_routing\",\"value\":\"off\"}");
 
-        ProductReport argo = product(inspect(Map.of("zones", List.of("pack.com", "blog.com"))), "argo-smart-routing");
+        ProductReport argo = product(inspect(Map.of("zones", List.of("shop.com", "blog.com"))), "argo-smart-routing");
 
-        assertThat(argo.resources()).containsExactly("pack.com");
+        assertThat(argo.resources()).containsExactly("shop.com");
         api.put("/zones/z1/argo/smart_routing", "{\"id\":\"smart_routing\",\"value\":\"off\"}");
-        assertThat(inspect(Map.of("zones", List.of("pack.com", "blog.com"))).products()).extracting(ProductReport::product)
+        assertThat(inspect(Map.of("zones", List.of("shop.com", "blog.com"))).products()).extracting(ProductReport::product)
                 .doesNotContain("argo-smart-routing");
     }
 
     @Test
     void whatAZoneHoldsIsTickedAndReadByItsState() {
-        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"pack.com\",\"status\":\"active\"}]");
+        api.put("/zones", "[{\"id\":\"z1\",\"name\":\"shop.com\",\"status\":\"active\"}]");
         api.put("/zones/z1/healthchecks", "[{\"name\":\"api-check\",\"status\":\"unhealthy\"}]");
 
         ProductReport checks = product(inspect(Map.of("health-checks", List.of("api-check"))), "health-checks");

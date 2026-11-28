@@ -29,7 +29,7 @@ export interface Provider {
   id: string
   provider: string
   name: string
-  // whose key it uses ("pack-prod · ward-reader@…"); null for providers without a key. The key never comes back.
+  // whose key it uses ("shop-prod · ward-reader@…"); null for providers without a key. The key never comes back.
   account: string | null
   unreachable: boolean
   error: Detail | null

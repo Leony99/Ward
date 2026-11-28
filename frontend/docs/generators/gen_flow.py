@@ -102,11 +102,11 @@ STEPS = [
     dict(color="#8b949e", file="The backend (Spring)", title="5. The backend saves",
          code=[
              "POST /api/projects   Cookie: SESSION=…   X-XSRF-TOKEN: …   Accept-Language: pt-BR",
-             '{ "name": "Pack", "description": "Clothing store", "providers": [ "google-cloud", "neon" ],',
+             '{ "name": "Shop", "description": "Clothing store", "providers": [ "google-cloud", "neon" ],',
              '  "schedule": { "type": "INTERVAL", "intervalMinutes": 60, "dailyTimes": [], "timeZone": "America/Sao_Paulo" } }',
              "",
              "HTTP/1.1 201",
-             '{ "id": "3f2a…", "name": "Pack", "providers": [ { "name": "Google Cloud", "products": [], … } ], … }',
+             '{ "id": "3f2a…", "name": "Shop", "providers": [ { "name": "Google Cloud", "products": [], … } ], … }',
          ],
          note=["ProjectService checks the owner, that every key",
                "is a provider Ward has (once each) and the schedule,",
@@ -152,7 +152,7 @@ STEPS = [
 draw_flow(
     OUTPUT,
     "Ward: the code of \"create a project\" on the screen",
-    ["Example: on the dashboard, the person clicks \"+ New project\", fills in Pack with 2 providers and saves; the card shows up.",
+    ["Example: on the dashboard, the person clicks \"+ New project\", fills in Shop with 2 providers and saves; the card shows up.",
      "Each step shows the real code that runs, in order, and what it does. Cut parts are marked with …"],
     [
         ("#79c0ff", "Page / Component", "what shows on screen", "(React, texts from t())"),

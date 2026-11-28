@@ -11,7 +11,7 @@ export function nothingTicked(chosen: Resources) {
   return Object.keys(tickedOnly(chosen)).length === 0
 }
 
-// "Workers: pack-loja · R2: fotos"
+// "Workers: shop-loja · R2: fotos"
 export function resourcesText(chosen: Resources, productName: (key: string) => string) {
   return Object.entries(tickedOnly(chosen))
     .map(([product, names]) => `${productName(product)}: ${names.join(', ')}`)

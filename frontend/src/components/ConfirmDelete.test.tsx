@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
-import { pack } from '../test/data'
+import { shop } from '../test/data'
 import { ConfirmDelete } from './ConfirmDelete'
 
 // Deleting removes the project, its history and channels: only after typing the project name.
@@ -11,13 +11,13 @@ describe('ConfirmDelete', () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn().mockResolvedValue(undefined)
     const onClose = vi.fn()
-    render(<ConfirmDelete project={pack()} onConfirm={onConfirm} onClose={onClose} />)
+    render(<ConfirmDelete project={shop()} onConfirm={onConfirm} onClose={onClose} />)
 
     const button = screen.getByRole('button', { name: 'Delete project' })
     expect(button).toBeDisabled()
-    await user.type(screen.getByLabelText(/type pack to confirm/i), 'Pac')
+    await user.type(screen.getByLabelText(/type shop to confirm/i), 'Sho')
     expect(button).toBeDisabled()
-    await user.type(screen.getByLabelText(/type pack to confirm/i), 'k')
+    await user.type(screen.getByLabelText(/type shop to confirm/i), 'p')
     expect(button).toBeEnabled()
 
     await user.click(button)
@@ -31,13 +31,13 @@ describe('ConfirmDelete', () => {
     const onClose = vi.fn()
     render(
       <ConfirmDelete
-        project={pack()}
+        project={shop()}
         onConfirm={vi.fn().mockRejectedValue(new ApiError(404, 'Project not found.'))}
         onClose={onClose}
       />,
     )
 
-    await user.type(screen.getByLabelText(/type pack to confirm/i), 'Pack')
+    await user.type(screen.getByLabelText(/type shop to confirm/i), 'Shop')
     await user.click(screen.getByRole('button', { name: 'Delete project' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Project not found.')

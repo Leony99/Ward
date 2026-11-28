@@ -31,7 +31,7 @@ describe('call', () => {
   it('POST sends the X-XSRF-TOKEN header with the cookie value', async () => {
     fakeFetch.mockResolvedValue(response(201, { id: '1' }))
 
-    await call('POST', '/api/projects', { name: 'Pack' })
+    await call('POST', '/api/projects', { name: 'Shop' })
 
     const [url, options] = fakeFetch.mock.calls[0]
     expect(url).toBe('/api/projects')
@@ -39,7 +39,7 @@ describe('call', () => {
     expect(options.credentials).toBe('same-origin')
     expect(options.headers['X-XSRF-TOKEN']).toBe('token-123')
     expect(options.headers['Content-Type']).toBe('application/json')
-    expect(JSON.parse(options.body)).toEqual({ name: 'Pack' })
+    expect(JSON.parse(options.body)).toEqual({ name: 'Shop' })
   })
 
   it('GET does not send X-XSRF-TOKEN', async () => {
