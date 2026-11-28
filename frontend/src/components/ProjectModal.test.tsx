@@ -148,8 +148,8 @@ describe('ProjectModal', () => {
 
     const guide = screen.getByRole('region', { name: 'Connect Google Cloud' })
     expect(within(within(guide).getByRole('list', { name: 'In the Google Cloud console' })).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(guide).getByText(/only these roles: Cloud Asset Viewer and Browser/)).toBeInTheDocument()
-    expect(within(guide).getByText('Not Admin, Developer or Editor')).toBeInTheDocument()
+    expect(within(guide).getByText(/only 2 roles/)).toBeInTheDocument()
+    expect(within(guide).getByText(/No Admin, Developer or Editor/)).toBeInTheDocument()
     expect(within(guide).getByRole('link', { name: 'Open the Cloud Asset API' })).toBeInTheDocument()
     expect(within(guide).getByRole('link', { name: 'Open the Cloud Resource Manager API' })).toHaveAttribute(
       'href',
@@ -162,7 +162,7 @@ describe('ProjectModal', () => {
     expect(within(guide).getByText(/cloudasset.googleapis.com cloudresourcemanager.googleapis.com cloudbilling.googleapis.com/)).toBeInTheDocument()
     expect(within(guide).getByText(/for role in cloudasset.viewer browser/)).toBeInTheDocument()
     expect(within(guide).getByText(/gcloud iam service-accounts keys create/)).toBeInTheDocument()
-    expect(within(guide).getByText(/new organizations block key creation by default/)).toBeInTheDocument()
+    expect(within(guide).getByText(/Key creation blocked/)).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Connected providers' })).not.toBeInTheDocument()
   })
 

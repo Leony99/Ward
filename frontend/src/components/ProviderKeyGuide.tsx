@@ -88,7 +88,7 @@ export function ProviderKeyGuide({
   const mustTick = accepted && choosesResources && nothingTicked(chosen)
 
   return (
-    <section aria-labelledby={titleId} className="grid gap-3 rounded-lg border border-cyan/35 bg-cyan/[0.03] p-4">
+    <section aria-labelledby={titleId} className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-cyan/35 bg-cyan/[0.03] p-4">
       <h3 id={titleId} className="font-body text-[15px] font-bold tracking-normal">
         {t('guide.title', { name })}
       </h3>
@@ -110,7 +110,7 @@ export function ProviderKeyGuide({
       {provider === 'google-cloud' && (
         <label className="grid gap-1.5 text-[11px] tracking-[0.14em] text-muted uppercase">
           {t('guide.file')}
-          <input type="file" accept=".json,application/json" onChange={readFile} className="text-xs tracking-normal normal-case text-soft file:mr-3 file:rounded-full file:border file:border-line file:bg-transparent file:px-3 file:py-1 file:text-soft" />
+          <input type="file" accept=".json,application/json" onChange={readFile} className="w-full min-w-0 text-xs tracking-normal normal-case text-soft file:mr-3 file:rounded-full file:border file:border-line file:bg-transparent file:px-3 file:py-1 file:text-soft" />
         </label>
       )}
       <label className="grid gap-1.5 text-[11px] tracking-[0.14em] text-muted uppercase">

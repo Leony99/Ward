@@ -215,16 +215,16 @@
   },
   "guide": {
     "title": "Conectar {{name}}",
-    "step1": "Ative três APIs no projeto: a Cloud Asset API (para listar o que existe), a Cloud Resource Manager API (para conferir o que a chave pode fazer) e a Cloud Billing API (para saber se o faturamento está ligado).",
+    "step1": "Ative 3 APIs no projeto:",
     "step1Asset": "Abrir a Cloud Asset API",
     "step1ResourceManager": "Abrir a Cloud Resource Manager API",
     "step1Billing": "Abrir a Cloud Billing API",
-    "step2": "Crie uma conta de serviço (IAM e administrador → Contas de serviço → Criar), por exemplo <code>ward-reader</code>.",
-    "step3": "Dê a ela só estes papéis: Cloud Asset Viewer e Browser (Navegador, para ler se o faturamento está ligado). O Cloud Asset Viewer lê o inventário inteiro, com o estado de cada recurso: é toda a camada 2. <b>Nada de Admin, Developer ou Editor</b>: a busca mostra todos lado a lado, e o Ward recusa uma chave cuja conta tenha qualquer outro papel, no projeto ou em qualquer recurso dele. Pule a etapa opcional \"Principais com acesso\".",
-    "step4": "Crie uma chave JSON (a conta → Chaves → Adicionar chave → Criar nova chave → JSON) e baixe o arquivo.",
-    "step5": "Envie o arquivo aqui, ou cole o conteúdo, e confira.",
-    "commands": "Ou faça pelo gcloud, que não tem como errar o papel (no Cloud Shell, ou troque PROJECT pelo id do seu projeto)",
-    "organization": "Está numa organização? Desde 2024, organizações novas bloqueiam a criação de chaves por padrão: um administrador pode desligar a política “Disable service account key creation” neste projeto.",
+    "step2": "Crie uma conta de serviço (IAM e administrador → Contas de serviço → Criar), ex.: <code>ward-reader</code>.",
+    "step3": "Dê a ela só 2 papéis: <b>Cloud Asset Viewer</b> e <b>Browser</b> (Navegador). Nada de Admin, Developer ou Editor. Pule \"Principais com acesso\".",
+    "step4": "Crie uma chave JSON: a conta → Chaves → Adicionar chave → Criar nova chave → JSON.",
+    "step5": "Envie o arquivo aqui e confira.",
+    "commands": "Ou pelo gcloud (no Cloud Shell; troque PROJECT pelo id do seu projeto)",
+    "organization": "Criação de chave bloqueada? Numa organização, um administrador precisa desligar \"Disable service account key creation\" neste projeto.",
     "file": "Arquivo da chave (JSON)",
     "checking": "Conferindo…",
     "connect": "Conectar",
@@ -354,35 +354,73 @@
     "console": "No console do {{name}}",
     "dashboard": "No painel da {{name}}",
     "cli": "Pelo {{tool}}",
-    "step5Page": "Guarde o arquivo: ele é enviado na janela do projeto (veja abaixo).",
+    "step5Page": "Guarde o arquivo: ele é enviado na janela do projeto.",
     "google": {
       "cli": {
-        "where": "Rode no Cloud Shell (o botão >_ no topo do console), onde o gcloud já está pronto, ou num computador com o gcloud. Troque PROJECT pelo id do seu projeto (gcloud projects list mostra). Os comandos não têm como errar o papel.",
-        "apis": "Ativa as três APIs que o Ward usa: Cloud Asset (o que existe), Cloud Resource Manager (o que a chave pode fazer) e Cloud Billing (se o faturamento está ligado).",
-        "account": "Cria a conta de serviço ward-reader, que existe só para o Ward ler.",
-        "roles": "Dá à conta só os dois papéis de leitura.",
-        "key": "Cria o arquivo da chave ward-key.json na pasta atual. Envie ao Ward e depois apague do seu computador."
+        "where": "Rode no Cloud Shell (>_ no topo do console). Troque PROJECT pelo id do seu projeto.",
+        "apis": "Ativa as 3 APIs.",
+        "account": "Cria a conta ward-reader.",
+        "roles": "Dá a ela os 2 papéis de leitura.",
+        "key": "Cria o ward-key.json. Envie ao Ward e depois apague."
+      },
+      "table": {
+        "open": "Ver para que serve cada papel",
+        "label": "Para que serve cada papel",
+        "columns": {
+          "role": "Papel",
+          "for": "Para"
+        },
+        "assetViewer": "Listar os produtos do projeto e o estado deles.",
+        "browser": "Conferir se o faturamento está ligado."
       }
     },
     "cloudflare": {
-      "step1": "Abra API Tokens (My Profile → API Tokens, ou Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
+      "step1": "Abra API Tokens (My Profile ou Manage Account) → Create Token → Create Custom Token.",
       "step1Link": "Abrir API Tokens",
-      "step2": "Permissões, todas <b>Read</b>.<br/><b>Obrigatória: Zone Read</b> (Zone → Zone Read).<br/>Depois, para cada produto que o projeto usa, a permissão Read dele (Account ou Zone) — sem ela, aquele produto só não aparece: Workers Scripts Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read, Queues Read, Hyperdrive Read, Vectorize Read, Workflows Read, Pipelines Read, Containers Read, Workers AI Read, AI Gateway Read, AutoRAG Read, Cloudflare Images Read, Stream Read, Calls Read, Turnstile Sites Read, Account Analytics Read, Logs Read, Notifications Read, Account Filter Lists Read, Registrar Domains Read, Email Sending Read, Access: Apps and Policies Read, Workers R2 Data Catalog Read, Browser Rendering Read, Artifacts Read, Cloudflare Tunnel Read, Zero Trust Read, Magic Transit Read, Magic WAN Read, IP Prefixes Read, DNS Firewall Read, Account: Secondary DNS Read, SSL and Certificates Read, Load Balancers Read, Health Checks Read, Waiting Rooms Read, Email Routing Rules Read.<br/>Um token criado em <b>My Profile</b> precisa também de <b>User → API Tokens Read</b>, para o Ward ler as permissões dele.<br/><b>Nada além disso</b>: o Ward recusa um token com Edit ou Write, ou com uma permissão Read fora desta lista.",
-      "step3": "<b>Account Resources:</b> inclua só a conta deste projeto. <b>Zone Resources:</b> as zonas do site dele (ou todas as zonas dessa conta).",
-      "step4": "Crie o token e copie: a Cloudflare mostra ele só uma vez.",
-      "step5": "Cole aqui e confira; depois marque as zonas, Workers, projetos do Pages, buckets, túneis… que este projeto usa.",
-      "step5Page": "Guarde o token: ele é colado na janela do projeto (veja abaixo), onde você também marca quais recursos este projeto usa.",
-      "note": "Uma conta da Cloudflare costuma ter vários sites, e o token alcança a conta inteira: o Ward só checa os recursos que você marcar para o projeto."
+      "step2": {
+        "title": "Confira quais produtos o projeto usa.",
+        "text": "No painel, abra a conta e veja quais produtos têm algo dentro (Workers, R2, D1…). Em cada site, olhe SSL/TLS, Traffic e Email."
+      },
+      "step3": {
+        "title": "Adicione estas permissões em 'Policies', todas Read:",
+        "zoneRead": "<b>Zone policy:</b> Zone Read.",
+        "apiTokens": "<b>User policy</b> se o token está em My Profile, <b>Account policy</b> se está em Manage Account: API Tokens Read.",
+        "byProduct": "A permissão de cada produto que o projeto usa",
+        "open": "Ver qual permissão cada produto precisa",
+        "table": "Qual permissão cada produto precisa",
+        "columns": {
+          "product": "Produto",
+          "permission": "Permissão",
+          "kind": "Tipo"
+        },
+        "nothingElse": "<b>Nada além disso</b>: sem Edit, sem Write."
+      },
+      "step4": "<b>Account policy:</b> inclua a conta deste projeto. <b>Zone policy:</b> inclua os sites dele.",
+      "step5": "Crie o token e copie (ele aparece só uma vez).",
+      "step6": "Cole aqui, confira e marque os recursos que este projeto usa.",
+      "step6Page": "Guarde o token: ele é colado na janela do projeto.",
+      "note": "O Ward só checa os recursos que você marcar."
     },
     "neon": {
-      "step1": "Abra o projeto no console do Neon → SQL Editor, no banco que o app usa.",
+      "step1": "No console do Neon, abra o projeto → SQL Editor.",
       "step1Link": "Abrir o console do Neon",
-      "step2": "Rode isto, com uma senha longa <b>só de letras e números</b> (ela vai dentro da connection string):",
-      "step2Note": "<b>Crie o usuário por SQL, não na página Roles</b>: os usuários criados lá podem alterar o banco, e o Ward recusa. O Ward só conecta e lê os catálogos que todo usuário pode ler (para ver se o banco tem o Neon Auth ou a Data API).",
-      "step3": "Clique em Connect e copie o host da conexão (ep-….neon.tech).",
-      "step4": "Cole aqui neste formato e cheque:",
-      "step4Page": "Guarde a string, neste formato: ela é colada na janela do projeto (veja abaixo).",
-      "note": "O Ward conecta na agenda do projeto: um banco dormindo acorda a cada checagem e gasta horas de computação."
+      "step2": "Rode isto, com uma senha <b>só de letras e números</b>:",
+      "step2Note": "<b>Use SQL, não a página Roles</b>: o Ward recusa usuários criados lá.",
+      "step3": "Clique em Connect e copie o host (ep-….neon.tech).",
+      "step4": "Cole aqui neste formato e confira:",
+      "step4Page": "Guarde a string neste formato: ela é colada na janela do projeto.",
+      "note": "Um banco dormindo acorda a cada checagem.",
+      "table": {
+        "open": "Ver o que o Ward checa",
+        "label": "O que o Ward checa",
+        "columns": {
+          "product": "Produto",
+          "checks": "O Ward checa"
+        },
+        "postgres": "Que conecta.",
+        "auth": "Que o schema neon_auth existe.",
+        "dataApi": "Que a extensão pg_session_jwt existe."
+      }
     }
   },
   "resources": {

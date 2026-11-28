@@ -106,6 +106,10 @@ Where things live in the code:
 
 ## Recent important changes
 
+- 2026-11-28 — Key steps rewritten as short orders (Leony: no explanations, a plain step-by-step); long references behind
+  "See …" (`KeyTable`): Cloudflare's permission per product (`CLOUDFLARE_PERMISSIONS`, checked against the catalog by
+  `keys.test.ts`), Google's two roles, what Ward checks in Neon. Grids in the project modal use `grid-cols-1` so wide
+  content (code, tables) never pushes past its panel.
 - 2026-11-28 — How Ward works lost the "What each provider covers" table; its layer cards are Providers' (`LayerCard`).
   Old specs/plans (`docs/superpowers`) and the first sketch removed: this file replaces them as the record of decisions.
   No root `docs/` any more: each part's diagram generators carry their own `svg.py`.

@@ -172,9 +172,9 @@ export function ProjectModal({ project, available, onSave, onCheckKey, onLoadRes
         <fieldset className={`m-0 ${panelStyle}`}>
           <legend className={`${legendStyle} float-left w-full`}>{t('projectModal.providers')}</legend>
 
-          <div className="clear-both grid gap-2.5">
+          <div className="clear-both grid grid-cols-1 gap-2.5">
             {connections.length > 0 && (
-              <ol aria-label={t('projectModal.connected')} className="grid gap-2">
+              <ol aria-label={t('projectModal.connected')} className="grid grid-cols-1 gap-2">
                 {connections.map((c, i) => {
                   const label = nameOf(c.provider)
                   return (

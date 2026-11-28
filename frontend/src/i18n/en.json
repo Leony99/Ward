@@ -215,16 +215,16 @@
   },
   "guide": {
     "title": "Connect {{name}}",
-    "step1": "Turn on three APIs in the project: the Cloud Asset API (to list what exists), the Cloud Resource Manager API (to check what the key can do) and the Cloud Billing API (to know whether billing is on).",
+    "step1": "Turn on 3 APIs in the project:",
     "step1Asset": "Open the Cloud Asset API",
     "step1ResourceManager": "Open the Cloud Resource Manager API",
     "step1Billing": "Open the Cloud Billing API",
-    "step2": "Create a service account (IAM & Admin → Service accounts → Create), for example <code>ward-reader</code>.",
-    "step3": "Give it only these roles: Cloud Asset Viewer and Browser (to read whether billing is on). Cloud Asset Viewer reads the whole inventory, with the state of each resource: that is all of layer 2. <b>Not Admin, Developer or Editor</b>: the search lists them side by side, and Ward refuses a key whose account has any other role, on the project or on any resource in it. Skip the optional step \"Principals with access\".",
-    "step4": "Create a JSON key (the account → Keys → Add key → Create new key → JSON) and download it.",
-    "step5": "Send the file here, or paste its content, and check it.",
-    "commands": "Or do it with gcloud, which cannot pick a wrong role (in the Cloud Shell, or replace PROJECT with your project id)",
-    "organization": "In an organization? Since 2024 new organizations block key creation by default: an admin can turn off the policy “Disable service account key creation” for this project.",
+    "step2": "Create a service account (IAM & Admin → Service accounts → Create), e.g. <code>ward-reader</code>.",
+    "step3": "Give it only 2 roles: <b>Cloud Asset Viewer</b> and <b>Browser</b>. No Admin, Developer or Editor. Skip \"Principals with access\".",
+    "step4": "Create a JSON key: the account → Keys → Add key → Create new key → JSON.",
+    "step5": "Send the file here and check it.",
+    "commands": "Or with gcloud (in the Cloud Shell; replace PROJECT with your project id)",
+    "organization": "Key creation blocked? In an organization, an admin must turn off \"Disable service account key creation\" for this project.",
     "file": "Key file (JSON)",
     "checking": "Checking…",
     "connect": "Connect",
@@ -354,35 +354,73 @@
     "console": "In the {{name}} console",
     "dashboard": "In the {{name}} dashboard",
     "cli": "With {{tool}}",
-    "step5Page": "Keep the file: you send it in the project's window (see below).",
+    "step5Page": "Keep the file: you send it in the project's window.",
     "google": {
       "cli": {
-        "where": "Run these in the Cloud Shell (the >_ button at the top of the console), where gcloud is ready, or on a computer with gcloud. Replace PROJECT with your project id (gcloud projects list shows it). The commands cannot pick a wrong role.",
-        "apis": "Turns on the three APIs Ward uses: Cloud Asset (what exists), Cloud Resource Manager (what the key can do) and Cloud Billing (whether billing is on).",
-        "account": "Creates the service account ward-reader, which exists only for Ward to read with.",
-        "roles": "Gives the account only the two read roles.",
-        "key": "Creates the key file ward-key.json in the current folder. Send it to Ward, then delete it from your computer."
+        "where": "Run in the Cloud Shell (>_ at the top of the console). Replace PROJECT with your project id.",
+        "apis": "Turns on the 3 APIs.",
+        "account": "Creates the account ward-reader.",
+        "roles": "Gives it the 2 read roles.",
+        "key": "Creates ward-key.json. Send it to Ward, then delete it."
+      },
+      "table": {
+        "open": "See what each role is for",
+        "label": "What each role is for",
+        "columns": {
+          "role": "Role",
+          "for": "For"
+        },
+        "assetViewer": "Lists the project's products and their state.",
+        "browser": "Checks that billing is on."
       }
     },
     "cloudflare": {
-      "step1": "Open API Tokens (My Profile → API Tokens, or Manage Account → Account API Tokens) → Create Token → Create Custom Token.",
+      "step1": "Open API Tokens (My Profile or Manage Account) → Create Token → Create Custom Token.",
       "step1Link": "Open API Tokens",
-      "step2": "Permissions, all <b>Read</b>.<br/><b>Required: Zone Read</b> (Zone → Zone Read).<br/>Then, for each product the project uses, its Read permission (Account or Zone) — without one, that product just does not show: Workers Scripts Read, Pages Read, Workers R2 Storage Read, D1 Read, Workers KV Storage Read, Queues Read, Hyperdrive Read, Vectorize Read, Workflows Read, Pipelines Read, Containers Read, Workers AI Read, AI Gateway Read, AutoRAG Read, Cloudflare Images Read, Stream Read, Calls Read, Turnstile Sites Read, Account Analytics Read, Logs Read, Notifications Read, Account Filter Lists Read, Registrar Domains Read, Email Sending Read, Access: Apps and Policies Read, Workers R2 Data Catalog Read, Browser Rendering Read, Artifacts Read, Cloudflare Tunnel Read, Zero Trust Read, Magic Transit Read, Magic WAN Read, IP Prefixes Read, DNS Firewall Read, Account: Secondary DNS Read, SSL and Certificates Read, Load Balancers Read, Health Checks Read, Waiting Rooms Read, Email Routing Rules Read.<br/>A token made in <b>My Profile</b> also needs <b>User → API Tokens Read</b>, so Ward can read its own permissions.<br/><b>Nothing else</b>: Ward refuses a token with Edit or Write, or with a Read permission not in this list.",
-      "step3": "<b>Account Resources:</b> include only the account of this project. <b>Zone Resources:</b> the zones of its site (or all zones of that account).",
-      "step4": "Create the token and copy it: Cloudflare shows it only once.",
-      "step5": "Paste it here and check it; then tick the zones, Workers, Pages projects, buckets, tunnels… this project uses.",
-      "step5Page": "Keep the token: you paste it in the project's window (see below), where you also tick which resources this project uses.",
-      "note": "A Cloudflare account often holds several sites, and a token reaches the whole account: Ward only checks the resources you tick for the project."
+      "step2": {
+        "title": "Check which products the project uses.",
+        "text": "In the dashboard, open the account and see which products have something in them (Workers, R2, D1…). In each site, check SSL/TLS, Traffic and Email."
+      },
+      "step3": {
+        "title": "Add these permissions in 'Policies', all Read:",
+        "zoneRead": "<b>Zone policy:</b> Zone Read.",
+        "apiTokens": "<b>User policy</b> if the token is in My Profile, <b>Account policy</b> if it is in Manage Account: API Tokens Read.",
+        "byProduct": "The permission of each product the project uses",
+        "open": "See which permission each product needs",
+        "table": "Which permission each product needs",
+        "columns": {
+          "product": "Product",
+          "permission": "Permission",
+          "kind": "Kind"
+        },
+        "nothingElse": "<b>Nothing else</b>: no Edit, no Write."
+      },
+      "step4": "<b>Account policy:</b> include this project's account. <b>Zone policy:</b> include its sites.",
+      "step5": "Create the token and copy it (it shows only once).",
+      "step6": "Paste it here, check it and tick the resources this project uses.",
+      "step6Page": "Keep the token: you paste it in the project's window.",
+      "note": "Ward only checks the resources you tick."
     },
     "neon": {
-      "step1": "Open the project in the Neon console → SQL Editor, on the database the app uses.",
+      "step1": "In the Neon console, open the project → SQL Editor.",
       "step1Link": "Open the Neon console",
-      "step2": "Run this, with a long password of <b>letters and numbers only</b> (it goes inside the connection string):",
-      "step2Note": "<b>Create the user with SQL, not on the Roles page</b>: users made there can change the database, and Ward refuses them. Ward only connects and reads the catalogs every user can read (to see whether the database has Neon Auth or the Data API).",
-      "step3": "Click Connect and copy the host of the connection (ep-….neon.tech).",
+      "step2": "Run this, with a password of <b>letters and numbers only</b>:",
+      "step2Note": "<b>Use SQL, not the Roles page</b>: Ward refuses users made there.",
+      "step3": "Click Connect and copy the host (ep-….neon.tech).",
       "step4": "Paste it here in this shape and check it:",
-      "step4Page": "Keep the string, in this shape: you paste it in the project's window (see below).",
-      "note": "Ward connects on the project's schedule: a sleeping database wakes up for each check, and uses compute time."
+      "step4Page": "Keep the string in this shape: you paste it in the project's window.",
+      "note": "A sleeping database wakes up at each check.",
+      "table": {
+        "open": "See what Ward checks",
+        "label": "What Ward checks",
+        "columns": {
+          "product": "Product",
+          "checks": "Ward checks"
+        },
+        "postgres": "That it connects.",
+        "auth": "That the neon_auth schema exists.",
+        "dataApi": "That the pg_session_jwt extension exists."
+      }
     }
   },
   "resources": {
