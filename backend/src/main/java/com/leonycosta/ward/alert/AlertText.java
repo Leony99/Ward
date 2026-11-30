@@ -11,21 +11,35 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 // The text of what goes out, the same on every channel, in the owner's language
 // (report.* and alert.* keys in messages.properties and messages_pt_BR.properties).
 //
-//   Shop — API is down · check of 06:00
-//   ✕ API · https://… · HTTP 503 · down since Nov 21, 05:00
-//   ✓ Site · 200 · 180 ms
+//   Shop — 1 warning · check of 06:00
+//
+//   ⚠ Cloudflare
+//       Cloudflare Workers · notice from the provider: Workers: degraded performance
+//   ✓ Google Cloud
+//
 //   Dashboard: https://…
 //
-// Lines: the providers that could not be read, then the products that changed, then the down ones, then the
-// rest (box and row order inside each group).
+// Like the dashboard: one line per provider (first those that could not be read or can be read again, then the others
+// in box order), with the icon of its worst status (✕ something down or the
+// provider could not be read, ⚠ a warning, ✓ all up); under it, indented, each product with news or a problem (it
+// changed, it is down, it has a warning: the changed ones first, then down, then warnings) and why the provider could
+// not be read, or that it can be read again. The title only states a status when something is down or has a warning;
+// otherwise it is the project and the time ("Shop · check of 06:00").
 @Component
 public class AlertText {
+
+    // The indent of a product's line: no-break spaces, because Discord trims the ordinary spaces at a line's start
+    public static final String INDENT = "\u00A0\u00A0\u00A0\u00A0";
 
     private final MessageSource messages;
 
@@ -35,63 +49,82 @@ public class AlertText {
 
     public Notice report(Report report, String dashboardUrl) {
         Locale locale = locale(report.locale());
-        List<ReportLine> lines = new ArrayList<>(report.lines());
-        // stable sort: inside each group the box order stays
-        lines.sort(Comparator.comparingInt(AlertText::group));
+        List<ReportLine> lines = report.lines();
+        Map<String, UnreachableLine> unreachable = new LinkedHashMap<>();
+        report.unreachable().forEach(u -> unreachable.put(u.provider(), u));
+
+        // first the providers that could not be read (or can be read again), then the others in box order
+        Set<String> providers = new LinkedHashSet<>(unreachable.keySet());
+        lines.forEach(l -> providers.add(l.provider()));
 
         List<String> text = new ArrayList<>();
-        for (UnreachableLine u : report.unreachable()) {
-            text.add(u.change() == Change.CAME_BACK
-                    ? text(locale, "report.line.reachable", u.provider())
-                    : text(locale, "report.line.unreachable", u.provider(), detail(u.error(), locale)));
+        for (String provider : providers) {
+            UnreachableLine u = unreachable.get(provider);
+            boolean unreadable = u != null && u.change() != Change.CAME_BACK;
+            // stable sort: inside each group the row order stays
+            List<ReportLine> news = lines.stream().filter(l -> l.provider().equals(provider) && news(l))
+                    .sorted(Comparator.comparingInt(AlertText::group)).toList();
+            String icon = unreadable || news.stream().anyMatch(l -> l.status().down()) ? "report.line.provider-down"
+                    : news.stream().anyMatch(l -> l.status().warning()) ? "report.line.provider-warning"
+                    : "report.line.provider-up";
+            text.add(text(locale, icon, provider));
+            if (u != null) {
+                text.add(INDENT + (unreadable ? detail(u.error(), locale) : text(locale, "report.line.reachable")));
+            }
+            for (ReportLine line : news) {
+                text.add(INDENT + line(line, report.zone(), locale));
+            }
         }
-        for (ReportLine line : lines) {
-            text.add(line(line, report.zone(), locale));
-        }
+        // a blank line sets the dashboard link apart
+        text.add("");
         text.add(text(locale, "alert.line.dashboard", dashboardUrl));
 
         boolean anyDown = lines.stream().anyMatch(l -> l.status().down())
-                || report.unreachable().stream().anyMatch(u -> u.change() != Change.CAME_BACK);
+                || report.unreachable().stream().anyMatch(x -> x.change() != Change.CAME_BACK);
         boolean anyWarning = lines.stream().anyMatch(l -> l.status().warning());
         Notice.Tone tone = anyDown ? Notice.Tone.BAD : anyWarning ? Notice.Tone.WARN : Notice.Tone.GOOD;
-        return new Notice(title(report, lines, locale), text, tone);
+        return new Notice(title(report, locale), text, tone);
     }
 
     public Notice test(String project, Locale locale, String dashboardUrl) {
         Locale l = locale(locale);
         return new Notice(text(l, "alert.title.test", project),
-                List.of(text(l, "alert.line.test"), text(l, "alert.line.dashboard", dashboardUrl)), Notice.Tone.INFO);
+                List.of(text(l, "alert.line.test"), "", text(l, "alert.line.dashboard", dashboardUrl)), Notice.Tone.INFO);
     }
 
-    private String title(Report report, List<ReportLine> lines, Locale locale) {
+    private String title(Report report, Locale locale) {
+        List<ReportLine> lines = report.lines();
         List<ReportLine> changed = lines.stream().filter(l -> l.change() != Change.NONE).toList();
         List<UnreachableLine> boxes = report.unreachable().stream().filter(u -> u.change() != Change.NONE).toList();
         long down = lines.stream().filter(l -> l.status().down()).count()
                 + report.unreachable().stream().filter(u -> u.change() != Change.CAME_BACK).count();
         long warnings = lines.stream().filter(l -> l.status().warning()).count();
+        String slot = DateTimeFormatter.ofPattern("HH:mm").withZone(report.zone()).format(report.slot());
+        String suffix = text(locale, "report.title.suffix", slot);
+        // nothing down and no warning: only the project and the time (the lines say what came back)
+        if (down == 0 && warnings == 0) {
+            return report.project() + " " + suffix;
+        }
         String head;
         // the title only states the status ("Google Cloud Run is down"), never "went down" / "came back"
-        if (boxes.size() == 1 && changed.isEmpty()) {
-            UnreachableLine only = boxes.getFirst();
-            String code = only.change() == Change.CAME_BACK ? "report.title.provider-back" : "report.title.provider-unreachable";
-            head = text(locale, code, report.project(), only.provider());
-        } else if (changed.size() == 1 && boxes.isEmpty()) {
+        if (boxes.size() == 1 && changed.isEmpty() && boxes.getFirst().change() != Change.CAME_BACK) {
+            head = text(locale, "report.title.provider-unreachable", report.project(), boxes.getFirst().provider());
+        } else if (changed.size() == 1 && boxes.isEmpty() && (changed.getFirst().status().down()
+                || changed.getFirst().change() == Change.WARNED)) {
             ReportLine only = changed.getFirst();
-            String code = switch (only.change()) {
-                case WARNED -> "report.title.component-warning";
-                case CLEARED -> "report.title.component-cleared";
-                default -> only.status().down() ? "report.title.component-down" : "report.title.component-up";
-            };
+            String code = only.status().down() ? "report.title.component-down" : "report.title.component-warning";
             head = text(locale, code, report.project(), only.product());
-        } else if (down == 0 && warnings > 0) {
-            head = text(locale, "report.title.warnings", report.project(), warnings);
         } else if (down == 0) {
-            head = text(locale, "report.title.all-up", report.project());
+            head = text(locale, "report.title.warnings", report.project(), warnings);
         } else {
             head = text(locale, "report.title.down", report.project(), down);
         }
-        String slot = DateTimeFormatter.ofPattern("HH:mm").withZone(report.zone()).format(report.slot());
-        return head + " " + text(locale, "report.title.suffix", slot);
+        return head + " " + suffix;
+    }
+
+    // A product worth its own line: it changed, or it is down or has a warning
+    private static boolean news(ReportLine line) {
+        return line.change() != Change.NONE || line.status().down() || line.status().warning();
     }
 
     private static int group(ReportLine line) {
@@ -101,14 +134,9 @@ public class AlertText {
         return line.status().down() ? 1 : line.status().warning() ? 2 : 3;
     }
 
-    // "✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00"
+    // "Google Cloud Run · HTTP 503 · down since Nov 21, 05:00" (indented under its provider)
     private String line(ReportLine line, ZoneId zone, Locale locale) {
-        String code = switch (line.status()) {
-            case DOWN -> "report.line.down";
-            case WARNING -> "report.line.warning";
-            case UP -> "report.line.up";
-        };
-        String text = text(locale, code, line.product(), line.provider());
+        String text = line.product();
         if (line.detail() != null) {
             text += " · " + detail(line.detail(), locale);
         }
@@ -117,6 +145,9 @@ public class AlertText {
         }
         if (line.change() == Change.CAME_BACK && line.downFor() != null) {
             text += " " + text(locale, "report.line.down-for", duration(line.downFor()));
+        }
+        if (line.change() == Change.CLEARED) {
+            text += " " + text(locale, "report.line.cleared");
         }
         return text;
     }

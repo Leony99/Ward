@@ -277,15 +277,18 @@ A **tick** is one call to `POST /internal/check`: the Cloud Scheduler job `ward-
 
 ```
 Shop — Google Cloud Run is down · check of 06:00      (pt-BR: … Google Cloud Run fora do ar · checagem das 06:00)
-✕ Google Cloud Run · Google Cloud · HTTP 503 · down since Nov 21, 05:00
-✓ Cloud Scheduler · Google Cloud
-⚠ Cloud Scheduler · Google Cloud · notice from the provider: delayed jobs
-✓ Secret Manager · Google Cloud
+
+✕ Google Cloud
+    Google Cloud Run · HTTP 503 · down since Nov 21, 05:00
+⚠ Cloudflare
+    Cloudflare Workers · notice from the provider: Workers: degraded performance
+✓ Neon
+
 Dashboard: https://ward-….run.app
 ```
 
-- The title only states the status: one changed product is named (`Google Cloud Run is down`, `… is up`, `… has a warning`, `…: warning cleared`); otherwise `1 down`, else `2 warnings`, else `all up`. The time is the slot's, in the project's time zone.
-- Lines: first the providers that could not be read (or can be read again), then `<product> · <provider> · <detail>`. The changed products first, then the down ones, then the warnings, then the rest (box and row order inside each group). The detail is a message key from the provider (e.g. `detail.http-status`), translated; a product that came back adds `was down for 2 h 0 min`.
+- The title states a status only when something is down or has a warning: one changed product is named (`Google Cloud Run is down`, `… has a warning`), or one provider that could not be read; otherwise `1 down`, else `1 warning` / `2 warnings`. With nothing down and no warning it is only the project and the time, `Shop · check of 06:00` (the lines say what came back). The time is the slot's, in the project's time zone.
+- Lines, like the dashboard: **one line per provider** with the icon of its worst status (`✕` something down or it could not be read, `⚠` a warning, `✓` all up) — first those that could not be read (or can be read again), then the others in box order; under each, **indented**, why it could not be read (or `can be read again`) and each product with news or a problem, `<product> · <detail>` (the changed ones first, then down, then warnings; `· warning cleared`, `· was down for 2 h 0 min`). The indent is made of no-break spaces (`AlertText.INDENT`): Discord trims ordinary spaces at a line's start. A blank line sets the dashboard link apart; on Discord a first line with a zero-width space (Discord trims leading blank lines) leaves a gap under the title — e-mail's title is the subject. The detail is a message key from the provider (e.g. `detail.http-status`), translated; a product that came back adds `was down for 2 h 0 min`.
 - Discord colors the card by the tone: red if something is down, yellow if nothing is down but something has a warning, mint if everything is up, cyan for the channel test.
 
 **Connection pool:** `minimum-idle=0` and a 1 min `idle-timeout` in Hikari. An idle connection is closed, so nothing keeps Neon awake between uses.

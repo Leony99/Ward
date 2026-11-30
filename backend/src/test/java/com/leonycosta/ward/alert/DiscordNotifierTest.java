@@ -54,8 +54,9 @@ class DiscordNotifierTest {
         String body = discord.takeRequest().getBody().utf8();
         assertThat(JsonPath.<String>read(body, "$.username")).isEqualTo("Ward");
         assertThat(JsonPath.<String>read(body, "$.embeds[0].title")).isEqualTo("Shop — API went down · check of 06:00");
+        // a zero-width first line: Discord does not trim it, so the lines start one line under the title
         assertThat(JsonPath.<String>read(body, "$.embeds[0].description"))
-                .isEqualTo("✕ API · HTTP 503\n✓ Site · 200 · 180 ms");
+                .isEqualTo("​\n✕ API · HTTP 503\n✓ Site · 200 · 180 ms");
     }
 
     @Test

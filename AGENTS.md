@@ -106,6 +106,10 @@ Where things live in the code:
 
 ## Recent important changes
 
+- 2026-11-30 — Reports read like the dashboard: one line per provider with the icon of its worst status, and under it,
+  indented (no-break spaces, which Discord keeps), each product with news or a problem; a blank line after the title
+  (a zero-width line on Discord) and before the dashboard link; the title is only "<project> · check of HH:MM" when
+  nothing is down or has a warning; "1 warning" in the singular.
 - 2026-11-28 — Key steps rewritten as short orders (Leony: no explanations, a plain step-by-step); long references behind
   "See …" (`KeyTable`): Cloudflare's permission per product (`CLOUDFLARE_PERMISSIONS`, checked against the catalog by
   `keys.test.ts`), Google's two roles, what Ward checks in Neon. Grids in the project modal use `grid-cols-1` so wide

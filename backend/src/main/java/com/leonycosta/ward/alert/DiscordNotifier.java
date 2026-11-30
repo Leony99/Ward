@@ -39,9 +39,11 @@ public class DiscordNotifier implements Notifier {
             case WARN -> YELLOW;
             case INFO -> CYAN;
         };
+        // A blank line between the title and the lines: Discord trims a description's leading blank lines, but not a
+        // line holding a zero-width space
         Map<String, Object> embed = Map.of(
                 "title", notice.title(),
-                "description", String.join("\n", notice.lines()),
+                "description", "​\n" + String.join("\n", notice.lines()),
                 "color", color);
         try {
             discord.post().uri(webhook)

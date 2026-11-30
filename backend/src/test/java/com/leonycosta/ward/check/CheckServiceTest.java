@@ -1,6 +1,7 @@
 package com.leonycosta.ward.check;
 
 import com.leonycosta.ward.alert.AlertChannelRepository;
+import com.leonycosta.ward.alert.AlertText;
 import com.leonycosta.ward.alert.ChannelType;
 import com.leonycosta.ward.alert.DeliveryFailedException;
 import com.leonycosta.ward.alert.DiscordNotifier;
@@ -191,7 +192,7 @@ class CheckServiceTest extends IntegrationTest {
         return mockingDetails(notifier).getInvocations().stream()
                 .filter(i -> i.getMethod().getName().equals("send"))
                 .map(i -> (Notice) i.getArgument(1))
-                .filter(m -> m.title().startsWith(project + " — "))
+                .filter(m -> m.title().startsWith(project + " — ") || m.title().startsWith(project + " · "))
                 .toList();
     }
 
@@ -246,8 +247,8 @@ class CheckServiceTest extends IntegrationTest {
         List<Notice> received = discordReceived(c.name());
         assertThat(received).hasSize(1);
         assertThat(received.getFirst().title()).startsWith(c.name() + " — Google Cloud Run is down · check of ");
-        assertThat(received.getFirst().lines().getFirst())
-                .startsWith("✕ Google Cloud Run · Fake Cloud · HTTP 503 · down since");
+        assertThat(received.getFirst().lines().get(0)).isEqualTo("✕ Fake Cloud");
+        assertThat(received.getFirst().lines().get(1)).startsWith(AlertText.INDENT + "Google Cloud Run · HTTP 503 · down since");
         assertThat(received.getFirst().tone()).isEqualTo(Notice.Tone.BAD);
     }
 
@@ -275,8 +276,8 @@ class CheckServiceTest extends IntegrationTest {
 
         List<Notice> received = discordReceived(c.name());
         assertThat(received).hasSize(2);
-        assertThat(received.getLast().title()).contains("Google Cloud Run is up");
-        assertThat(received.getLast().lines().getFirst()).contains("was down for 1 h 0 min");
+        assertThat(received.getLast().title()).startsWith(c.name() + " · check of ");
+        assertThat(received.getLast().lines().get(1)).isEqualTo(AlertText.INDENT + "Google Cloud Run · was down for 1 h 0 min");
     }
 
     @Test
@@ -304,7 +305,8 @@ class CheckServiceTest extends IntegrationTest {
         assertThat(received).hasSize(2);
         assertThat(received.getFirst().title()).contains("Google Cloud Run has a warning");
         assertThat(received.getFirst().tone()).isEqualTo(Notice.Tone.WARN);
-        assertThat(received.getLast().title()).contains("Google Cloud Run: warning cleared");
+        assertThat(received.getLast().title()).startsWith(c.name() + " · check of ");
+        assertThat(received.getLast().lines().get(1)).isEqualTo(AlertText.INDENT + "Google Cloud Run · warning cleared");
         assertThat(statusOf(c, "cloud-run")).isEqualTo(ProductStatus.UP);
     }
 
@@ -322,8 +324,8 @@ class CheckServiceTest extends IntegrationTest {
 
         List<Notice> received = discordReceived(c.name());
         assertThat(received).hasSize(2);
-        assertThat(received.getFirst().title()).startsWith(c.name() + " — all up · check of ");
-        assertThat(received.getFirst().lines().getFirst()).isEqualTo("✓ Google Cloud Run · Fake Cloud");
+        assertThat(received.getFirst().title()).startsWith(c.name() + " · check of ");
+        assertThat(received.getFirst().lines().getFirst()).isEqualTo("✓ Fake Cloud");
     }
 
     @Test
@@ -406,8 +408,10 @@ class CheckServiceTest extends IntegrationTest {
 
         // the provider that could not be read comes first; the other one's product is reported as usual
         assertThat(discordReceived(c.name())).singleElement().extracting(Notice::lines).satisfies(lines -> {
-            assertThat(lines.get(0)).isEqualTo("✕ Fake Cloud · could not read the provider: API down");
-            assertThat(lines.get(1)).startsWith("✕ Google Cloud Run · Other Cloud");
+            assertThat(lines.get(0)).isEqualTo("✕ Fake Cloud");
+            assertThat(lines.get(1)).isEqualTo(AlertText.INDENT + "could not read the provider: API down");
+            assertThat(lines.get(2)).isEqualTo("✕ Other Cloud");
+            assertThat(lines.get(3)).startsWith(AlertText.INDENT + "Google Cloud Run");
         });
     }
 
@@ -426,8 +430,7 @@ class CheckServiceTest extends IntegrationTest {
         List<Notice> received = discordReceived(c.name());
         assertThat(received).singleElement().satisfies(n -> {
             assertThat(n.title()).startsWith(c.name() + " — Fake Cloud could not be read · check of ");
-            assertThat(n.lines().getFirst())
-                    .isEqualTo("✕ Fake Cloud · could not read the provider: permission denied");
+            assertThat(n.lines()).startsWith("✕ Fake Cloud", AlertText.INDENT + "could not read the provider: permission denied");
             assertThat(n.tone()).isEqualTo(Notice.Tone.BAD);
         });
         ApiResponse r = get("/api/projects", asUser(c.user())).expect(200);
@@ -452,8 +455,8 @@ class CheckServiceTest extends IntegrationTest {
 
         List<Notice> received = discordReceived(c.name());
         assertThat(received).hasSize(2);
-        assertThat(received.getLast().title()).startsWith(c.name() + " — Fake Cloud can be read again · check of ");
-        assertThat(received.getLast().lines().getFirst()).isEqualTo("✓ Fake Cloud · can be read again");
+        assertThat(received.getLast().title()).startsWith(c.name() + " · check of ");
+        assertThat(received.getLast().lines()).startsWith("✓ Fake Cloud", AlertText.INDENT + "can be read again");
         assertThat(get("/api/projects", asUser(c.user())).str("$.projects[0].providers[0].unreachable"))
                 .isEqualTo("false");
     }
@@ -567,8 +570,10 @@ class CheckServiceTest extends IntegrationTest {
         answer(c, finds(run(ProductStatus.UP)));
         nextHour();
 
-        assertThat(discordReceived(c.name())).singleElement()
-                .extracting(Notice::title).asString().contains("Google Cloud Run is up");
+        assertThat(discordReceived(c.name())).singleElement().satisfies(n -> {
+            assertThat(n.title()).startsWith(c.name() + " · check of ");
+            assertThat(n.lines().get(1)).startsWith(AlertText.INDENT + "Google Cloud Run · was down for");
+        });
     }
 
     @Test
