@@ -68,7 +68,8 @@ that itself — when the key is saved and on every reading — instead of trusti
 | **The deploy account doing more than deploy** | `github-deploy` pushes images and publishes revisions of the `ward` service only; it changes no permission | `setup.sh` (`accounts`, `deploy_role`) |
 | **Ward's own account reading other secrets** | `ward-run` reads only its own secrets | `setup.sh` (`accounts`) |
 | **Someone in between Ward and its database** | `sslmode=verify-full` with Java's trust store | `setup.sh` (`db_url`) |
-| **A vulnerable image in production** | Trivy fails the build on a critical or high vulnerability that has a fix, and the deploy publishes that very image | `.github/workflows/ci-cd.yml` |
+| **A vulnerable image in production** | The image updates its system packages (`apk upgrade`), so a fix arrives before the base image is rebuilt; Trivy fails the build on a critical or high vulnerability that has a fix, and the deploy publishes that very image | `Dockerfile`, `.github/workflows/ci-cd.yml` |
+| **A security flaw in the code** | CodeQL analyzes the Java and the TypeScript on every push (it runs while the repository is public) | `ci-cd.yml` |
 | **A changed dependency of the build** | Third-party actions pinned to a commit SHA; Docker base images pinned to a digest; the Maven wrapper checks the SHA-256 of Maven | `ci-cd.yml`, `Dockerfile`, `.mvn/wrapper/maven-wrapper.properties` |
 | **A runaway bill** | At most 1 Cloud Run instance; a budget with e-mails at 50%, 90% and 100% | `setup.sh` (`deploy`, `budget`) |
 
@@ -82,7 +83,7 @@ that itself — when the key is saved and on every reading — instead of trusti
 
 ## Known limits
 
-- **CodeQL is off:** on a private repository it needs GitHub Advanced Security (paid). Trivy still scans the image.
+- **CodeQL depends on the repository being public:** on a private one it needs GitHub Advanced Security (paid), so the job is skipped; Trivy still scans the image.
 - **Google's key needs the `cloud-platform` scope**, because the Cloud Asset API accepts no narrower one: what keeps it
   read-only is the role allow-list, checked on every validation.
 - **Neon has no read-only API key**, so Ward connects to the user's database itself; connecting wakes a sleeping

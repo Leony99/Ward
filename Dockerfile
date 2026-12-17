@@ -43,6 +43,10 @@ RUN mvn -q package -DskipTests
 FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 WORKDIR /app
 
+# The system packages' security fixes, even before the base image is rebuilt: the digest above pins a snapshot, and
+# Alpine publishes fixes (busybox, OpenSSL…) sooner than eclipse-temurin rebuilds its image. Trivy checks the result.
+RUN apk upgrade --no-cache
+
 # Does not run as root: if someone breaks into the application, they have no power over the container
 RUN addgroup -S ward && adduser -S -G ward ward
 USER ward

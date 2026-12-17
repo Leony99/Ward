@@ -97,7 +97,7 @@ Where things live in the code:
 - **Security review (2026-11-27)**: 17 findings fixed and deployed (`fa6fc13`); `setup.sh accounts/github/scheduler/
   security` run on 2026-11-28. Ticks use the OIDC token and answer 200. `github-deploy` has `run.developer` on the
   `ward` service only, and the CI deploy of `07b3531` (2026-11-28) went through with it.
-- CodeQL is skipped (private repo needs paid GitHub Advanced Security).
+- The repository is public: CodeQL runs on every push (it would be skipped on a private repo).
 
 ## Next steps
 
@@ -110,6 +110,9 @@ Where things live in the code:
   payment, checks from several regions.
 
 ## Recent important changes
+
+- 2026-12-17 — Trivy failed the deploy on 16 new HIGH CVEs in the base image's Alpine packages (the pinned digest is a
+  snapshot; eclipse-temurin had not rebuilt it): the final stage now runs `apk upgrade --no-cache`.
 
 - 2026-12-17 — Docs follow Leony's documentation skill: short READMEs, `docs/` for every other text and diagram
   (`SECURITY.md`, `TOOLS.md`, a hand-drawn `architecture.svg`), the generators out of git, a README for the CI/CD.
