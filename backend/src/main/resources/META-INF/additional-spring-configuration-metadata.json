@@ -8,7 +8,33 @@
     {
       "name": "ward.master-key",
       "type": "java.lang.String",
-      "description": "32-byte AES key in Base64 that encrypts the alert targets in the database (generate with: openssl rand -base64 32)."
+      "description": "32-byte AES key in Base64 that encrypts the stored provider keys and alert targets (generate with: openssl rand -base64 32)."
+    },
+    {
+      "name": "ward.internal-key",
+      "type": "java.lang.String",
+      "description": "Key of the X-Ward-Key header that opens POST /internal/check locally and in tests (at least 32 characters). In production the scheduler's Google ID token opens it instead."
+    },
+    {
+      "name": "ward.scheduler.account",
+      "type": "java.lang.String",
+      "description": "Production only: the Cloud Scheduler job's service account. When set, only a Google ID token for this account opens POST /internal/check."
+    },
+    {
+      "name": "ward.scheduler.audience",
+      "type": "java.lang.String",
+      "description": "Production only: the audience of the scheduler's ID token, Ward's /internal/check address. Required when ward.scheduler.account is set."
+    },
+    {
+      "name": "ward.scheduler.certs-url",
+      "type": "java.lang.String",
+      "description": "Where Google's public keys for the ID tokens are read.",
+      "defaultValue": "https://www.googleapis.com/oauth2/v3/certs"
+    },
+    {
+      "name": "ward.dashboard-url",
+      "type": "java.lang.String",
+      "description": "Dashboard link at the end of every report."
     },
     {
       "name": "ward.resend.url",
@@ -19,24 +45,13 @@
     {
       "name": "ward.resend.api-key",
       "type": "java.lang.String",
-      "description": "Resend API key used to send the e-mails. Empty, e-mail is off."
+      "description": "Resend API key used to send the report e-mails. Empty, e-mail is off."
     },
     {
       "name": "ward.resend.sender",
       "type": "java.lang.String",
-      "description": "Sender of the alert e-mails.",
+      "description": "Sender of the report e-mails.",
       "defaultValue": "Ward <onboarding@resend.dev>"
-    },
-    {
-      "name": "ward.dashboard-url",
-      "type": "java.lang.String",
-      "description": "Dashboard link at the end of every alert."
-    },
-    {
-      "name": "ward.components.max",
-      "type": "java.lang.Integer",
-      "description": "Maximum components per project (protects the check cycle; projects have no limit).",
-      "defaultValue": 10
     },
     {
       "name": "ward.check.scheduled",
@@ -45,21 +60,56 @@
       "defaultValue": false
     },
     {
-      "name": "ward.check.per-component-timeout",
+      "name": "ward.check.per-provider-timeout",
       "type": "java.time.Duration",
-      "description": "Ceiling for each check inside a tick (HttpChecker already stops at 10 s; this protects against a hung checker).",
+      "description": "Ceiling for reading one provider of a project inside a run.",
       "defaultValue": "20s"
     },
     {
       "name": "ward.check.retry-delay",
       "type": "java.time.Duration",
-      "description": "A failed check is tried once more after this delay, inside the same tick (2 failures in a row = down).",
+      "description": "A provider that failed, or reported a product down, is asked once more after this delay, inside the same run (2 answers in a row decide).",
       "defaultValue": "5s"
     },
     {
-      "name": "ward.internal-key",
+      "name": "ward.google.token-uri",
       "type": "java.lang.String",
-      "description": "Key of the X-Ward-Key header that Cloud Scheduler sends to POST /internal/check."
+      "description": "Google's OAuth token address. A service account key must name exactly this token_uri, so a forged key cannot send Ward elsewhere."
+    },
+    {
+      "name": "ward.google.resource-manager-url",
+      "type": "java.lang.String",
+      "description": "Cloud Resource Manager API address (testIamPermissions: what a key can do)."
+    },
+    {
+      "name": "ward.google.asset-url",
+      "type": "java.lang.String",
+      "description": "Cloud Asset API address (the inventory and the key account's roles)."
+    },
+    {
+      "name": "ward.google.billing-url",
+      "type": "java.lang.String",
+      "description": "Cloud Billing API address (whether billing is on)."
+    },
+    {
+      "name": "ward.google.status-url",
+      "type": "java.lang.String",
+      "description": "Google Cloud's public status page (layer 1)."
+    },
+    {
+      "name": "ward.cloudflare.api-url",
+      "type": "java.lang.String",
+      "description": "Cloudflare API address."
+    },
+    {
+      "name": "ward.cloudflare.status-url",
+      "type": "java.lang.String",
+      "description": "Cloudflare's public status page (layer 1)."
+    },
+    {
+      "name": "ward.neon.status-url",
+      "type": "java.lang.String",
+      "description": "Neon's public status page, through the status.io API (layer 1)."
     }
   ]
 }
