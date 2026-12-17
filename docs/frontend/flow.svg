@@ -184,7 +184,7 @@
 <text x="998" y="1678" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">ProjectService checks the owner, that every key</text>
 <text x="998" y="1695" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">is a provider Ward has (once each) and the schedule,</text>
 <text x="998" y="1712" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">saves and tells the ticks (ProjectChanged). See</text>
-<text x="998" y="1729" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">backend/docs/flow.svg for the tick that will ask each</text>
+<text x="998" y="1729" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">docs/backend/flow.svg for the tick that will ask each</text>
 <text x="998" y="1746" font-size="12" font-weight="400" fill="#c9d1d9" text-anchor="start">provider for its products.</text>
 <line x1="80" y1="1784" x2="80" y2="1836" stroke="#8b949e" stroke-width="1.5" stroke-opacity="1" marker-end="url(#arrow)"/>
 <text x="94" y="1814.0" font-size="12" font-weight="500" fill="#8b949e" text-anchor="start">onSuccess → invalidateQueries(['dashboard'])</text>

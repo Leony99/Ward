@@ -1,6 +1,6 @@
 // Ward's symbol: a watchtower seen from above, a square guarding a diamond (from Tesseract). Drawn on a 24 grid, shown at
 // 26 px: the square and the diamond with 1.4 px lines (1.5 px on screen) and a small dot, all with the same weight. The tab icon
-// (public/favicon.svg) has its own 16 px drawing. The first drawing is kept in docs/brand/symbol-tesseract.svg; the
+// (public/favicon.svg) has its own 16 px drawing. The first drawing is kept in docs/frontend/brand/symbol-tesseract.svg (from the repository root); the
 // eye option in symbol-eye.svg.
 export function Logo({ size = 26 }: { size?: number }) {
   return (

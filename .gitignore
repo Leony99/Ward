@@ -21,5 +21,6 @@ backend/src/main/resources/static/
 *.iml
 .DS_Store
 
-# Python (diagram generators)
+# Diagram generators: they stay on the computer, next to their diagrams (docs/<part>/generators/)
+docs/*/generators/
 __pycache__/
